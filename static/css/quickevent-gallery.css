@@ -1,0 +1,366 @@
+/* The wedding gallery and the paired photographer's upload dialog only. */
+.qe-wedding {
+  --bg: #100f16;
+  --surface: #1c1925;
+  --surface-2: #24202f;
+  --surface-3: #332d40;
+  --glass: rgba(42, 37, 54, .56);
+  --border: #ffffff1b;
+  --text: #faf8ff;
+  --muted: #b3acbf;
+  --gold: #ebc68b;
+  --primary: #8652e6;
+  --primary-2: #c5a7ff;
+  --tint: #ae82ff17;
+  --danger: #ff949c;
+  --page: min(1480px, 91%);
+  font-family: system-ui, "Segoe UI", sans-serif;
+  background: radial-gradient(ellipse 66% 395px at 12% 0, #8552d321, transparent),
+    radial-gradient(ellipse 45% 340px at 90% 8%, #ab7acd0c, transparent), var(--bg);
+  font-size: 14px;
+  line-height: 1.45;
+}
+[data-theme="light"] .qe-wedding {
+  --bg: #faf9fc;
+  --surface: #fff;
+  --surface-2: #f7f4fc;
+  --surface-3: #ede8f6;
+  --glass: #ffffffad;
+  --border: #29184224;
+  --text: #241b35;
+  --muted: #655c73;
+  --gold: #86561c;
+  --primary-2: #7043b9;
+  --danger: #bd254b;
+}
+.qe-wedding [hidden], .qe-wedding :is(p, #galleryStatus, .qe-file-error, .qe-file-actions, .qe-queue, #uploadRate):empty,
+.qe-wedding .qe-file-actions:not(:has(button:not([hidden]))) { display: none; }
+.qe-wedding :is(button, a, select, summary) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.qe-wedding :focus-visible { outline: 2px solid var(--primary-2); outline-offset: 3px; }
+.qe-wedding :is(.topbar, .quickevent-page main) { width: var(--page); max-width: none; }
+.qe-wedding .topbar { height: 72px; padding: 0; border-bottom-color: var(--border); }
+.qe-wedding .quickevent-page main { padding: 0 0 max(44px, env(safe-area-inset-bottom)); }
+.qe-icon { width: 19px; height: 19px; flex: none; pointer-events: none; }
+.qe-wedding .brand { font-size: 19px; letter-spacing: -.04em; font-weight: 680; }
+.qe-wedding .brand-mark {
+  width: 35px; height: 35px; background: linear-gradient(145deg, #ab83ff, #7140c9);
+  border-radius: 11px; box-shadow: inset 0 1px 1px #ffffff50, 0 3px 18px #7846ba38;
+}
+.brand-mark .qe-icon { width: 25px; height: 25px; stroke-width: 1.5; }
+.qe-wedding .brand em { color: var(--primary-2); font-style: normal; font-weight: 600; }
+.qe-wedding .btn, .qe-icon-btn {
+  min-height: 44px; font-weight: 600; font-size: 14px; border-radius: 12px; padding: 10px 17px;
+  white-space: nowrap; transition: transform .2s, border-color .2s, background-color .2s, box-shadow .2s;
+}
+.qe-wedding .btn.secondary, .qe-icon-btn {
+  color: var(--text); background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px);
+}
+.qe-wedding .btn.secondary:hover, .qe-icon-btn:hover, .qe-wedding [aria-expanded="true"].btn {
+  border-color: #b68de885; background: var(--surface-3);
+}
+.qe-wedding .btn.secondary .qe-icon { color: var(--primary-2); }
+.qe-wedding .btn.qe-primary {
+  background: linear-gradient(115deg, #945bef, #7043d1);
+  box-shadow: inset 0 1px 1px #ffffff40, 0 5px 18px #723ed330;
+}
+.qe-wedding .btn.qe-primary:hover:enabled { box-shadow: inset 0 1px 1px #ffffff40, 0 6px 22px #7d48db55; }
+.qe-wedding .btn:disabled { transform: none; box-shadow: none; }
+.qe-wedding .btn.danger { background: #b22e52; }
+.qe-wedding .btn.qe-plain { background: transparent; color: var(--primary-2) !important; padding-inline: 8px; }
+.qe-icon-btn { display: grid; place-items: center; width: 40px; min-height: 40px; padding: 0; flex: none; }
+.qe-wedding .nav-actions .btn { font-size: 13px; padding: 8px 13px; min-height: 40px; }
+[data-theme="dark"] [href="#qe-moon"], [data-theme="light"] [href="#qe-sun"],
+[data-theme="dark"] .qe-icon:has([href="#qe-moon"]), [data-theme="light"] .qe-icon:has([href="#qe-sun"]) { display: none; }
+
+/* Wedding title, album and filters */
+.qe-intro { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 34px 0 30px; }
+.qe-intro-text { min-width: 0; overflow-wrap: anywhere; }
+.qe-eyebrow {
+  display: flex; align-items: center; gap: 10px; color: var(--gold); font-size: 10.5px;
+  letter-spacing: .21em; text-transform: uppercase; font-weight: 650;
+}
+.qe-eyebrow svg { width: 32px; }
+.qe-intro h1, #emptyGallery h2 {
+  margin: 9px 0 14px; font: normal clamp(40px, 4.1vw, 64px)/1.06 Georgia, "Times New Roman", serif;
+  letter-spacing: -.035em; text-wrap: balance;
+}
+.qe-intro h1 em { color: var(--gold); font-size: .92em; }
+.qe-intro p { max-width: 65ch; margin: -3px 0 14px; color: var(--muted); white-space: pre-line; }
+.qe-meta, .qe-meta > span { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.qe-meta { gap: 7px 15px; color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.qe-meta .qe-icon { width: 16px; height: 16px; }
+.qe-meta > span + span::before { content: ""; margin-right: 7px; height: 12px; width: 1px; background: currentColor; opacity: .34; }
+.qe-wedding .qe-gallery-actions { flex: none; justify-content: end; }
+.qe-wedding .qe-photo-search { background: var(--glass); box-shadow: none; }
+.qe-photo-search-form { margin: 0; }
+#qePhotoMatches:not(:empty) { margin-top: 16px; }
+.qe-toolbar { display: flex; gap: 18px; align-items: center; padding: 18px 0; border-top: 1px solid var(--border); }
+.qe-select { display: flex; position: relative; align-items: center; min-width: 0; }
+.qe-select select {
+  appearance: none; width: 100%; min-width: 0; height: 44px; padding: 0 36px 0 41px;
+  font-family: inherit; font-size: 14px; font-weight: 550;
+  background: var(--glass); color: var(--text); border: 1px solid var(--border); border-radius: 12px;
+  cursor: pointer; text-overflow: ellipsis; transition: border-color .2s;
+}
+.qe-select select:hover { border-color: #b68de87a; }
+.qe-select option { background: var(--surface); color: var(--text); }
+.qe-select .qe-icon { position: absolute; left: 13px; width: 18px; color: var(--primary-2); }
+.qe-select .qe-icon:last-child { left: auto; right: 12px; width: 15px; color: var(--muted); }
+.qe-album-picker { width: clamp(194px, 17vw, 268px); }
+.qe-sort { margin-left: auto; }
+.qe-sort select { font-weight: 500; }
+.qe-sort .qe-icon { color: var(--muted); }
+.qe-filter { display: flex; border: 1px solid var(--border); border-radius: 12px; padding: 3px; background: var(--glass); }
+.qe-filter button {
+  min-height: 36px; border-radius: 9px; padding: 0 18px; border: 1px solid transparent;
+  color: var(--muted); background: none; font-weight: 550; transition: background-color .2s, color .2s;
+}
+.qe-filter button:hover { color: var(--text); }
+.qe-filter button[aria-pressed="true"] { background: #9962fb30; border-color: #b989ff38; color: var(--primary-2); }
+#galleryStatus { margin: 0 0 12px; }
+#loadMoreMedia:not([hidden]) { display: flex; margin: 26px auto 0; }
+#emptyGallery {
+  text-align: center; padding: 54px 16px; border-radius: 18px; border: 1px solid var(--border);
+  background: radial-gradient(ellipse at 50% 0, var(--tint), transparent 75%);
+}
+#emptyGallery .qe-icon { width: 36px; height: 36px; color: var(--gold); stroke-width: 1.25; }
+#emptyGallery h2 { font-size: 31px; margin-bottom: 10px; }
+#emptyGallery p { margin: 0; color: var(--muted); }
+
+/* All tiles reserve their space before any requests start. */
+.qe-gallery { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(10px, 1vw, 16px); }
+.qe-media {
+  position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 14px;
+  background: linear-gradient(145deg, var(--surface-2), var(--surface)); isolation: isolate;
+  transition: transform .28s, box-shadow .28s;
+}
+.qe-media-preview, .qe-no-preview { display: grid; place-items: center; position: absolute; inset: 0; }
+.qe-media-preview:focus-visible { outline-offset: -3px; border-radius: inherit; }
+.qe-no-preview { color: var(--muted); opacity: .55; }
+.qe-no-preview .qe-icon { width: 28px; height: 28px; stroke-width: 1.3; }
+.qe-media img {
+  width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; opacity: 0;
+  transition: opacity .35s ease-out, transform .55s cubic-bezier(.2,.65,.25,1);
+}
+.qe-media.is-ready img { opacity: 1; }
+.qe-media.is-ready .qe-no-preview { display: none; }
+.qe-play, .qe-card-download {
+  display: grid; place-items: center; width: 43px; height: 43px; position: absolute; border-radius: 50%;
+  border: 1px solid #ffffff47; background: #100c1c8f; backdrop-filter: blur(12px); color: white;
+}
+.qe-card-download { right: 10px; bottom: 10px; width: 36px; height: 36px; transition: opacity .2s, background .2s; }
+.qe-card-download .qe-icon { width: 17px; }
+@media (hover: hover) {
+  .qe-media:hover { transform: translateY(-2px); box-shadow: 0 10px 26px #09001440; }
+  .qe-media:hover img { transform: scale(1.055); }
+  .qe-media:not(:hover, :focus-within) .qe-card-download { opacity: .72; }
+  .qe-card-download:hover { background: #6944ba; }
+}
+html:has(.qe-dialog[open]) { overflow: hidden; }
+.qe-dialog {
+  padding: 0; margin: auto; background: var(--surface); color: var(--text); border: 0;
+  box-shadow: 0 28px 100px #04020875; overscroll-behavior: contain;
+}
+.qe-dialog::backdrop { background: #07050eb0; backdrop-filter: blur(10px); animation: qe-fade .2s ease; }
+@keyframes qe-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes qe-enter { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+.qe-viewer[open] {
+  display: flex; flex-direction: column; height: 100vh; height: 100dvh; width: 100%; max-width: none; max-height: none;
+  background: #0b0911ed; color: white; animation: qe-fade .2s; padding-bottom: env(safe-area-inset-bottom);
+}
+.qe-viewer-top { padding: max(14px, env(safe-area-inset-top)) 22px 14px; display: flex; align-items: center; gap: 10px; }
+.qe-viewer-top > div { flex: 1; min-width: 0; }
+.qe-viewer h2 { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; margin: 0; font-size: 15px; font-weight: 500; }
+#mediaPosition { font-size: 13px; color: #beb9cc; }
+.qe-viewer .qe-icon-btn { background: #ffffff0d; color: white; border: 1px solid #ffffff28; border-radius: 50%; width: 44px; height: 44px; }
+.qe-viewer .qe-icon-btn:hover { background: #ffffff28; }
+.qe-stage { position: relative; flex: 1; min-height: 0; margin: 0 0 12px; }
+#mediaContent { position: absolute; inset: 0 78px; display: grid; place-items: center; touch-action: pan-y pinch-zoom; }
+#mediaContent > * { position: absolute; width: 100%; height: 100%; object-fit: contain; animation: qe-fade .25s; }
+#mediaContent.loading::before {
+  content: ""; width: 32px; height: 32px; border: 2px solid #ffffff30; border-top-color: #dab7ff;
+  border-radius: 50%; animation: qe-spin .9s linear infinite;
+}
+@keyframes qe-spin { to { transform: rotate(360deg); } }
+.qe-stage .qe-icon-btn { position: absolute; top: calc(50% - 22px); background: #15131e9e; }
+.qe-stage .qe-icon-btn:disabled { opacity: .3; }
+#previousMedia { left: 18px; }
+#nextMedia { right: 18px; }
+#mediaDialogStatus { margin: 0 16px 10px; text-align: center; overflow-wrap: anywhere; }
+.qe-manage { text-align: center; background: #100e16; }
+.qe-manage summary { cursor: pointer; padding: 10px; color: #d0c9df; }
+.qe-manage form { display: flex; justify-content: center; gap: 10px; padding: 0 12px 12px; }
+.qe-manage .qe-select { max-width: 280px; }
+.qe-manage select { color: white; border-color: #ffffff38; background: #24202f; }
+
+/* A fixed footer keeps progress and the primary action in reach. */
+.qe-upload {
+  --pad: 24px;
+  width: min(508px, calc(100% - 24px)); max-width: none; max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  border-radius: 23px; border: 1px solid var(--border); background: linear-gradient(140deg, var(--tint), transparent 45%), var(--surface);
+}
+.qe-upload[open] { display: flex; flex-direction: column; animation: qe-enter .22s ease-out; }
+.qe-upload.closing { animation: qe-enter .17s ease-in reverse both; }
+.qe-upload.closing::backdrop { animation: qe-fade .17s ease-in reverse both; }
+.qe-dialog-heading, .qe-upload-controls, .qe-progress-label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.qe-dialog-heading { padding: 18px var(--pad) 14px; }
+.qe-dialog-heading h2 { margin: 0; font-size: 21px; font-weight: 620; letter-spacing: -.035em; line-height: 1.2; }
+.qe-dialog-heading .qe-icon-btn { border-radius: 50%; }
+.qe-upload-body { overflow: auto; min-height: 0; padding: 4px var(--pad) 20px; overscroll-behavior: contain; }
+.qe-upload-body label { display: block; margin-bottom: 7px; color: var(--muted); font-size: 13px; font-weight: 550; }
+.qe-upload-body select { background: var(--surface-2); height: 46px; }
+.qe-drop {
+  display: flex; flex-direction: column; align-items: center; margin-top: 16px; padding: 19px 8px 15px;
+  background: var(--tint); border: 1.5px dashed #af85f78c; border-radius: 16px; text-align: center; transition: .2s;
+}
+.qe-drop.dragging { background: #905aff33; border-color: var(--primary-2); }
+.qe-drop > .qe-icon { width: 37px; height: 37px; color: var(--primary-2); stroke-width: 1.5; margin-bottom: 9px; }
+.qe-drop strong { font-size: 15px; font-weight: 600; }
+.qe-drop > span { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+.qe-drop .qe-actions, .qe-camera .qe-actions { margin-top: 14px; }
+.qe-drop .btn { min-height: 40px; padding-block: 7px; font-size: 13px; }
+.qe-drop .btn.secondary { background: var(--surface-2); }
+.qe-camera video { display: block; width: 100%; max-height: 36vh; border-radius: 12px; background: black; margin-top: 14px; }
+#uploadNotice { color: var(--gold); font-size: 13px; margin: 12px 0 0; }
+.qe-upload-footer { margin: 0; text-align: left; padding: 16px var(--pad) 20px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+#startUpload { min-width: 118px; }
+#selectionSummary { font-variant-numeric: tabular-nums; }
+.qe-queue {
+  display: grid; grid-template-columns: repeat(auto-fill, 80px); justify-content: start; gap: 13px;
+  padding-top: 18px;
+}
+.qe-file { position: relative; min-width: 0; }
+.qe-file-thumb {
+  display: grid; place-items: center; width: 80px; height: 80px; position: relative;
+  background: var(--surface-3); border-radius: 11px; overflow: hidden;
+}
+.qe-file-thumb canvas { width: 100%; height: 100%; object-fit: cover; }
+.qe-file-thumb .qe-play { width: 29px; height: 29px; }
+.qe-file-thumb .qe-icon { width: 15px; height: 15px; }
+.qe-remove.qe-icon-btn {
+  position: absolute; right: -5px; top: -5px; width: 28px; height: 28px; min-height: 28px;
+  border: 1px solid #ffffff4d; background: #100d1be6; color: white; border-radius: 50%;
+}
+.qe-remove.qe-icon-btn:hover { background: #b22e52; }
+.qe-remove .qe-icon { width: 16px; }
+.qe-file-info { display: none; min-width: 0; }
+.qe-queue.is-uploading { grid-template-columns: minmax(0, 1fr); }
+.is-uploading .qe-file { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+.is-uploading .qe-file-info { display: grid; gap: 4px; }
+.is-uploading .qe-remove { top: 0; right: 0; }
+.qe-file-info strong { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: 13px; font-weight: 550; padding-right: 30px; }
+.qe-file-info small { font-size: 12px; color: var(--muted); }
+.qe-file-error, .qe-file[data-state="failed"] small { color: var(--danger); overflow-wrap: anywhere; font-size: 12px; }
+.qe-file[data-state="completed"] small { color: var(--success); }
+.qe-file-actions { display: flex; gap: 8px; }
+.qe-file-actions button { background: none; border: 0; padding: 4px 8px 4px 0; min-height: 32px; color: var(--primary-2); font-size: 13px; font-weight: 600; }
+.qe-upload progress { display: block; height: 5px; margin: 3px 0 0; }
+#uploadProgress { margin-bottom: 14px; }
+#uploadPercent { color: var(--primary-2); white-space: nowrap; }
+#uploadBar { height: 7px; margin: 8px 0; }
+#uploadRate { color: var(--gold); font-variant-numeric: tabular-nums; }
+.qe-photographer .qe-admin-stats { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.qe-photographer h1 { overflow-wrap: anywhere; }
+
+@media (max-width: 1320px) {
+  .qe-gallery { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 1099px) {
+  .qe-gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .qe-wedding { --page: calc(100% - 52px); }
+  .qe-wedding .qe-gallery-actions { flex-wrap: wrap; flex: 0 1 auto; }
+}
+@media (max-width: 849px) {
+  .qe-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .qe-intro { align-items: start; flex-direction: column; gap: 19px; padding: 24px 0; }
+  .qe-wedding .qe-gallery-actions { justify-content: start; }
+  .qe-toolbar { gap: 12px; }
+  .qe-filter button { padding-inline: 13px; }
+  #mediaContent { inset: 0; }
+  #previousMedia { left: 8px; }
+  #nextMedia { right: 8px; }
+}
+@media (max-width: 639px) {
+  .qe-wedding { --page: calc(100% - 32px); }
+  .qe-wedding .topbar { height: 64px; }
+  .qe-wedding .brand { font-size: 17px; gap: 8px; }
+  .qe-wedding .brand-mark { width: 32px; height: 32px; }
+  .qe-wedding .nav-actions .btn { padding: 0; width: 40px; }
+  .qe-wedding .nav-actions .btn span { display: none; }
+  .qe-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .qe-media { border-radius: 11px; }
+  .qe-intro { padding: 21px 0 18px; gap: 16px; }
+  .qe-intro h1 { font-size: clamp(34px, 9vw, 44px); margin: 8px 0 12px; }
+  .qe-eyebrow { font-size: 10px; }
+  .qe-meta { font-size: 12px; gap: 6px 9px; }
+  .qe-meta > span { gap: 5px; }
+  .qe-meta > span + span::before { margin-right: 4px; }
+  .qe-gallery-actions { width: 100%; gap: 8px; }
+  .qe-gallery-actions .btn { flex: 1 1 auto; padding: 10px 8px; font-size: 13px; gap: 6px; }
+  .qe-gallery-actions .qe-icon { width: 17px; }
+  .qe-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 14px 0; }
+  .qe-album-picker { width: auto; }
+  .qe-filter { grid-column: 1/-1; grid-row: 2; }
+  .qe-filter button { flex: 1; }
+  .qe-select select { padding: 0 28px 0 34px; font-size: 13px; }
+  .qe-select .qe-icon { width: 17px; left: 10px; }
+  .qe-select .qe-icon:last-child { right: 9px; left: auto; }
+  .qe-card-download { right: 7px; bottom: 7px; width: 38px; height: 38px; }
+  .qe-upload { --pad: 17px; border-radius: 19px; }
+  .qe-dialog-heading { padding-block: 13px 11px; }
+  .qe-dialog-heading h2 { font-size: 18px; }
+  .qe-drop { padding: 15px 5px 12px; }
+  .qe-drop .qe-actions { gap: 6px; }
+  .qe-drop .btn { padding-inline: 10px; min-height: 44px; }
+  .qe-upload-footer { padding-block: 13px; }
+  .qe-queue { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 12px; }
+  .qe-file-thumb { width: 100%; height: auto; aspect-ratio: 1; }
+  .is-uploading .qe-file-thumb { width: 66px; }
+  .qe-remove.qe-icon-btn { width: 32px; height: 32px; }
+  .qe-viewer-top { padding-inline: 12px; gap: 6px; }
+  .qe-viewer-top .qe-icon-btn { width: 40px; height: 40px; }
+  .qe-viewer-top h2 { font-size: 13px; }
+  .qe-manage form { gap: 6px; }
+  .qe-manage .btn { padding-inline: 10px; }
+  .qe-photographer .qe-admin-stats article { padding: 10px; }
+}
+@media (max-width: 380px) {
+  .qe-wedding { --page: calc(100% - 24px); }
+  .qe-meta { gap: 6px; font-size: 11.5px; }
+  .qe-meta > span + span::before { display: none; }
+
+  .qe-gallery-actions .btn { font-size: 12px; }
+  .qe-gallery-actions .btn.secondary { gap:4px; padding-inline:8px; }
+  .qe-upload { --pad: 13px; }
+  .qe-dialog-heading h2 { font-size: 17px; }
+  .qe-upload-controls { font-size: 12px; }
+  #startUpload { min-width: 95px; padding: 8px 12px; }
+  .qe-drop .btn { padding-inline: 8px; }
+  .qe-manage form { flex-wrap: wrap; }
+  .qe-manage .qe-select { width: 100%; }
+}
+@media (max-height: 650px) {
+  .qe-drop { padding: 9px 3px; margin-top: 10px; }
+  .qe-drop > span { display: none; }
+  .qe-drop .qe-actions { margin-top: 5px; }
+  .qe-upload-body:has(.qe-file) .qe-drop strong { display: none; }
+  .qe-upload-body:has(.qe-file) .qe-drop .qe-actions { margin: 0; }
+}
+@media (max-height: 480px) {
+  .qe-drop strong, .qe-upload-body label { display: none; }
+  .qe-drop .qe-actions { margin-top: 0; }
+  .qe-dialog-heading, .qe-upload-footer { padding-block: 8px; }
+  #uploadProgress { margin-bottom: 5px; }
+  .qe-viewer-top { padding-block: 5px; }
+  .qe-manage summary { padding: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qe-wedding *, .qe-dialog::backdrop, #mediaContent.loading::before {
+    animation: none !important; transition: none !important; scroll-behavior: auto;
+  }
+}
+
+.qe-playback { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; padding:4px 10px; }
+.qe-playback button { min-height:44px; padding:8px 14px; color:#fff; background:#2b2544; border:1px solid #776a96; border-radius:22px; }
+.qe-playback button[aria-pressed=true] { background:#6638c0; }

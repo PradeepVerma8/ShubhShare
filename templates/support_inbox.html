@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+{% include "components/seo_head.html" %}
+<script src="{{ url_for('static', filename='js/theme.js', v=2) }}"></script>
+{% for css in ["style","platform","public-info"] %}<link rel="stylesheet" href="{{ url_for('static', filename='css/'+css+'.css') }}">{% endfor %}
+</head>
+<body>
+<main class="support-queue">
+  <a href="{{ url_for('quickevent_admin') }}">← Administration</a>
+  <h1>Support tickets</h1>
+  <form method="get" class="ticket-form ticket-pair">
+    <label>Show tickets
+      <select name="status">
+        <option value="">All statuses</option>
+        {% for status in statuses %}<option {% if selected==status %}selected{% endif %}>{{ status }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="btn secondary" type="submit">Filter queue</button>
+  </form>
+  <p>Verify the request independently. A report alone does not prove ownership or justify suspension. Never ask for a key, PIN or private file.</p>
+  {% for case in cases %}
+  <details class="ticket-panel">
+    <summary>{{ case.ref }} · {{ case.status }} · {{ case.fields.category or case.kind }} · {{ case.created }}{% if case.blocked %} · Access restricted{% endif %}</summary>
+    {% if case.fields.message %}
+      <h2>{{ case.fields.subject }}</h2>
+      <p>{{ case.fields.name }} · {{ case.fields.email }}</p>
+      {% if case.fields.incident %}<p>Incident on {{ case.fields.incident }} at {{ case.fields.incident_time }} {{ case.fields.zone }}</p>{% endif %}
+      <p class="ticket-text">{{ case.fields.message }}</p>
+    {% else %}<p>Closed ticket details have been removed.</p>{% endif %}
+    {% if case.fields.reference %}<p>Reference <code>{{ case.fields.reference }}</code></p>{% endif %}
+    <form class="ticket-form" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="ticket" value="{{ case.ref }}">
+      <input type="hidden" name="previous" value="{{ case.status }}">
+      <label>Status<select name="status">{% for status in statuses %}<option {% if status==case.status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></label>
+      <button type="submit" name="action" value="save" class="btn">Update status</button>
+      {% if case.can_restrict and case.status == "Under Review" %}
+      <details><summary>Review guest or receiver access</summary>
+        <p>Keep the status Under Review and retype the exact reference. This controls future access through SHUBH SHARE. It does not erase files or recall saved copies.</p>
+        <label>Confirm reference<input name="confirm" autocomplete="off"></label>
+        <button type="submit" class="btn secondary" name="action" value="{{ 'restore' if case.blocked else 'restrict' }}">{{ 'Restore access' if case.blocked else 'Restrict access' }}</button>
+      </details>
+      {% elif case.can_restrict %}<p>Set the ticket to Under Review to manage access.</p>{% endif %}
+    </form>
+  </details>
+  {% else %}<p>No tickets on this page.</p>{% endfor %}
+  {% if page_number > 1 %}<a class="btn secondary" href="{{ url_for('support.inbox',page=page_number-1,status=selected) }}">Newer</a>{% endif %}
+  {% if more %}<a class="btn secondary" href="{{ url_for('support.inbox',page=page_number+1,status=selected) }}">Older</a>{% endif %}
+</main>
+</body>
+</html>

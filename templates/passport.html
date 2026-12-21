@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    {% include "components/seo_head.html" %}
+    <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/seo-content.css', v=2) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/cropper/cropper.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/quickpassport.css', v=2) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site-footer.css', v=15) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=15) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+</head>
+{% set tool_id, tool_name, tool_desc, steps = "photo", "QuickPassport", "Crop a portrait to size or make a printable sheet of photos.", ["Choose a portrait", "Set the size and adjust the crop", "Save a photo or print a sheet"] %}
+{% from 'components/ui.html' import icon as action_icon %}
+<body class="page-enter" data-initial-tab="{{ initial_tab or '' }}" data-passport-quantity="{{ initial_quantity or '' }}">
+{% include "components/site_nav.html" %}
+<div class="passport-shell" id="primary-content">
+    
+
+    <main>
+        {% include "components/tool_intro.html" %}
+    <nav id="passportTabs" class="passport-tabs" aria-label="Photo studio tools">
+            <button type="button" class="passport-tab active" data-tab="passport">{{ action_icon('photo',18) }}Passport Photo Maker</button>
+            <button type="button" class="passport-tab" data-tab="background">{{ action_icon('image',18) }}Background Remover</button>
+            <button type="button" class="passport-tab" data-tab="editor">{{ action_icon('image',18) }}Photo Editor</button>
+            <button type="button" class="passport-tab" data-tab="resizer">{{ action_icon('resize',18) }}Photo Resizer</button>
+            <button type="button" class="passport-tab" data-tab="compressor">{{ action_icon('compress',18) }}Photo Compressor</button>
+            <button type="button" class="passport-tab" data-tab="print">{{ action_icon('print',18) }}Print Sheet</button>
+        </nav>
+
+        <div class="passport-layout">
+            <section class="passport-card passport-controls" aria-label="Photo editing controls">
+                <div class="passport-upload" id="passportDropzone">
+                    <input id="passportInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
+                    <svg class="upload-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M5 20h14"/></svg>
+                    <strong>Drop a portrait photo here</strong>
+                    <span>JPG, PNG or WebP · Up to {{ transfer_limit_mb }} MB · Processed locally</span>
+                    <div class="passport-upload-actions">
+                        <button id="browsePassport" class="btn" type="button">{{ action_icon('upload',18) }}Browse photo</button>
+                        <button id="openCamera" class="btn secondary" type="button">{{ action_icon('camera',18) }}Use camera</button>
+                    </div>
+                    <input id="printPhotoInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
+                </div>
+
+                <div id="cameraPanel" class="camera-panel" hidden>
+                    <video id="cameraVideo" autoplay playsinline muted></video>
+                    <div class="camera-actions">
+                        <button id="capturePhoto" class="btn" type="button" disabled>{{ action_icon('camera',18) }}Capture photo</button>
+                        <button id="switchCamera" class="btn secondary" type="button" disabled>{{ action_icon('convert',18) }}Switch camera</button>
+                        <button id="closeCamera" class="btn secondary" type="button">{{ action_icon('close',18) }}Close camera</button>
+                    </div>
+                    <p id="cameraStatus" class="muted" aria-live="polite"></p>
+                </div>
+
+                <div id="mobilePhotoPreview" tabindex="-1" aria-label="Photo comparison" role="region"></div>
+                <div class="passport-filebar">
+                    <p id="fileDetails" class="muted">No photo selected</p>
+                    <button id="clearAll" class="text-button" type="button" disabled>{{ action_icon('close',18) }}Clear All</button>
+                </div>
+
+                <section class="passport-tool-panel active" data-panel="passport">
+                    <div class="panel-title"><span>01</span><div><h2>Passport Photo Maker</h2><p>Set a physical size, then adjust the crop.</p></div></div>
+                    <details class="qs-options portrait-options" open>
+                    <summary>Photo size and DPI</summary>
+                    <label>Document category
+                        <select id="documentCategory">
+                            <option>India Passport — editable example</option>
+                            <option>USA Passport — editable example</option>
+                            <option>UK Passport — editable example</option>
+                            <option>Canada Passport — editable example</option>
+                            <option>Australia Passport — editable example</option>
+                            <option>Visa Photo — editable example</option>
+                            <option>Government Exam — editable example</option>
+                            <option>Student ID — editable example</option>
+                            <option>Employee ID — editable example</option>
+                            <option>Job Application — editable example</option>
+                        </select>
+                    </label>
+                    <p class="passport-note">Sizes are editable examples, not official requirements or an acceptance guarantee. Check the current issuing authority's instructions. JPG and PNG exports include DPI metadata where supported.</p>
+                    <div class="control-grid">
+                        <label>Photo size
+                            <select id="photoSizePreset">
+                                <option value="35x45">35 × 45 mm</option>
+                                <option value="35x35">35 × 35 mm</option>
+                                <option value="40x50">40 × 50 mm</option>
+                                <option value="50x50">50 × 50 mm</option>
+                                <option value="51x51">51 × 51 mm</option>
+                                <option value="50.8x50.8">2 × 2 inches</option>
+                                <option value="custom">Custom size</option>
+                            </select>
+                        </label>
+                        <label>Measurement unit
+                            <select id="photoUnit"><option value="mm">Millimeters</option><option value="cm">Centimeters</option><option value="in">Inches</option><option value="px">Pixels</option></select>
+                        </label>
+                        <label>Width <input id="photoWidth" type="number" min="1" max="20000" value="35"></label>
+                        <label>Height <input id="photoHeight" type="number" min="1" max="20000" value="45"></label>
+                        <label>Output resolution
+                            <select id="photoDpi"><option value="72">72 DPI</option><option value="150">150 DPI</option><option value="300" selected>300 DPI</option><option value="600">600 DPI</option></select>
+                        </label>
+                        </div>
+                    </details>
+                    <details class="qs-options"><summary>Background and crop options</summary><div class="control-grid">
+                        <label class="check-row"><input id="passportUseMask" type="checkbox"> Use background mask if available</label>
+                        <label class="check-row"><input id="lockPhotoAspect" type="checkbox" checked> Lock crop aspect ratio</label>
+                        <label>Photo background <input id="passportBackground" type="color" value="#FFFFFF"></label>
+                        <label class="check-row"><input id="passportTransparent" type="checkbox"> Transparent PNG background</label>
+                    </div>
+                    </details>
+                    <div class="inline-actions">
+                        <button id="passportSegment" class="btn secondary" type="button" disabled>{{ action_icon('image',18) }}Detect background locally</button>
+                        <button id="suggestCrop" class="btn secondary" type="button" disabled>{{ action_icon('crop',18) }}Suggest face crop</button>
+                        <button id="zoomCropIn" class="btn secondary" type="button" disabled>{{ action_icon('zoom-in',18) }}Zoom in</button>
+                        <button id="zoomCropOut" class="btn secondary" type="button" disabled>{{ action_icon('zoom-out',18) }}Zoom out</button>
+                        <button id="rotateCropLeft" class="btn secondary" type="button" disabled>{{ action_icon('left',18) }}Rotate left</button>
+                        <button id="rotateCropRight" class="btn secondary" type="button" disabled>{{ action_icon('right',18) }}Rotate right</button>
+                        <button id="flipCrop" class="btn secondary" type="button" disabled>{{ action_icon('flip',18) }}Flip horizontal</button>
+                        <button id="resetCrop" class="btn secondary" type="button" disabled>{{ action_icon('left',18) }}Reset crop</button>
+                    </div>
+                    <div id="cropFrame" class="crop-frame"><img id="cropImage" alt="Adjustable passport photo crop" hidden></div>
+                    <details class="qs-options portrait-options" open><summary>{{ action_icon('settings') }} Print sheet settings</summary>
+                    <section class="passport-sheet-settings" aria-labelledby="passportSheetSettingsTitle">
+                        <div class="panel-title"><span>07</span><div><h2 id="passportSheetSettingsTitle">Passport Photo Sheet</h2><p>Generate identical copies at the selected physical size.</p></div></div>
+                        <div class="control-grid">
+                            <label>Number of Photos
+                                <select id="passportQuantity">
+                                    <option value="1">1 Photo</option>
+                                    <option value="2">2 Photos</option>
+                                    <option value="4">4 Photos</option>
+                                    <option value="6">6 Photos</option>
+                                    <option value="8" selected>8 Photos</option>
+                                    <option value="10">10 Photos</option>
+                                    <option value="12">12 Photos</option>
+                                    <option value="16">16 Photos</option>
+                                    <option value="custom">Custom Quantity</option>
+                                </select>
+                            </label>
+                            <label id="passportCustomQuantityField" hidden>Custom quantity
+                                <input id="passportCustomQuantity" type="number" min="1" max="500" value="8" disabled>
+                            </label>
+                            <label>Paper size
+                                <select id="passportPaperPreset">
+                                    <option value="4x6" selected>4 × 6 inches</option>
+                                    <option value="5x7">5 × 7 inches</option>
+                                    <option value="a4">A4</option>
+                                    <option value="a5">A5</option>
+                                    <option value="letter">US Letter</option>
+                                    <option value="custom">Custom Size</option>
+                                </select>
+                            </label>
+                            <label>Orientation
+                                <select id="passportPaperOrientation"><option value="landscape" selected>Landscape</option><option value="portrait">Portrait</option></select>
+                            </label>
+                            <label>Custom width (mm) <input id="passportCustomPaperWidth" type="number" min="30" max="1000" value="152.4" disabled></label>
+                            <label>Custom height (mm) <input id="passportCustomPaperHeight" type="number" min="30" max="1000" value="101.6" disabled></label>
+                            <label>Photo spacing (mm) <input id="passportSheetSpacing" type="number" min="0" max="50" value="2"></label>
+                            <label>Page margin (mm) <input id="passportSheetMargin" type="number" min="0" max="80" value="2"></label>
+                            <label class="check-row"><input id="passportSheetBorders" type="checkbox" checked> Photo borders</label>
+                            <label class="check-row"><input id="passportSheetCutLines" type="checkbox"> Cutting guidelines</label>
+                            <label class="check-row"><input id="passportSheetCenter" type="checkbox" checked> Automatic alignment</label>
+                            <label class="check-row"><input id="passportSheetMaxFit" type="checkbox"> Maximum fit</label>
+                        </div>
+                        <p id="passportSheetStatus" class="passport-note">Default: 8 photos · 4 × 6 inch landscape · 300 DPI. Spacing and margins are fitted without changing photo dimensions. Print at Actual Size or 100% Scale.</p>
+                    </section>
+                    </details>
+                    <button id="createPassportPhoto" class="btn primary-action" type="button" disabled>{{ action_icon('photo',18) }}Generate 8 Passport Photos</button>
+                </section>
+
+                <section class="passport-tool-panel" data-panel="background" hidden>
+                    <div class="panel-title"><span>02</span><div><h2>Background Remover</h2><p>Separate the person from the background.</p></div></div>
+                    <p class="passport-note">The first use loads the local runtime and model from this site. Your photo stays in your browser.</p>
+                    <div class="preset-row" aria-label="Background presets">
+                        <button type="button" class="color-preset active" data-bg="transparent" aria-label="Transparent background"><span class="checker-swatch"></span>Transparent</button>
+                        <button type="button" class="color-preset" data-bg="#ffffff"><span style="background:#fff"></span>White</button>
+                        <button type="button" class="color-preset" data-bg="#add8e6"><span style="background:#add8e6"></span>Light blue</button>
+                        <button type="button" class="color-preset" data-bg="#173c78"><span style="background:#173c78"></span>Dark blue</button>
+                        <button type="button" class="color-preset" data-bg="#c92735"><span style="background:#c92735"></span>Red</button>
+                        <button type="button" class="color-preset" data-bg="#808080"><span style="background:#808080"></span>Gray</button>
+                        <button type="button" class="color-preset" data-bg="#000000"><span style="background:#000"></span>Black</button>
+                    </div>
+                    <div class="control-grid">
+                        <label>Custom background
+                            <span class="color-input-row"><input id="backgroundColor" type="color" value="#ffffff"><input id="backgroundHex" type="text" value="#FFFFFF" maxlength="7" aria-label="Background color HEX"></span>
+                        </label>
+                        <label>Edge smoothing <output id="edgeSmoothValue">2 px</output>
+                            <input id="edgeSmoothing" type="range" min="0" max="12" value="2">
+                        </label>
+                        <label>Brush size <output id="maskBrushValue">24 px</output>
+                            <input id="maskBrush" type="range" min="4" max="120" value="24">
+                        </label>
+                    </div>
+                    <div class="inline-actions">
+                        <button id="removeBackground" class="btn" type="button" disabled>{{ action_icon('image',18) }}Remove Background</button>
+                        <button id="manualMask" class="btn secondary" type="button" disabled>{{ action_icon('image',18) }}Edit mask manually</button>
+                        <button id="keepSubject" class="btn secondary" type="button" disabled>{{ action_icon('left',18) }}Restore Subject</button>
+                        <button id="restoreBackground" class="btn secondary" type="button" disabled>{{ action_icon('left',18) }}Restore Background</button>
+                    </div>
+                    <p id="maskModeStatus" class="muted">Run background removal to enable manual mask correction.</p>
+                    <button id="createBackgroundPhoto" class="btn primary-action" type="button" disabled>{{ action_icon('check',18) }}Use background result</button>
+                </section>
+
+                <section class="passport-tool-panel" data-panel="editor" hidden>
+                    <div class="panel-title"><span>03</span><div><h2>Photo Editor</h2><p>Adjust brightness, color and contrast.</p></div></div>
+                    <div class="editor-controls">
+                        <label>Brightness <output id="brightnessValue">0</output><input id="brightness" type="range" min="-50" max="50" value="0"></label>
+                        <label>Contrast <output id="contrastValue">0</output><input id="contrast" type="range" min="-50" max="50" value="0"></label>
+                        <label>Saturation <output id="saturationValue">0</output><input id="saturation" type="range" min="-100" max="100" value="0"></label>
+                        <label>Exposure <output id="exposureValue">0</output><input id="exposure" type="range" min="-2" max="2" step="0.1" value="0"></label>
+                        <label>Sharpness <output id="sharpnessValue">0</output><input id="sharpness" type="range" min="0" max="100" value="0"></label>
+                        <label>Warmth <output id="warmthValue">0</output><input id="warmth" type="range" min="-50" max="50" value="0"></label>
+                        <label>Highlights <output id="highlightsValue">0</output><input id="highlights" type="range" min="-50" max="50" value="0"></label>
+                        <label>Shadows <output id="shadowsValue">0</output><input id="shadows" type="range" min="-50" max="50" value="0"></label>
+                        <label>Zoom <output id="editorZoomValue">100%</output><input id="editorZoom" type="range" min="50" max="200" value="100"></label>
+                    </div>
+                    <div class="inline-actions">
+                        <button id="editorRotateLeft" class="btn secondary" type="button" disabled>{{ action_icon('left',18) }}Rotate left</button>
+                        <button id="editorRotateRight" class="btn secondary" type="button" disabled>{{ action_icon('right',18) }}Rotate right</button>
+                        <button id="editorFlip" class="btn secondary" type="button" disabled>{{ action_icon('flip',18) }}Flip horizontal</button>
+                        <button id="undoEdit" class="btn secondary" type="button" disabled>{{ action_icon('left',18) }}Undo</button>
+                        <button id="redoEdit" class="btn secondary" type="button" disabled>{{ action_icon('right',18) }}Redo</button>
+                        <button id="resetEdits" class="btn secondary" type="button" disabled>{{ action_icon('left',18) }}Reset All</button>
+                    </div>
+                    <label class="check-row"><input id="grayscale" type="checkbox"> Grayscale</label>
+                    <button id="createEditedPhoto" class="btn primary-action" type="button" disabled>{{ action_icon('image',18) }}Generate edited photo</button>
+                </section>
+
+                <section class="passport-tool-panel" data-panel="resizer" hidden>
+                    <div class="panel-title"><span>04</span><div><h2>Photo Resizer</h2><p>Choose the image size and how it fits.</p></div></div>
+                    <div class="control-grid">
+                        <label>Width in pixels <input id="resizeWidth" type="number" min="1" max="8192" value="600"></label>
+                        <label>Height in pixels <input id="resizeHeight" type="number" min="1" max="8192" value="800"></label>
+                        <label>Resize behavior
+                            <select id="resizeMode"><option value="fit">Fit inside</option><option value="crop">Crop to fill</option><option value="exact">Exact dimensions</option><option value="pad">Background padding</option></select>
+                        </label>
+                        <label class="check-row"><input id="resizeKeepRatio" type="checkbox" checked> Maintain aspect ratio</label>
+                        <label>Padding color <input id="resizeBackground" type="color" value="#FFFFFF"></label>
+                    </div>
+                    <p id="resizeInfo" class="muted">Original and output dimensions will be shown after processing.</p>
+                    <button id="createResizedPhoto" class="btn primary-action" type="button" disabled>{{ action_icon('resize',18) }}Resize photo</button>
+                </section>
+
+                <section class="passport-tool-panel" data-panel="compressor" hidden>
+                    <div class="panel-title"><span>05</span><div><h2>Photo Compressor</h2><p>Compress without reducing dimensions unless you ask.</p></div></div>
+                    <div class="control-grid">
+                        <label>Target file size
+                            <select id="targetBytes">
+                                <option value="10240">10 KB</option><option value="20480">20 KB</option><option value="51200">50 KB</option><option value="102400">100 KB</option><option value="153600">150 KB</option><option value="204800">200 KB</option><option value="307200">300 KB</option><option value="512000">500 KB</option><option value="1048576">1 MB</option><option value="custom">Custom size</option>
+                            </select>
+                        </label>
+                        <label>Custom target (KB) <input id="customTargetKb" type="number" min="1" max="50000" value="100" disabled></label>
+                        <label>Quality <output id="compressQualityValue">85%</output><input id="compressQuality" type="range" min="10" max="100" value="85"></label>
+                        <label>Output format <select id="compressFormat"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></label>
+                        <label class="check-row"><input id="allowCompressResize" type="checkbox"> Allow dimension reduction if target cannot otherwise be reached</label>
+                    </div>
+                    <p id="compressInfo" class="muted">The closest achievable size and any limitation will be reported.</p>
+                    <button id="createCompressedPhoto" class="btn primary-action" type="button" disabled>{{ action_icon('compress',18) }}Compress photo</button>
+                </section>
+
+                <section class="passport-tool-panel" data-panel="print" hidden>
+                    <div class="panel-title"><span>06</span><div><h2>Print Sheet Generator</h2><p>Place true-size copies on a printable page.</p></div></div>
+                    <div class="print-source-row">
+                        <p id="printPhotoStatus" class="muted">Choose a photo up to {{ transfer_limit_mb }} MB or use “Use Current Photo” in another tab.</p>
+                        <button id="browsePrintPhoto" class="btn secondary" type="button">{{ action_icon('upload',18) }}Choose print photo</button>
+                    </div>
+                    <div class="control-grid">
+                        <label>Paper size
+                            <select id="paperPreset"><option value="4x6">4 × 6 in</option><option value="5x7">5 × 7 in</option><option value="a4">A4</option><option value="a5">A5</option><option value="a3">A3</option><option value="letter">US Letter</option><option value="custom">Custom</option></select>
+                        </label>
+                        <label>Orientation <select id="paperOrientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+                        <label>Custom width (mm) <input id="paperWidth" type="number" min="30" max="1000" value="101.6" disabled></label>
+                        <label>Custom height (mm) <input id="paperHeight" type="number" min="30" max="1000" value="152.4" disabled></label>
+                        <label>Number of copies <input id="printCopies" type="number" min="1" max="500" value="8"></label>
+                        <label>Photo spacing (mm) <input id="photoSpacing" type="number" min="0" max="50" value="3"></label>
+                        <label>Page margin (mm) <input id="pageMargin" type="number" min="0" max="80" value="5"></label>
+                        <label class="check-row"><input id="printMaxFit" type="checkbox"> Maximum fit (ignore copy count)</label>
+                        <label class="check-row"><input id="printBorders" type="checkbox" checked> Photo borders</label>
+                        <label class="check-row"><input id="printCutLines" type="checkbox"> Cut lines</label>
+                        <label class="check-row"><input id="printCenter" type="checkbox" checked> Center alignment</label>
+                    </div>
+                    <p class="passport-note">The sheet preserves the selected photo’s physical dimensions in the PDF. Print at Actual Size or 100% Scale.</p>
+                    <button id="createPrintSheet" class="btn primary-action" type="button" disabled>{{ action_icon('print',18) }}Create print sheet</button>
+                </section>
+
+                <details class="privacy-details">
+                    <summary>Privacy and model details</summary>
+                    <p>Photo pixels are processed in this browser. This site supplies the LiteRT WebAssembly runtime and MediaPipe models on demand. No photo is uploaded for detection.</p>
+                </details>
+            </section>
+
+            <section class="passport-card passport-preview" aria-label="Photo previews and exports">
+                <div class="preview-heading">
+                    <div><p class="eyebrow">STUDIO PREVIEW</p><h2>Original &amp; result</h2></div>
+                    <div class="preview-actions">
+                        <button id="useCurrentPhotoForPassport" class="btn secondary btn-sm" type="button" disabled>{{ action_icon('check',18) }}Use Current Photo for Passport</button>
+                        <button id="useCurrentPhoto" class="btn secondary btn-sm" type="button" disabled>{{ action_icon('check',18) }}Use Current Photo for Print Sheet</button>
+                    </div>
+                </div>
+                <div class="preview-grid">
+                    <article class="preview-panel">
+                        <h3>Original photo</h3>
+                        <div class="image-stage"><img id="originalPreview" alt="Original photo preview" hidden><span id="originalPlaceholder">Your selected photo will appear here</span></div>
+                        <p id="originalMetrics" class="preview-metrics">No image loaded</p>
+                    </article>
+                    <article class="preview-panel">
+                        <h3 id="outputPreviewTitle">Generated output</h3>
+                        <div id="resultStage" class="image-stage checkerboard"><img id="afterPreview" alt="Generated photo preview" hidden><canvas id="liveEditorPreview" aria-label="Live photo editing preview" hidden></canvas><canvas id="printSheetPreview" hidden></canvas><span id="resultPlaceholder">Create an output to preview it</span></div>
+                        <p id="outputMetrics" class="preview-metrics">No output yet</p>
+                    </article>
+                </div>
+                <div id="compareWrap" class="compare-wrap" hidden>
+                    <label for="compareRange">Before / after <input id="compareRange" type="range" min="0" max="100" value="50"></label>
+                    <div class="compare-stage">
+                        <img id="compareBefore" alt="Before editing">
+                        <img id="compareAfter" alt="After editing">
+                        <span class="compare-label before-label">Before</span><span class="compare-label after-label">After</span>
+                    </div>
+                </div>
+                <div id="maskEditorWrap" class="mask-editor-wrap" hidden>
+                    <h3>Manual mask correction</h3>
+                    <label>Brush action
+                        <select id="maskAction"><option value="remove">Remove background</option><option value="restore">Restore subject</option></select>
+                    </label>
+                    <p id="maskHelp">Paint on the photo. The white overlay marks areas to keep. Use arrows to move and Space to paint.</p>
+                    <div class="mask-stage"><div class="mask-layers">
+                        <img id="maskPhoto" alt="">
+                        <canvas id="maskCanvas" tabindex="0" aria-label="Photo mask brush" aria-describedby="maskHelp"></canvas>
+                        <span id="maskCursor" aria-hidden="true"></span>
+                    </div></div>
+                </div>
+                <div id="printPreviewWrap" class="print-preview-wrap" hidden>
+                    <h3 id="passportSheetPreviewTitle">Passport Photo Sheet</h3>
+                    <p id="passportSheetPlaceholder" class="passport-sheet-placeholder">Generate a passport photo to preview the complete sheet here.</p>
+                    <canvas id="printSheetCanvas" aria-label="Print sheet preview" hidden></canvas>
+                    <p class="passport-note">Print at actual size (100%). Turn off Fit to page, then measure a test copy before printing the full sheet.</p>
+                    <p id="printLayoutInfo" class="preview-metrics"></p>
+                    <div class="sheet-page-controls" id="passportSheetPageControls" hidden>
+                        <button id="passportSheetPrevious" class="btn secondary btn-sm" type="button" disabled>{{ action_icon('back',18) }}Previous sheet</button>
+                        <span id="passportSheetPageLabel" class="muted" aria-live="polite"></span>
+                        <button id="passportSheetNext" class="btn secondary btn-sm" type="button" disabled>{{ action_icon('arrow',18) }}Next sheet</button>
+                    </div>
+                    <div id="passportSheetActions" class="passport-sheet-actions" hidden>
+                        <button id="downloadPassportSingle" class="btn secondary" type="button" disabled>{{ action_icon('download',18) }}Download Single Photo</button>
+                        <button id="downloadPassportJpg" class="btn" type="button" disabled>{{ action_icon('download',18) }}Download 8 Photos as JPG</button>
+                        <button id="downloadPassportPng" class="btn secondary" type="button" disabled>{{ action_icon('download',18) }}Download 8 Photos as PNG</button>
+                        <button id="downloadPassportPdf" class="btn secondary" type="button" disabled>{{ action_icon('download',18) }}Download Print Sheet as PDF</button>
+                        <button id="downloadPassportZip" class="btn secondary" type="button" disabled>{{ action_icon('download',18) }}Download Individual Photos as ZIP</button>
+                        <button id="printPassportSheet" class="btn secondary" type="button" disabled>{{ action_icon('print',18) }}Print Photos</button>
+                        <button id="passportSendQuickShare" class="btn quickshare-send" type="button" disabled>{{ action_icon('plane',18) }}Send via {{ site_name }}</button>
+                    </div>
+                </div>
+
+                <section class="quality-panel" aria-labelledby="qualityTitle">
+                    <div class="quality-heading"><div><p class="eyebrow">MEASURABLE CHECKS</p><h3 id="qualityTitle">Photo quality checker</h3></div><button id="checkQuality" class="btn secondary btn-sm" type="button" disabled>{{ action_icon('check',18) }}Check photo</button></div>
+                    <p id="qualityStatus" class="muted">Resolution, brightness, sharpness, background uniformity, and optional face position are measured locally. No government acceptance score is produced.</p>
+                    <ul id="qualityResults" class="quality-results"></ul>
+                </section>
+
+                <div id="passportProgress" class="passport-progress" role="status" aria-live="polite"></div>
+                <div id="passportError" class="passport-error" role="alert" hidden></div>
+                <div class="export-settings">
+                    <label>Output filename <input id="outputFilename" type="text" value="QuickPassport" maxlength="120"></label>
+                    <label>Image format <select id="outputFormat"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></label>
+                </div>
+                <div id="generalExportActions" class="passport-export-actions">
+                    <button id="downloadPhoto" class="btn" type="button" disabled>{{ action_icon('download',18) }}Download photo</button>
+                    <button id="downloadPrintSheet" class="btn secondary" type="button" disabled>{{ action_icon('download',18) }}Download print PDF</button>
+                    <button id="downloadAllZip" class="btn secondary" type="button" disabled>{{ action_icon('download',18) }}Download All as ZIP</button>
+                    <button id="copyPhoto" class="btn secondary" type="button" disabled>{{ action_icon('copy',18) }}Copy image</button>
+                    <button id="printDirect" class="btn secondary" type="button" disabled>{{ action_icon('print',18) }}Print</button>
+                    <button id="sendQuickShare" class="btn quickshare-send" type="button" disabled>{{ action_icon('plane',18) }}Send via {{ site_name }}</button>
+                </div>
+            </section>
+        </div>
+        <p class="passport-disclaimer">QuickPassport creates editable photo layouts and technical checks only. Requirements differ by issuer and may change; verify official guidance and review the final image before submission.</p>
+        {% include "components/tool_help.html" %}
+    </main>
+</div>
+<div id="passportToast" class="toast-region" aria-live="polite"></div>
+<div class="portrait-actions" hidden>
+    <button class="btn secondary" id="mobilePreview" type="button" aria-controls="mobilePhotoPreview">{{ action_icon('search',18) }}Preview</button>
+    <button class="btn" id="mobileGenerate" type="button">{{ action_icon('photo',18) }}Generate</button>
+    <button class="btn secondary" id="mobileDownload" type="button">{{ action_icon('download',18) }}Download</button>
+</div>
+<script src="{{ url_for('static', filename='vendor/cropper/cropper.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tool-libraries.js') }}"></script>
+<script src="{{ url_for('static', filename='js/transfer/handoff.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tool-router.js', v=1) }}"></script>
+<script src="{{ url_for('static', filename='js/quickpassport.js', v=8) }}" data-transfer-mb="{{ transfer_limit_mb|default(10) }}"></script>
+{% include "components/site_footer.html" %}
+</body>
+</html>

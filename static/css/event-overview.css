@@ -1,0 +1,54 @@
+/* QuickEvent overview only. The dashboard and guest galleries use separate layouts. */
+.event-overview main { max-width:1060px; --space:clamp(16px,2.4vw,28px); padding-top:clamp(16px,2vw,24px); }
+.event-overview .qe-hero {
+    display:grid; grid-template-columns:1.2fr 1fr; gap:var(--space); align-items:center;
+    padding:var(--space); text-align:left;
+}
+.event-overview .event-intro { padding-inline:clamp(0px,1.5vw,20px); }
+.event-overview .qe-kicker, .event-overview h2, .event-note a {
+    display:flex; align-items:center; gap:9px;
+}
+.event-overview .qe-kicker { color:var(--primary-2); letter-spacing:.12em; }
+.event-overview .qe-hero h1 { margin:12px 0; line-height:1.02; font-size:clamp(38px,5vw,60px); }
+.event-overview h1 em { display:block; }
+.event-overview :is(.qe-hero,.event-grid) p {
+    margin:10px 0 0; color:var(--muted); font-size:15px; line-height:1.6;
+}
+.event-overview .btn { min-height:44px; gap:8px; }
+.event-intro .btn { margin-top:18px; }
+.event-overview .event-account, .event-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:var(--space);
+}
+.event-overview h2, .event-overview #organizer-login {
+    font-size:clamp(18px,2vw,21px); margin:0; line-height:1.35; letter-spacing:-.02em;
+}
+.event-overview h2 svg { color:var(--primary-2); }
+.event-overview .qe-actions { margin-top:18px; }
+.event-account .btn { width:100%; }
+.event-overview .event-account p { font-size:14px; }
+.event-overview a:not(.btn) { text-underline-offset:3px; }
+.event-overview .event-policy a, .event-note a { color:var(--primary-2); }
+.event-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.event-card { --accent:var(--primary-2); --tint:var(--wash); }
+.event-card:target { border-color:var(--accent); }
+#guest-help { --accent:#55dcca; --tint:#23c5ae18; }
+[data-theme=light] #guest-help { --accent:#007266; }
+.event-card h2 svg { color:var(--accent); }
+.event-card ol { margin:18px 0; padding:0; display:grid; gap:10px; list-style:none; }
+.event-card li { display:flex; align-items:center; gap:12px; font-size:15px; }
+.event-card li span {
+    flex:none; display:grid; place-items:center; width:28px; height:28px; border-radius:50%;
+    color:var(--accent); background:var(--tint); font-weight:650; font-size:14px;
+}
+.event-overview .event-card p { border-top:1px solid var(--border); padding-top:14px; font-size:14px; }
+.event-note { padding:10px var(--space); }
+.event-note a { width:fit-content; min-height:44px; font-weight:600; font-size:14px; }
+@media(max-width:720px) {
+    .event-overview .qe-hero, .event-grid { grid-template-columns:minmax(0,1fr); gap:14px; }
+    .event-overview .event-intro { padding:6px 0; }
+    .event-overview .event-intro .btn { width:100%; }
+    .event-overview .qe-hero h1 { font-size:clamp(32px,9vw,42px); }
+    .event-note { padding:8px 4px; }
+    .event-overview .qs-tool .seo-breadcrumb ol { gap:0 6px; }
+    .event-overview .qs-tool .seo-breadcrumb li:not(:last-child)::after { margin-left:6px; }
+}

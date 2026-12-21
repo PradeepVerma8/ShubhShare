@@ -1,0 +1,13 @@
+{# The first six links are always usable without JavaScript. Other modes appear on search. #}
+{% macro card(key, symbol, group, href, name, hindi, desc, detail, words='', primary=false) -%}
+<a class="qs-item tone-{{ symbol }}" href="{{ href }}" data-key="{{ key }}" data-name="{{ name }}"
+   data-group="{{ group }}" data-words="{{ words }}" data-search="{{ tools[key].search_text }}" {% if primary %}data-primary{% else %}hidden{% endif %}>
+  <span class="qs-badge">{{ icon(symbol,32) }}</span>
+  <div><h3>{{ t(name,hindi) }}</h3><p>{{ t(desc,detail) }}</p></div>
+</a>
+{%- endmacro %}
+
+{% for item in tools.values() %}
+{{ card(item.key, item.icon, item.groups, item.public_url, item.name, item.hindi,
+        item.description, item.detail, item.keywords, item.primary) }}
+{% endfor %}

@@ -1,0 +1,49 @@
+{% from 'components/ui.html' import icon, question %}
+{# This fragment follows the active mode on tab changes and browser navigation. #}
+{% if seo_page.example %}
+<div class="qs-help-example">
+  {{ icon('info',18) }}
+  <div><h3>{{ seo_page.example[0] }}</h3><p>{{ seo_page.example[1] }}</p></div>
+</div>
+{% endif %}
+{% if seo_page.instructions or seo_page.benefits %}
+{% call question('How to use this tool') %}
+  {% if seo_page.instructions %}
+  <ol>{% for step in seo_page.instructions %}<li>{{ step }}</li>{% endfor %}</ol>
+  {% endif %}
+  {% if seo_page.benefits %}
+  <h3>Features</h3>
+  <ul>{% for benefit in seo_page.benefits %}<li>{{ benefit }}</li>{% endfor %}</ul>
+  {% endif %}
+{% endcall %}
+{% endif %}
+{% if seo_page.formats or seo_page.limitations %}
+{% call question('Supported formats and limits') %}
+  {% if seo_page.formats %}<p>{{ seo_page.formats }}</p>{% endif %}
+  {% if seo_page.limitations %}<p>{{ seo_page.limitations }}</p>{% endif %}
+  {% if tool_id == 'qr' %}
+  <p>Scanned images, logos and CSV files can each be up to {{ transfer_limit_mb }} MB. For a batch of 1 to 100 codes, paste one value per line or import a one-column CSV. Test the first and last PNGs in the ZIP.</p>
+  {% endif %}
+{% endcall %}
+{% endif %}
+{% if tool_id == 'qr' %}
+{{ question('Why won’t a printed code scan?', 'Use a dark pattern on a light background, keep the blank border and try removing the logo. Shorten long text and test the print at its final size. Check the decoded value before opening it.') }}
+{% endif %}
+{% for title, answer in seo_page.faqs %}
+  {{ question(title, answer) }}
+{% endfor %}
+{% if seo_page.privacy %}
+  {{ question('Privacy and file handling', seo_page.privacy) }}
+{% endif %}
+{% if seo_page.related_pages %}
+{% call question('Related tools and guides') %}
+  <nav class="seo-related-grid" aria-label="Related tools and guides">
+    {% for related in seo_page.related_pages %}
+    <a class="seo-related-card" href="{{ related.url }}">
+      <strong>{{ related.title }}</strong>
+      <span>{{ related.description }}</span>
+    </a>
+    {% endfor %}
+  </nav>
+{% endcall %}
+{% endif %}

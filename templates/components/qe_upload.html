@@ -1,0 +1,74 @@
+<dialog id="uploadDialog" class="qe-dialog qe-upload" aria-labelledby="uploadDialogTitle"
+        data-csrf="{{ csrf_token|default('') }}"
+        data-video-limit-gb="{{ event_video_limit_gb }}"
+        {% if not workspace_upload %}data-upload-url="{{ url_for('quickevent_upload_session', event_id=event.id) }}"{% endif %}
+        {% if token is defined %}data-token="{{ token }}"{% endif %}>
+  <header class="qe-dialog-heading">
+    <h2 id="uploadDialogTitle">Upload Photos &amp; Videos</h2>
+    <button type="button" class="qe-icon-btn" aria-label="Close upload dialog" data-close-dialog>{{ icon('close') }}</button>
+  </header>
+  <div class="qe-upload-body">
+    {% if workspace_upload %}
+    <label for="uploadEvent">Select Event</label><select id="uploadEvent"></select>
+    <label for="uploadAlbum">Select Album</label>
+    {% else %}<label for="uploadAlbum">Destination album</label>{% endif %}
+    <div class="qe-select">
+      {{ icon('album') }}
+      <select id="uploadAlbum" autofocus>
+        {% for album in albums %}<option value="{{ album.id }}" {% if album.id == album_id %}selected{% endif %}>{{ album.name }}{% if album.hidden %} (hidden){% endif %}</option>{% endfor %}
+      </select>
+      {{ icon('down') }}
+    </div>
+    <div id="dropZone" class="qe-drop">
+      {{ icon('cloud') }}
+      <strong>Drop photos and videos here</strong>
+      <span>Original photos · Limited by available Google Drive space</span>
+      <span>Videos up to {{ event_video_limit_gb }} GB each</span>
+      <div class="qe-actions">
+        <button id="chooseUploadFiles" type="button" class="btn secondary">Browse Files</button>
+        <input id="guestMedia" type="file" accept="image/*,video/*" multiple hidden>
+        <button id="openCamera" type="button" class="btn qe-plain" aria-controls="photoCamera" aria-expanded="false">{{ icon('camera') }}Take Photo</button>
+      </div>
+    </div>
+    <section id="photoCamera" class="qe-camera" aria-label="Take a photo" hidden>
+      <video id="cameraPreview" autoplay muted playsinline></video>
+      <div class="qe-actions">
+        <button id="capturePhoto" type="button" class="btn qe-primary" disabled>Capture Photo</button>
+        <button id="closeCamera" type="button" class="btn secondary">Close Camera</button>
+      </div>
+    </section>
+    <p id="uploadNotice" role="status"></p>
+    <div id="uploadQueue" class="qe-queue"></div>
+  </div>
+  <footer class="qe-upload-footer">
+    <div id="uploadProgress" hidden>
+      <div class="qe-progress-label"><span id="uploadState" role="status"></span><strong id="uploadPercent"></strong></div>
+      <progress id="uploadBar" max="100" value="0" aria-label="Overall upload progress"></progress>
+      <div id="uploadRate"></div>
+    </div>
+    <div class="qe-upload-controls">
+      <span id="selectionSummary" aria-live="polite">No files selected</span>
+      <button id="startUpload" type="button" class="btn qe-primary" disabled>{{ icon('upload') }}<span>Upload</span></button>
+    </div>
+  </footer>
+  <template id="uploadItem">
+    <article class="qe-file">
+      <div class="qe-file-thumb">
+        <span class="qe-no-preview">{{ icon('image') }}</span>
+        <span class="qe-play" hidden>{{ icon('play') }}</span>
+      </div>
+      <div class="qe-file-info">
+        <strong></strong><small></small>
+        <progress value="0" max="100"></progress>
+        <span class="qe-file-error"></span>
+        <div class="qe-file-actions">
+          <button type="button" data-action="pause">Pause</button>
+          <button type="button" data-action="resume">Resume</button>
+          <button type="button" data-action="retry">Retry</button>
+          <button type="button" data-action="cancel">Cancel</button>
+        </div>
+      </div>
+      <button class="qe-remove qe-icon-btn" type="button" data-action="remove">{{ icon('close') }}</button>
+    </article>
+  </template>
+</dialog>

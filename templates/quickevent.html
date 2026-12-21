@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='quickevent/calendar.svg') }}">
+{% include "components/seo_head.html" %}
+<script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site-footer.css', v=15) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=15) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/event-overview.css', v=3) }}">
+</head>
+{% set tool_id, tool_name, tool_desc, steps = "wedding", "QuickEvent", "Open an event gallery with your invitation link or QR code.", ["Scan the event QR code", "Enter the event PIN", "Browse albums and photos"] %}
+{% from 'components/ui.html' import icon as action_icon %}
+<body class="page-enter">
+{% include "components/site_nav.html" %}
+<div class="quickevent-page event-overview" id="primary-content">
+  
+  <main>
+    {% from "components/ui.html" import icon %}
+    <section class="qs-tool" data-current-tool="wedding">
+      <div class="qe-hero">
+        <div class="event-intro">
+          <span class="qe-kicker">{{ icon('wedding',18) }} QuickEvent</span>
+          <h1>Every moment. <em>One QR code.</em></h1>
+          <p>Share photos and videos in a private gallery. Guests can open it with a link or QR code.</p>
+          <a class="btn secondary" href="#guest-help">{{ icon('qr',18) }}Guest instructions</a>
+        </div>
+        <section class="event-account" aria-labelledby="organizer-login">
+          <h2 id="organizer-login" tabindex="-1">{{ action_icon('user') }} {{ 'Your events' if organizer else 'Organizer sign-in' }}</h2>
+          {% if request.args.get('expired') == '1' and not organizer %}
+          <p role="status">Your session ended. Sign in with Google again to access your events.</p>
+          {% endif %}
+          <p>Your originals stay in your Google Drive and use your storage. QuickEvent can manage only files it creates or you open with this app.</p>
+          {% if policy is defined %}
+          <p class="event-policy"><a href="/privacy-policy#drive">Privacy Policy</a> &middot; <a href="/data-deletion#disconnect">How to disconnect</a></p>
+          {% endif %}
+          <div class="qe-actions">
+            {% if organizer %}
+            <a class="btn qe-primary" href="{{ url_for('quickevent_dashboard') }}">{{ action_icon('grid',18) }}My dashboard</a>
+            {% elif not sign_in_available %}
+            <p role="status">Organizer sign-in is unavailable at this address. If you have an invitation, open the original guest link. For help, <a href="/contact">contact support</a>.</p>
+            {% if config.get('QUICKEVENT_LOCAL_PREVIEW') %}<a class="btn secondary" href="{{ url_for('quickevent_dashboard') }}">{{ action_icon('grid',18) }}Open local dashboard</a>{% endif %}
+            {% elif config.get('QUICKEVENT_LOCAL_PREVIEW') %}
+            <a class="btn qe-primary" href="{{ url_for('google_drive.google_connect') }}" target="_blank" rel="noopener">{{ action_icon('user',18) }}Continue with Google</a>
+            <a class="btn secondary" href="{{ url_for('quickevent_dashboard') }}">{{ action_icon('grid',18) }}Open local dashboard</a>
+            {% else %}
+            <a class="btn qe-primary" href="{{ url_for('google_drive.google_connect') }}">{{ action_icon('user',18) }}Continue with Google</a>
+            {% endif %}
+          </div>
+          {% if config.get('QUICKEVENT_LOCAL_PREVIEW') and not organizer and sign_in_available %}
+          <p>Sign in on localhost:5000 in the new tab. Then return here and select Open local dashboard.</p>
+          {% endif %}
+        </section>
+      </div>
+    </section>
+    <div class="event-grid">
+      {% for guest, symbol, title, instructions in [
+          (false, 'gallery', 'Host your event', ['Connect your Google Drive', 'Create an event and add photos', 'Share the QR code and PIN separately']),
+          (true, 'qr', 'Joining as a guest?', steps)] %}
+      <section class="event-card" {% if guest %}id="guest-help" tabindex="-1"{% endif %}>
+        <h2>{{ action_icon(symbol) }}{{ title }}</h2>
+        <ol>
+          {% for step in instructions %}<li><span aria-hidden="true">{{ loop.index }}</span>{{ step }}</li>{% endfor %}
+        </ol>
+        <p>{{ 'No Google account needed. Ask the organizer for your invitation and PIN.' if guest else 'Upload original photos and videos from your gallery. Choose who can download them.' }}</p>
+      </section>
+      {% endfor %}
+      <article class="event-note">
+        <h2>{{ action_icon('search') }}Find My Photos</h2>
+        <p>If the organizer enables AI search, choose a selfie to find possible matches. Your selfie stays on your device.</p>
+      </article>
+      <article class="event-note">
+        <h2>{{ action_icon('cloud') }}Private cloud storage</h2>
+        <p>Files go to private Drive folders. Guests can view shared albums and download photos when you allow it.</p>
+        <a href="/privacy-policy">{{ action_icon('shield',18) }}Privacy details</a>
+      </article>
+    </div>
+    {% include "components/tool_help.html" %}
+  </main>
+</div>
+
+{% include "components/site_footer.html" %}
+</body>
+</html>

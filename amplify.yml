@@ -1,0 +1,31 @@
+version: 1
+backend:
+  phases:
+    build:
+      commands:
+        - test "$AWS_BRANCH" = main
+        - npm ci --cache .npm --prefer-offline --include=dev
+        - npx --no-install tsc --noEmit -p amplify
+        - npx --no-install tsx tests/aws-stack.ts
+        - |
+          set -eu
+          for i in $(seq 1 90); do
+            digest=$(aws ecr describe-images --repository-name "$SS_ECR_REPO" --image-ids imageTag="$AWS_COMMIT_ID" --query 'imageDetails[0].imageDigest' --output text 2>/dev/null || true)
+            case "$digest" in sha256:*) break ;; esac
+            sleep 10
+          done
+          test -n "$digest"
+          SS_IMAGE_DIGEST="$digest" npx --no-install ampx pipeline-deploy --branch "$AWS_BRANCH" --app-id "$AWS_APP_ID"
+frontend:
+  phases:
+    build:
+      commands:
+        - mkdir -p dist/static
+        - cp -R static/. dist/static/
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - .npm/**/*

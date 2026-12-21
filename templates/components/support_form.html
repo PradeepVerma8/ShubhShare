@@ -1,0 +1,49 @@
+{% macro field(key,label,kind="text",maximum=100,minimum=1,optional=false,example="") %}
+<label>{{ label }}{% if optional %} (optional){% endif %}
+  <input type="{{ kind }}" name="{{ key }}" value="{{ fields.get(key,'') }}" {% if not optional %}required{% endif %}
+         maxlength="{{ maximum }}" minlength="{{ minimum }}" {% if example %}placeholder="{{ example }}"{% endif %}
+         {% if kind == 'date' %}max="{{ today }}"{% endif %} {% if errors.get(key) %}aria-invalid="true"{% endif %}>
+  {% if errors.get(key) %}<span class="field-error">{{ errors[key] }}</span>{% endif %}
+</label>
+{% endmacro %}
+<section id="support-form" class="seo-card ticket-panel" aria-labelledby="ticket-heading">
+  <h2 id="ticket-heading">{{ {'contact':'Send a request','report-abuse':'Report a concern','copyright':'Submit a copyright complaint','data-deletion':'Request removal or account deletion'}[form_kind] }}</h2>
+  {% if receipt %}
+    <div class="ticket-receipt" role="status">
+      <strong>Request saved</strong>
+      <p>Keep your reference <code>{{ receipt }}</code> for follow-up. Your request is in the administrator’s queue. This receipt confirms storage only.</p>
+      <a href="{{ request.path }}#support-form">Send another request</a>
+    </div>
+  {% else %}
+    <p>Use this form for text only. Leave out private URLs, passwords, one-time codes, keys and gallery PINs. Never send files or copies of harmful content.</p>
+    {% if reporting %}<p><a href="/guides/report-private-sharing">Find a report reference and see a safe example</a>. You can report without opening the invitation.</p>{% endif %}
+    {% if errors %}<p role="alert" class="field-error" tabindex="-1" id="ticket-error">{{ errors.form or 'Your request hasn’t been saved. Check the marked fields below.' }}</p>{% endif %}
+    <form class="ticket-form" action="{{ request.path }}#support-form" method="post" autocomplete="off">
+      <input type="hidden" name="ticket_token" value="{{ ticket_token }}">
+      <label hidden aria-hidden="true">Leave this blank<input name="website" tabindex="-1" autocomplete="off"></label>
+      <div class="ticket-pair">
+        {{ field("name","Full name","text",100,2) }}
+        {{ field("email","Email address for replies","email",254) }}
+      </div>
+      <label>Category
+        <select name="category" required {% if errors.category %}aria-invalid="true"{% endif %}>
+          {% if categories|length > 1 %}<option value="">Choose a category</option>{% endif %}
+          {% for category in categories %}<option {% if fields.get('category') == category or categories|length == 1 %}selected{% endif %}>{{ category }}</option>{% endfor %}
+        </select>
+        {% if errors.category %}<span class="field-error">{{ errors.category }}</span>{% endif %}
+      </label>
+      {{ field("subject","Subject","text",140,4) }}
+      {% if reporting %}
+        <div class="ticket-pair">{{ field("incident","Incident date","date") }}{{ field("incident_time","Approximate time","time") }}</div>
+        {{ field("zone","Time zone or city","text",50,2,false,"For example, Asia/Kolkata") }}
+      {% endif %}
+      {{ field("reference","Non-sensitive reference","text",70,1,true,"Report reference or earlier ticket number") }}
+      <label>{{ "Describe what happened" if reporting else "Message" }}
+        <textarea name="message" required rows="5" minlength="15" maxlength="4000" {% if errors.message %}aria-invalid="true"{% endif %}>{{ fields.get('message','') }}</textarea>
+        {% if errors.message %}<span class="field-error">{{ errors.message }}</span>{% endif %}
+      </label>
+      <p>The site stores your request for administrator review and follow-up. <a href="/privacy-policy#tickets">How we handle requests</a></p>
+      <button class="btn" type="submit">{{ icon("plane",18) }}Submit {{ "complaint" if form_kind == "copyright" else "report" if reporting else "request" }}</button>
+    </form>
+  {% endif %}
+</section>

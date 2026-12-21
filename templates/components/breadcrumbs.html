@@ -1,0 +1,19 @@
+{% set crumbs = seo_page.breadcrumbs if seo_page else seo_meta.breadcrumbs %}
+{% if not crumbs and tool_id %}
+  {% set category, anchor = {
+    'transfer': ('File Transfer Tools','file-transfer-tools'), 'scan': ('Document Scanner','document-scanner'),
+    'qr': ('QR Code Tools','qr-code-tools'), 'convert': ('Image Tools','image-tools'),
+    'photo': ('Passport Photo Tools','passport-photo-tools'), 'wedding': ('Event Galleries','event-galleries')
+  }.get(tool_id, ('Tools','')) %}
+  {% set crumbs = [{'label':'Home','url':'/'}, {'label':'All Tools','url':'/all-tools'},
+                   {'label':category,'url':'/all-tools#' ~ anchor}, {'label':tool_name}] %}
+{% endif %}
+{% if crumbs %}
+<nav class="seo-breadcrumb" aria-label="Breadcrumb">
+  <ol>
+    {% for crumb in crumbs %}
+    <li>{% if loop.last %}<span aria-current="page">{{ crumb.label }}</span>{% else %}<a href="{{ crumb.url }}">{{ crumb.label }}</a>{% endif %}</li>
+    {% endfor %}
+  </ol>
+</nav>
+{% endif %}

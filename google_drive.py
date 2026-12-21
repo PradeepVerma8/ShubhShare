@@ -1,0 +1,726 @@
+import json
+import os
+import secrets
+import time
+from datetime import datetime, timezone
+from config.quickevent_urls import CALLBACK_PATH, LOOPBACK, local_callback, public_callback
+from quickevent_accounts import (connect, digest, owner_id, require_organizer, start_session, valid_csrf)
+from urllib.parse import urlsplit
+
+import requests
+from flask import (
+    Blueprint,
+    abort,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+
+try:
+    from cryptography.fernet import Fernet, InvalidToken
+    from google.auth.transport.requests import Request
+    from google.oauth2.credentials import Credentials
+    from google_auth_oauthlib.flow import Flow
+    from googleapiclient.discovery import build
+except ImportError:
+    Fernet = InvalidToken = Request = Credentials = Flow = build = None
+
+
+google_drive_bp = Blueprint("google_drive", __name__)
+SCOPES = ["https://www.googleapis.com/auth/drive.file"]
+
+
+class UploadSessionExpired(RuntimeError):
+    pass
+
+
+def _configured():
+    secret = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+    return bool(
+        os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+        and secret
+        and secret not in {"ENTER_NEW_CLIENT_SECRET_HERE", "your-client-secret"}
+    )
+
+
+def configuration_ready():
+    """Return whether the OAuth client settings needed for Drive are present."""
+    return _configured()
+
+
+def sign_in_available():
+    """Mirror the local prerequisites for starting OAuth without contacting Google."""
+    if not configuration_ready() or Flow is None or not _redirect_uri():
+        return False
+    try:
+        _token_cipher()
+    except RuntimeError:
+        return False
+    return True
+
+
+def _redirect_uri():
+    if urlsplit(request.host_url).hostname in LOOPBACK:
+        return local_callback()
+    public = public_callback()
+    if public and request.is_secure and request.host.lower() == urlsplit(public).netloc:
+        return public
+    # A phone's localhost is the phone itself, never the QuickShare server.
+    return ""
+
+
+def _token_cipher():
+    if Fernet is None:
+        raise RuntimeError("Install the cryptography package to secure Google Drive tokens")
+    key = (os.environ.get("QUICKEVENT_TOKEN_ENCRYPTION_KEY", "").strip()
+           or os.environ.get("GOOGLE_TOKEN_ENCRYPTION_KEY", "").strip())
+    if not key:
+        raise RuntimeError(
+            "QUICKEVENT_TOKEN_ENCRYPTION_KEY is required to store Google Drive OAuth tokens"
+        )
+    try:
+        return Fernet(key.encode("ascii"))
+    except (ValueError, UnicodeEncodeError) as exc:
+        raise RuntimeError("GOOGLE_TOKEN_ENCRYPTION_KEY is invalid") from exc
+
+
+def encrypt_sensitive(value):
+    return _token_cipher().encrypt(str(value).encode("utf-8")).decode("ascii")
+
+
+def decrypt_sensitive(value):
+    return _token_cipher().decrypt(str(value).encode("ascii")).decode("utf-8")
+
+
+def _credentials(tokens):
+    expires = tokens.get("token_expiry")
+    expiry = datetime.fromisoformat(expires.replace("Z", "+00:00")) if expires else None
+    if expiry and expiry.tzinfo:
+        expiry = expiry.astimezone(timezone.utc).replace(tzinfo=None)
+    return Credentials(
+        token=tokens.get("access_token"), refresh_token=tokens["refresh_token"],
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=os.environ["GOOGLE_CLIENT_ID"], client_secret=os.environ["GOOGLE_CLIENT_SECRET"],
+        scopes=SCOPES, expiry=expiry,
+    )
+
+
+def _pack(uid, credentials):
+    if not uid or not credentials.refresh_token:
+        raise RuntimeError("Missing Google account or offline grant")
+    return encrypt_sensitive(json.dumps({
+        "owner_id": uid, "refresh_token": credentials.refresh_token,
+        "access_token": credentials.token,
+        "token_expiry": credentials.expiry.isoformat() if credentials.expiry else None,
+    }, separators=(",", ":")))
+
+
+def _unpack(uid, encrypted):
+    tokens = json.loads(decrypt_sensitive(encrypted))
+    if not uid or tokens.get("owner_id") != uid:
+        raise RuntimeError("Incorrect Drive connection")
+    return tokens
+
+
+def _connection(uid):
+    """Read one organizer's grant. Never infer an account from a session or a legacy file."""
+    if not uid:
+        return None
+    with connect() as db:
+        return db.execute(
+            "SELECT d.encrypted_tokens FROM drive_connections d JOIN organizers o ON o.id=d.owner_id "
+            "WHERE o.id=?", (uid,),
+        ).fetchone()
+
+
+def is_connected(uid):
+    if not uid or not _configured():
+        return False
+    with connect() as db:
+        return db.execute(
+            "SELECT 1 FROM organizers o JOIN drive_connections d ON d.owner_id=o.id WHERE o.id=?",
+            (uid,),
+        ).fetchone() is not None
+
+
+def _account(service):
+    info = service.about().get(
+        fields="user(me,permissionId,displayName,emailAddress,photoLink),storageQuota"
+    ).execute()
+    user = info.get("user") or {}
+    if not user.get("permissionId") or not user.get("emailAddress") or user.get("me") is False:
+        raise RuntimeError("Unable to identify this Google Drive")
+    return user, info.get("storageQuota", {})
+
+
+def save_account(db, user, credentials):
+    uid = user["permissionId"]
+    now = int(time.time())
+    photo = user.get("photoLink") or ""
+    target = urlsplit(photo)
+    if target.scheme != "https" or not (target.hostname or "").endswith(".googleusercontent.com"):
+        photo = ""
+    db.execute(
+        """INSERT INTO organizers(id,email,display_name,picture,created_at) VALUES (?,?,?,?,?)
+           ON CONFLICT(id) DO UPDATE SET email=excluded.email,display_name=excluded.display_name,
+           picture=excluded.picture""",
+        (uid, user["emailAddress"], user.get("displayName") or user["emailAddress"], photo, now),
+    )
+    db.execute(
+        """INSERT INTO drive_connections VALUES (?,?,?)
+           ON CONFLICT(owner_id) DO UPDATE SET encrypted_tokens=excluded.encrypted_tokens,
+           connected_at=excluded.connected_at""", (uid, _pack(uid, credentials), now),
+    )
+
+
+def get_credentials(uid):
+    # A stored grant is bound to a single immutable Drive permission ID.
+    row = _connection(uid)
+    if not row or not _configured():
+        raise RuntimeError("Google Drive is disconnected")
+    encrypted = row["encrypted_tokens"]
+    credentials = _credentials(_unpack(uid, encrypted))
+    if not credentials.valid or credentials.expiry is None:
+        credentials.refresh(Request())
+        user, _ = _account(_service(credentials))
+        if user["permissionId"] != uid:
+            raise RuntimeError("Drive account changed")
+        with connect() as db:
+            # A concurrent disconnect must never be undone by a late refresh.
+            updated = db.execute(
+                "UPDATE drive_connections SET encrypted_tokens=? WHERE owner_id=? AND encrypted_tokens=?",
+                (_pack(uid, credentials), uid, encrypted),
+            )
+        if not updated.rowcount:
+            # Only use a concurrent refresh if the same organizer is still connected.
+            current = _connection(uid)
+            if not current:
+                raise RuntimeError("Drive disconnected")
+            credentials = _credentials(_unpack(uid, current["encrypted_tokens"]))
+            if not credentials.valid:
+                raise RuntimeError("Drive authorization changed. Retry the request.")
+    return credentials
+
+
+def _service(credentials):
+    return build("drive", "v3", credentials=credentials, cache_discovery=False)
+
+
+def get_service(uid):
+    return _service(get_credentials(uid))
+
+
+def _escape_query_value(value):
+    return str(value).replace("\\", "\\\\").replace("'", "\\'")
+
+
+def find_folder_by_app_property(service, property_name, property_value, parent_id=None):
+    escaped = _escape_query_value(property_value)
+    query = (
+        "mimeType='application/vnd.google-apps.folder' and trashed=false and 'me' in owners "
+        f"and appProperties has {{ key='{_escape_query_value(property_name)}' and value='{escaped}' }}"
+    )
+    if parent_id:
+        query += f" and '{_escape_query_value(parent_id)}' in parents"
+    result = service.files().list(
+        q=query,
+        fields="files(id,name,appProperties,ownedByMe,shared)",
+        spaces="drive",
+        pageSize=10,
+        supportsAllDrives=True,
+        includeItemsFromAllDrives=True,
+    ).execute()
+    files = result.get("files", [])
+    if files and (files[0].get("shared") or not files[0].get("ownedByMe")):
+        raise RuntimeError("QuickEvent folders must be private and owned by the organizer")
+    return files[0] if files else None
+
+
+def create_folder(service, name, parent_id=None, app_properties=None):
+    metadata = {"name": name, "mimeType": "application/vnd.google-apps.folder"}
+    if parent_id:
+        metadata["parents"] = [parent_id]
+    if app_properties:
+        metadata["appProperties"] = app_properties
+    return service.files().create(
+        body=metadata,
+        fields="id,name,appProperties",
+        supportsAllDrives=True,
+    ).execute()
+
+
+def ensure_root_folder(service):
+    # Each credential searches only its own My Drive. Retain an existing private legacy root.
+    found = find_folder_by_app_property(service, "quickevent_type", "root")
+    if found:
+        return found["id"]
+    name = "QuickEvent"
+    folder = create_folder(
+        service,
+        name,
+        app_properties={"quickevent_type": "root", "quickevent_app": "QuickShare"},
+    )
+    return folder["id"]
+
+
+def ensure_event_folders(service, event_id, event_name, album_names, *, metadata_only=False):
+    root_id = ensure_root_folder(service)
+    event_folder = find_folder_by_app_property(service, "quickevent_event_id", event_id, root_id)
+    if not event_folder:
+        event_folder = create_folder(
+            service,
+            event_name,
+            root_id,
+            {"quickevent_type": "event", "quickevent_event_id": event_id},
+        )
+    elif event_folder.get("name") != event_name:
+        event_folder = service.files().update(
+            fileId=event_folder["id"], body={"name": event_name},
+            fields="id,name,appProperties", supportsAllDrives=True,
+        ).execute()
+    event_id_folder = event_folder["id"]
+    album_folders = {}
+    for album_name, album_id in album_names:
+        album_folder = find_folder_by_app_property(service, "quickevent_album_id", album_id, event_id_folder)
+        if not album_folder:
+            album_folder = create_folder(
+                service,
+                album_name,
+                event_id_folder,
+                {"quickevent_type": "album", "quickevent_event_id": event_id,
+                 "quickevent_album_id": album_id},
+            )
+        elif album_folder.get("name") != album_name:
+            album_folder = service.files().update(
+                fileId=album_folder["id"], body={"name": album_name},
+                fields="id,name,appProperties", supportsAllDrives=True,
+            ).execute()
+        album_id_folder = album_folder["id"]
+        subfolders = {}
+        for subname in (("Metadata",) if metadata_only else ("Photos", "Videos", "Thumbnails", "Metadata")):
+            subfolder = find_folder_by_app_property(
+                service, "quickevent_subfolder", subname, album_id_folder
+            )
+            if not subfolder:
+                subfolder = create_folder(
+                    service,
+                    subname,
+                    album_id_folder,
+                    {"quickevent_type": "album_subfolder",
+                     "quickevent_subfolder": subname,
+                     "quickevent_event_id": event_id,
+                     "quickevent_album_id": album_id},
+                )
+            subfolders[subname] = subfolder["id"]
+        album_folders[album_id] = {"id": album_id_folder, **subfolders}
+    return {"root_id": root_id, "event_id": event_id_folder, "albums": album_folders}
+
+
+def create_or_update_json_file(service, name, parent_id, data, app_properties=None):
+    escaped_name = _escape_query_value(name)
+    query = f"'me' in owners and name='{escaped_name}' and '{_escape_query_value(parent_id)}' in parents and trashed=false"
+    if app_properties:
+        for key, value in app_properties.items():
+            query += (
+                f" and appProperties has {{ key='{_escape_query_value(key)}'"
+                f" and value='{_escape_query_value(str(value))}' }}"
+            )
+    result = service.files().list(
+        q=query,
+        fields="files(id)",
+        spaces="drive",
+        pageSize=10,
+    ).execute()
+    if result.get("files"):
+        return update_json_file(service, result["files"][0]["id"], data, app_properties)
+    return create_drive_file(
+        service, name, parent_id, json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8"),
+        "application/json", app_properties,
+    )
+
+
+def create_drive_file(service, name, parent_id, content, mime_type, app_properties=None):
+    from googleapiclient.http import MediaInMemoryUpload
+
+    return service.files().create(
+        body={"name": name, "parents": [parent_id], "appProperties": app_properties or {}},
+        media_body=MediaInMemoryUpload(content, mimetype=mime_type, resumable=False),
+        fields="id,name,size,mimeType,parents,appProperties", supportsAllDrives=True,
+    ).execute()
+
+
+def update_json_file(service, file_id, data, app_properties=None):
+    from googleapiclient.http import MediaInMemoryUpload
+
+    payload = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+    media = MediaInMemoryUpload(payload, mimetype="application/json", resumable=False)
+    body = {"appProperties": app_properties} if app_properties else None
+    return service.files().update(
+        fileId=file_id, body=body, media_body=media,
+        fields="id,name,size,md5Checksum,parents,appProperties",
+        supportsAllDrives=True,
+    ).execute()
+
+
+def move_drive_file(service, file_id, new_parent_id, app_properties=None):
+    current = service.files().get(
+        fileId=file_id, fields="id,parents", supportsAllDrives=True,
+    ).execute()
+    parents = current.get("parents", [])
+    if new_parent_id in parents:
+        if not app_properties:
+            return current
+        return service.files().update(
+            fileId=file_id, body={"appProperties": app_properties},
+            fields="id,parents,appProperties", supportsAllDrives=True,
+        ).execute()
+    return service.files().update(
+        fileId=file_id,
+        addParents=new_parent_id,
+        removeParents=",".join(parents) if parents else None,
+        body={"appProperties": app_properties} if app_properties else None,
+        fields="id,parents",
+        supportsAllDrives=True,
+    ).execute()
+
+
+def create_resumable_upload_session(uid, filename, mime_type, folder_id, app_properties=None, total_size=None):
+    credentials = get_credentials(uid)
+    metadata = {
+        "name": filename,
+        "parents": [folder_id],
+        "mimeType": mime_type,
+    }
+    if app_properties:
+        metadata["appProperties"] = app_properties
+    response = requests.post(
+        "https://www.googleapis.com/upload/drive/v3/files",
+        params={"uploadType": "resumable", "fields": "id,name,size,md5Checksum"},
+        headers={
+            "Authorization": f"Bearer {credentials.token}",
+            "Content-Type": "application/json; charset=UTF-8",
+            "X-Upload-Content-Type": mime_type,
+            **({"X-Upload-Content-Length": str(int(total_size))} if total_size is not None else {}),
+        },
+        json=metadata,
+        timeout=60,
+    )
+    if response.status_code not in (200, 201):
+        raise RuntimeError(f"Google Drive refused the upload session ({response.status_code})")
+    upload_url = response.headers.get("Location")
+    if not upload_url or urlsplit(upload_url).scheme != "https" or not (
+        (urlsplit(upload_url).hostname or "").endswith(".googleapis.com")
+    ):
+        raise RuntimeError("Google Drive did not return an upload session URL")
+    return upload_url
+
+
+def _upload_range(response, total_size):
+    if response.status_code in (200, 201):
+        return {"complete": True, "next_offset": total_size, "file": response.json()}
+    if response.status_code != 308:
+        if response.status_code in (404, 410):
+            raise UploadSessionExpired("Google Drive upload session expired; start a new upload session")
+        try:
+            detail = response.json().get("error", {}).get("message", "")
+        except (ValueError, AttributeError):
+            detail = ""
+        raise RuntimeError(f"Google Drive upload failed ({response.status_code}) {detail}".strip())
+    accepted = response.headers.get("Range", "")
+    if not accepted:
+        return {"complete": False, "next_offset": 0}
+    try:
+        return {"complete": False, "next_offset": int(accepted.rsplit("-", 1)[1]) + 1}
+    except (ValueError, IndexError) as exc:
+        raise RuntimeError("Google Drive returned an invalid resumable upload range") from exc
+
+
+def query_resumable_upload_session(uid, upload_url, total_size):
+    credentials = get_credentials(uid)
+    response = requests.put(
+        upload_url,
+        headers={
+            "Authorization": f"Bearer {credentials.token}",
+            "Content-Length": "0",
+            "Content-Range": f"bytes */{total_size}",
+        },
+        timeout=60,
+    )
+    return _upload_range(response, total_size)
+
+
+def forward_resumable_upload_chunk(uid, upload_url, content_type, chunk, start, total_size):
+    credentials = get_credentials(uid)
+    end = start + len(chunk) - 1
+    response = requests.put(
+        upload_url,
+        headers={
+            "Authorization": f"Bearer {credentials.token}",
+            "Content-Type": content_type,
+            "Content-Length": str(len(chunk)),
+            "Content-Range": f"bytes {start}-{end}/{total_size}",
+        },
+        data=chunk,
+        timeout=300,
+    )
+    return _upload_range(response, total_size)
+
+
+def stream_file_to_resumable_session(uid, upload_url, stream, content_type, content_length,
+                                     chunk_size=1024 * 1024, validate_header=None):
+    credentials = get_credentials(uid)
+    headers = {
+        "Authorization": f"Bearer {credentials.token}",
+        "Content-Type": content_type,
+    }
+    offset = 0
+    response = None
+    while True:
+        chunk = stream.read(chunk_size)
+        if not chunk:
+            break
+        if offset == 0 and validate_header and not validate_header(chunk[:64]):
+            raise ValueError("The file content does not match its extension")
+        end = offset + len(chunk) - 1
+        headers["Content-Length"] = str(len(chunk))
+        headers["Content-Range"] = f"bytes {offset}-{end}/{content_length}"
+        response = requests.put(
+            upload_url,
+            headers=headers,
+            data=chunk,
+            timeout=300,
+        )
+        if response.status_code not in (200, 201, 308):
+            raise RuntimeError(f"Google Drive upload failed ({response.status_code})")
+        offset += len(chunk)
+    if response is None or response.status_code not in (200, 201):
+        raise RuntimeError("Google Drive did not complete the resumable upload")
+    return response.json()
+
+
+def verify_file(uid, file_id):
+    service = get_service(uid)
+    return service.files().get(
+        fileId=file_id,
+        fields="id,name,size,mimeType,md5Checksum,appProperties,parents,ownedByMe,shared,trashed",
+        supportsAllDrives=True,
+    ).execute()
+
+
+def stream_drive_file(uid, file_id, range_header=None):
+    credentials = get_credentials(uid)
+    headers = {"Authorization": f"Bearer {credentials.token}"}
+    if range_header:
+        headers["Range"] = range_header
+    response = requests.get(
+        f"https://www.googleapis.com/drive/v3/files/{file_id}",
+        params={"alt": "media"},
+        headers=headers,
+        stream=True,
+        timeout=300,
+    )
+    if response.status_code not in (200, 206):
+        response.close()
+        raise RuntimeError(f"Google Drive returned HTTP {response.status_code}")
+    return response
+
+
+def drive_thumbnail(uid, service, file_id):
+    """Fetch a generated Drive thumbnail server-side without sharing its URL."""
+    info = service.files().get(fileId=file_id, fields="thumbnailLink").execute()
+    link = info.get("thumbnailLink", "")
+    target = urlsplit(link)
+    host = target.hostname or ""
+    if target.scheme != "https" or not host.endswith(".googleusercontent.com"):
+        return None
+    credentials = get_credentials(uid)
+    with requests.get(link, headers={"Authorization": f"Bearer {credentials.token}"},
+                      stream=True, allow_redirects=False, timeout=15) as response:
+        if response.status_code != 200:
+            return None
+        return read_media_bytes(response, 2 * 1024 * 1024)
+
+
+def read_media_bytes(response, limit):
+    content = bytearray()
+    for chunk in response.iter_content(chunk_size=64 * 1024):
+        if len(content) + len(chunk) > limit:
+            return None
+        content.extend(chunk)
+    return bytes(content)
+
+
+def delete_drive_file(uid, file_id):
+    service = get_service(uid)
+    service.files().delete(fileId=file_id, supportsAllDrives=True).execute()
+
+
+def storage_status(uid):
+    service = get_service(uid)
+    user, quota = _account(service)
+    if user["permissionId"] != uid or "usage" not in quota:
+        raise RuntimeError("Cannot verify account quota")
+    total = int(quota.get("limit", 0) or 0)
+    used = int(quota.get("usage", 0) or 0)
+    drive_used = int(quota.get("usageInDrive", 0) or 0)
+    available = max(total - used, 0)
+    return {
+        "connected": True,
+        "account": user["emailAddress"],
+        "total": total,
+        "used": used,
+        "drive_used": drive_used,
+        "available": available,
+        "percentage": round((used / total * 100), 2) if total else 0,
+    }
+
+
+def _oauth_flow(redirect_uri, **kwargs):
+    return Flow.from_client_config(
+        {
+            "web": {
+                "client_id": os.environ.get("GOOGLE_CLIENT_ID"),
+                "client_secret": os.environ.get("GOOGLE_CLIENT_SECRET"),
+                "auth_uri": "https://accounts.google.com/o/oauth2/v2/auth",
+                "token_uri": "https://oauth2.googleapis.com/token",
+                "redirect_uris": [redirect_uri],
+            }
+        },
+        scopes=SCOPES,
+        redirect_uri=redirect_uri,
+        **kwargs,
+    )
+
+
+def authorization_request(callback):
+    flow = _oauth_flow(callback, autogenerate_code_verifier=True)
+    url, state = flow.authorization_url(
+        access_type="offline", include_granted_scopes="false", prompt="select_account consent",
+    )
+    return url, state, flow.code_verifier
+
+
+def _oauth_error(message, status):
+    return render_template(
+        "quickevent_error.html", title="Google connection", message=message,
+        return_url=url_for("quickevent_home"), return_label="Back to QuickEvent",
+    ), status
+
+
+@google_drive_bp.route("/quickevent/google/connect")
+def google_connect():
+    callback = _redirect_uri()
+    if not callback:
+        return _oauth_error(
+            "Google sign-in is unavailable at this address. Open the configured HTTPS QuickEvent "
+            "link or use localhost on the computer running the site.", 400,
+        )
+    target = urlsplit(callback)
+    if (request.scheme, request.host.lower()) != (target.scheme, target.netloc.lower()):
+        return redirect(f"{target.scheme}://{target.netloc}{url_for('google_drive.google_connect')}")
+    if not _configured() or Flow is None:
+        return _oauth_error("Google sign-in is temporarily unavailable. Please try again later.", 503)
+    try:
+        _token_cipher()
+        url, state, verifier = authorization_request(callback)
+        now = int(time.time())
+        with connect() as db:
+            db.execute("DELETE FROM oauth_attempts WHERE expires<=?", (now,))
+            db.execute("INSERT INTO oauth_attempts VALUES(?,?,?,?,?)",
+                       (digest(state), verifier, callback, owner_id(), now + 600))
+        session["qe_oauth_state"] = state
+        return redirect(url)
+    except Exception:
+        return _oauth_error("Google sign-in could not start. Please try again later.", 503)
+
+
+@google_drive_bp.route(CALLBACK_PATH)
+def google_callback():
+    state = request.args.get("state", "")
+    failure = ("This sign-in link is invalid or expired. Open QuickEvent and start a new sign-in "
+               "in the same browser and tab. Do not reuse a Google callback link.")
+    if not state or not state.isascii() or not secrets.compare_digest(state, session.get("qe_oauth_state", "")):
+        return _oauth_error(failure, 400)
+    session.pop("qe_oauth_state", None)
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        pending = db.execute("SELECT * FROM oauth_attempts WHERE digest=?", (digest(state),)).fetchone()
+        db.execute("DELETE FROM oauth_attempts WHERE digest=?", (digest(state),))
+    if (not pending or pending["expires"] <= time.time() or pending["owner_id"] != owner_id()
+            or pending["callback"] != request.base_url or pending["callback"] != _redirect_uri()):
+        return _oauth_error(failure, 400)
+    error = request.args.get("error")
+    if error in {"redirect_uri_mismatch", "invalid_request", "invalid_client"}:
+        return _oauth_error(
+            "Google rejected the sign-in request. Ask the site owner to check the Web application's "
+            "authorized redirect URI for this address.", 400,
+        )
+    if error in {"access_denied", "org_internal", "admin_policy_enforced"}:
+        return _oauth_error(
+            "Google did not grant access. If you cancelled, try again. If Google blocked this "
+            "account, ask the site owner or your Google Workspace administrator to check access.", 403,
+        )
+    if error or not request.args.get("code"):
+        return _oauth_error("Google sign-in did not finish. Please try again.", 400)
+    try:
+        flow = _oauth_flow(pending["callback"], state=state, code_verifier=pending["verifier"])
+        flow.fetch_token(code=request.args["code"], timeout=30)
+        credentials = flow.credentials
+        if set(credentials.granted_scopes or credentials.scopes or ()) != set(SCOPES):
+            return _oauth_error("Allow QuickEvent to manage the Drive files it creates, then try again.", 403)
+        if not credentials.refresh_token:
+            return _oauth_error("Google did not grant offline access. Reconnect Google Drive.", 400)
+        service = _service(credentials)
+        user, _ = _account(service)
+        uid = user["permissionId"]
+        if pending["owner_id"] and uid != pending["owner_id"]:
+            return _oauth_error("Use the same Google account to reconnect. Log out to switch accounts.", 403)
+        ensure_root_folder(service)
+        with connect() as db:
+            save_account(db, user, credentials)
+        start_session(uid)
+    except Exception:
+        return _oauth_error("Could not connect your Drive. Check that the QuickEvent folder is private and try again.", 503)
+    return redirect(url_for("quickevent_dashboard"))
+
+
+@google_drive_bp.route("/quickevent/google/status")
+def google_status():
+    uid = require_organizer()
+    try:
+        if not is_connected(uid):
+            return jsonify(connected=False)
+        return jsonify(storage_status(uid))
+    except Exception:
+        return jsonify(connected=False, error="Drive is unavailable. Try reconnecting."), 503
+
+
+@google_drive_bp.route("/quickevent/google/disconnect", methods=["POST"])
+def google_disconnect():
+    uid = require_organizer()
+    if not valid_csrf():
+        abort(403)
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT encrypted_tokens FROM drive_connections WHERE owner_id=?", (uid,)).fetchone()
+        db.execute("DELETE FROM drive_connections WHERE owner_id=?", (uid,))
+        db.execute("DELETE FROM oauth_attempts WHERE owner_id=?", (uid,))
+        db.execute("DELETE FROM upload_sessions WHERE event_id IN (SELECT id FROM events WHERE owner_id=?)", (uid,))
+        # Don't let an old upload invitation resume writing when the organizer reconnects.
+        db.execute("UPDATE photographer_tokens SET revoked=1 WHERE event_id IN "
+                   "(SELECT id FROM events WHERE owner_id=?)", (uid,))
+    revoked = True
+    if row:
+        try:
+            refresh = _unpack(uid, row["encrypted_tokens"])["refresh_token"]
+            response = requests.post("https://oauth2.googleapis.com/revoke", data={"token": refresh},
+                                     timeout=12, allow_redirects=False)
+            revoked = response.status_code == 200
+        except Exception:
+            revoked = False
+    if request.accept_mimetypes.best == "application/json":
+        return jsonify(success=True, revoked=revoked)
+    return redirect(url_for("quickevent_dashboard", revoke_warning=None if revoked else "1"))

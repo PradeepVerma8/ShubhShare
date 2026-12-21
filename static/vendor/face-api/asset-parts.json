@@ -1,0 +1,130 @@
+{
+  "runtime": [
+    {
+      "path": "parts/runtime-00.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/runtime-01.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/runtime-02.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/runtime-03.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/runtime-04.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/runtime-05.bin",
+      "size": 23223
+    }
+  ],
+  "recognition": [
+    {
+      "path": "parts/recognition-00.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-01.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-02.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-03.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-04.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-05.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-06.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-07.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-08.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-09.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-10.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-11.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-12.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-13.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-14.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-15.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-16.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-17.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-18.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-19.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-20.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-21.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-22.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-23.bin",
+      "size": 262144
+    },
+    {
+      "path": "parts/recognition-24.bin",
+      "size": 152576
+    }
+  ]
+}

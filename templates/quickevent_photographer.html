@@ -1,0 +1,35 @@
+{% from "components/qe_icons.html" import icon, symbols %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+{% include "components/seo_head.html" %}
+<script src="{{ url_for('static', filename='js/theme.js', v=2) }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent.css', v=3) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent-gallery.css', v=1) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=5) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+</head>
+<body class="qe-wedding qe-photographer">
+{{ symbols() }}
+<div class="quickevent-page">
+  <header class="topbar">
+    <a class="brand" href="/quickevent"><span class="brand-mark">{{ icon('aperture') }}</span><span>QuickEvent Sync</span></a>
+  </header>
+  <main>
+    <section class="qe-gallery-header">
+      <div><span class="qe-kicker">PHOTOGRAPHER DASHBOARD</span><h1>{{ event.name }}</h1></div>
+      {% if albums %}{% include "components/qe_upload_button.html" %}{% endif %}
+    </section>
+    <section class="qe-admin-stats">
+      <article><span>Captured media</span><strong data-stat="total">{{ stats.total or 0 }}</strong></article>
+      <article><span>Photos</span><strong data-stat="photos">{{ stats.photos or 0 }}</strong></article>
+      <article><span>Videos</span><strong data-stat="videos">{{ stats.videos or 0 }}</strong></article>
+    </section>
+    {% if albums %}{% include "components/qe_upload.html" %}
+    {% else %}<p class="qe-muted">Ask the organizer to add an album before uploading.</p>{% endif %}
+  </main>
+</div>
+{% if albums %}<script src="{{ url_for('static', filename='js/quickevent-upload.js', v=5) }}"></script>{% endif %}
+</body>
+</html>

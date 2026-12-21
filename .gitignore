@@ -1,0 +1,94 @@
+# Environment Variables
+.env
+.env.*
+!.env.example
+
+# Local Storage
+/local/
+/upload-cookies.txt
+quickevent-storage/
+uploads/
+
+# Logs
+*.log
+quickshare-server*.log
+
+# Google Drive Security
+quickevent-storage/google_drive_tokens.json
+quickevent-storage/google_drive*.json
+**/google_drive_tokens.json
+**/google_drive_tokens.json.*
+client_secret*.json
+credentials.json
+token.json
+
+# Security Keys
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Database
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.tmp
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+
+# AWS Amplify Gen 2
+.amplify/
+amplify_outputs.json
+amplify_outputs.*
+amplifyconfiguration.json
+
+# AWS Credentials
+.aws/
+.aws-sam/
+cdk.out/
+
+# Node.js
+node_modules/
+.npm/
+
+# Android
+quickevent-android/.gradle/
+quickevent-android/**/build/
+quickevent-android/local.properties
+
+# IDE
+.vscode/
+.idea/
+
+# Operating System
+.DS_Store
+Thumbs.db
+
+# amplify
+amplify_outputs*
+amplifyconfiguration*
+
+# AWS build products and secondary local export
+/ShubhShare/
+/dist/
+/reports/
+*.sqlite-*
+*.sqlite3-*
+*.dump
+*.bak
+*.jks
+*.keystore
+*.tfstate*
+*.zip
+*.tar.gz
+*.crt
+*.secret
+*.secrets.json
+*.tsbuildinfo

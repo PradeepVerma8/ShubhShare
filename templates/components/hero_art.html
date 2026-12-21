@@ -1,0 +1,51 @@
+{# Decorative orbital illustration. The tool glyphs match the dashboard. #}
+<div class="qs-art" aria-hidden="true">
+  <svg viewBox="0 0 540 340" fill="none" focusable="false">
+    <defs>
+      <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#9770ff" stop-opacity=".12"/><stop offset=".5" stop-color="#af93ff" stop-opacity=".72"/><stop offset="1" stop-color="#7153ea" stop-opacity=".16"/>
+      </linearGradient>
+      <linearGradient id="surface" x2=".75" y2="1">
+        <stop stop-color="#debcff"/><stop offset=".26" stop-color="#ad7cff"/><stop offset=".65" stop-color="#8042ff"/><stop offset="1" stop-color="#5025ce"/>
+      </linearGradient>
+      <linearGradient id="edge">
+        <stop stop-color="#b38fff"/><stop offset=".1" stop-color="#5b30d9"/><stop offset=".46" stop-color="#8044ff"/><stop offset=".54" stop-color="#b898ff"/><stop offset=".7" stop-color="#5426dc"/><stop offset="1" stop-color="#784aff"/>
+      </linearGradient>
+      <linearGradient id="glass" x2=".6" y2="1">
+        <stop stop-color="#c9b3ff" stop-opacity=".52"/><stop offset=".56" stop-color="#6128d3" stop-opacity=".1"/><stop offset="1" stop-color="#804eff" stop-opacity=".48"/>
+      </linearGradient>
+      <radialGradient id="light"><stop stop-color="#a276ff"/><stop offset="1" stop-color="#622eff" stop-opacity="0"/></radialGradient>
+      <path id="plate" d="M-94 -11 -19 -53Q0 -63 19 -53L94 -11Q113 0 94 11L19 53Q0 63 -19 53L-94 11Q-113 0 -94 -11Z"/>
+      <path id="wall" d="M-103.5 0v13Q-103.5 19 -94 24L-19 66Q0 76 19 66L94 24Q103.5 19 103.5 13V0Z"/>
+      <path id="sparkle" d="M0 -7Q0 0 6 0Q0 0 0 7Q0 0 -6 0Q0 0 0 -7" fill="#cfb8ff" stroke="#b598ff"/>
+    </defs>
+    <g transform="translate(270,170)">
+      <ellipse rx="202" ry="133" cy="34" fill="url(#light)" opacity=".45"/>
+      <g stroke="url(#ring)">
+        <ellipse rx="244" ry="107" transform="rotate(-14)"/>
+        <ellipse rx="242" ry="104" transform="rotate(16)" stroke-dasharray="3 6"/>
+        <ellipse rx="192" ry="135" transform="rotate(8)" opacity=".65"/>
+      </g>
+      {% for x, y in [(-225,55),(-152,-74),(225,-54),(154,74),(20,-134),(-62,125)] %}
+        <circle cx="{{ x }}" cy="{{ y }}" r="10" fill="url(#light)" /><circle cx="{{ x }}" cy="{{ y }}" r="2.6" fill="#d7ccff"/>
+      {% endfor %}
+      <use href="#sparkle" x="-128" y="68"/><use href="#sparkle" x="139" y="-84"/><use href="#sparkle" x="-20" y="-115"/><use href="#sparkle" x="226" y="47"/>
+      {% for depth in [49,23] %}
+      <g transform="translate(0 {{ depth }})" stroke="#c7a5ff" stroke-opacity=".68">
+        <use href="#wall" fill="#713bf4" fill-opacity=".26"/>
+        <use href="#plate" fill="url(#glass)" />
+      </g>
+      {% endfor %}
+      <g class="qs-core">
+        <ellipse rx="135" ry="63" cy="15" fill="url(#light)"/>
+        <use href="#wall" fill="url(#edge)" stroke="#bc97ff"/>
+        <use href="#plate" fill="url(#surface)" stroke="#dbc3ff" stroke-width="2"/>
+        <use href="#plate" transform="scale(.93)" stroke="#fff" stroke-opacity=".28"/>
+        <g transform="scale(1 .68) translate(-44,-44)" color="white">{{ icon('logo',88) }}</g>
+      </g>
+    </g>
+  </svg>
+  {% for sym, x, y, twist in [('transfer',19,27,-12),('scan',49,13,7),('qr',84,28,12),('photo',14,69,-9),('wedding',49,88,7),('convert',84,72,-10)] %}
+  <span class="qs-satellite tone-{{ sym }}" style="--x:{{ x }}%;--y:{{ y }}%;--tilt:{{ twist }}deg">{{ icon(sym,32) }}</span>
+  {% endfor %}
+</div>

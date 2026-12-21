@@ -1,0 +1,151 @@
+{% from "components/qe_icons.html" import icon, symbols %}
+<!doctype html>
+<html lang="en" class="qew" data-theme="dark">
+<head>
+{% set seo_page = dict(seo_meta, title="QuickEvent | Event Workspace · " ~ site_name) %}
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='quickevent/calendar.svg') }}">
+{% include "components/seo_head.html" %}
+<script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent-workspace.css', v=1) }}">
+<script src="{{ url_for('static', filename='js/quickevent-workspace.js', v=4) }}" defer></script>
+<script src="{{ url_for('static', filename='js/quickevent-create.js', v=1) }}" defer></script>
+<script src="{{ url_for('static', filename='js/quickevent-upload.js', v=5) }}" defer></script>
+</head>
+<body>
+{{ symbols() }}
+{% include "components/qe_workspace_icons.html" %}
+{% macro logout() %}<form method="post" action="{{ url_for('quickevent_logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="sign-out">{{ icon('logout') }}Sign Out</button></form>{% endmacro %}
+<a href="#main" id="skip">Skip to content</a>
+<header class="workspace-head">
+  <button type="button" class="icon-button" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceSide">{{ icon('menu') }}</button>
+  <a class="wordmark" href="{{ url_for('quickevent_home') }}">
+    <span>{{ icon('heart-date') }}</span>
+    <div>QuickEvent<small>Event Workspace</small></div>
+  </a>
+  <button class="icon-button" id="appearance" data-theme-toggle aria-label="Switch to light theme">{{ icon('moon') }}{{ icon('sun') }}</button>
+  <details class="profile pop">
+    <summary aria-label="Open profile menu" class="avatar">{{ initials }}</summary>
+    <div class="popup">
+      <div class="identity"><strong>{{ organizer.display_name }}</strong><small>{{ organizer.email }}</small></div>
+      <a href="#profile">{{ icon('person') }}My Profile</a>
+      <a href="#google-drive">{{ icon('drive') }}Google Drive</a>
+      <a href="#settings">{{ icon('settings') }}Account Settings</a>
+      {{ logout() }}
+    </div>
+  </details>
+</header>
+<div class="workspace-grid">
+  <div id="shade" hidden></div>
+  <aside id="workspaceSide" aria-label="Workspace">
+    <div class="nav-title">Workspace<button id="hideNav" class="icon-button" aria-label="Close navigation">{{ icon('close') }}</button></div>
+    <nav aria-label="Workspace sections">
+    {% for id, glyph, label in [('overview','layout','Overview'),('my-events','days','My Events'),('albums','images','Albums'),('uploads','cloud-up','Uploads'),('guest-qr','qr','Guest QR'),('google-drive','drive','Google Drive'),('settings','settings','Settings')] %}
+      <a href="#{{ id }}">{{ icon(glyph) }}{{ label }}</a>
+    {% endfor %}
+    </nav>
+    <section class="storage">
+      <h2>Storage</h2>
+      <div id="usage">
+        {% if drive.connected %}{{ (drive.used / 1073741824)|round(2) }} GB used{% else %}{{ drive.error }}{% endif %}
+      </div>
+    </section>
+  </aside>
+  <main id="main" tabindex="-1">
+    <div id="workspaceContent" class="content"><div class="skeleton" role="status" aria-label="Loading workspace"></div></div>
+    <section id="account" hidden class="content">
+      <div class="account-card panel">
+        <span class="avatar">{{ initials }}</span>
+        <div class="identity"><strong>{{ organizer.display_name }}</strong><small>{{ organizer.email }}</small></div>
+        {{ logout() }}
+      </div>
+      <div class="panel">
+        <h2>Account Settings</h2>
+        <p>Google manages your name, email address and profile photo.</p>
+        <div class="actions">
+          <a class="button secondary" href="https://myaccount.google.com/personal-info" target="_blank" rel="noreferrer">Manage Google profile {{ icon('arrow') }}</a>
+          <a class="button secondary" href="#google-drive">{{ icon('drive') }}Google Drive</a>
+          <button class="secondary" data-do="theme">{{ icon('moon') }}Switch theme</button>
+        </div>
+        <p>QuickEvent signs you out after {{ quickevent_idle_seconds // 3600 }} hours of inactivity. Your events stay saved.</p>
+        {% if policy is defined %}<p><a href="/privacy-policy#drive" class="text-link">Privacy Policy</a> · <a href="/data-deletion" class="text-link">Data deletion</a> · <a href="/report-abuse" class="text-link">Report abuse</a></p>{% endif %}
+        <a href="{{ url_for('home') }}" class="text-link">Back to {{ site_name }}</a>
+      </div>
+    </section>
+  </main>
+</div>
+<dialog id="eventDialog" aria-labelledby="eventTitle">
+  <form id="newEventForm" method="post" action="{{ url_for('quickevent_create') }}">
+    <header><div><h2 id="eventTitle">Create New Event</h2><p id="eventIntro">Let's create a space for your beautiful memories.</p></div>
+      <button type="button" class="icon-button" aria-label="Close" data-dismiss>{{ icon('close') }}</button>
+    </header>
+    <div class="dialog-scroll">
+      <label>Event Name<input name="name" autocomplete="off" autofocus required maxlength="160" pattern=".*\S.*" placeholder="Enter an event name"></label>
+      <label>Event Type<select name="event_type">{% for type in event_types %}<option>{{ type }}</option>{% endfor %}</select></label>
+      <div class="fields" id="couple">
+        <label>Bride Name<input name="bride_name" maxlength="120"></label>
+        <label>Groom Name<input name="groom_name" maxlength="120"></label>
+      </div>
+      <div class="fields">
+        <label>Event Date<input name="start_date" type="date"></label>
+        <label>Event Location<input name="location" maxlength="250" placeholder="City or venue"></label>
+      </div>
+      <label>Event Description<textarea name="description" rows="2" placeholder="A message for your guests"></textarea></label>
+      <label>Event Cover Photo<input id="eventCover" type="file" accept="image/jpeg,image/png,image/webp"><small>Landscape JPEG, PNG or WebP up to 10 MB</small></label>
+      <div id="privacy" class="fields">
+        <label>Gallery Privacy<select name="privacy"><option value="pin">Guests with a PIN</option><option value="private">Private · Only me</option></select></label>
+        <label id="pinField">Guest PIN<input type="password" name="access_pin" autocomplete="new-password" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12" placeholder="4 to 12 digits"></label>
+      </div>
+      <div id="weddingAlbums">
+        <label class="check"><input type="checkbox" name="default_albums" checked> Create default wedding albums</label>
+        <small>{{ defaults|join(' · ') }}</small>
+      </div>
+      <details class="extras" id="albumSetup" data-builder>
+        <summary>Custom albums</summary>
+        <div data-rows><div class="qe-builder-row"><input name="album_name" placeholder="Album name" aria-label="Album name" maxlength="120">
+          <button type="button" class="icon-button" data-remove aria-label="Remove album">{{ icon('close') }}</button></div></div>
+        <button type="button" class="secondary" data-add>+ Add album</button>
+      </details>
+      <details class="extras" data-builder>
+        <summary>Additional event details</summary>
+        <div data-rows><div class="qe-builder-row qe-detail-row">
+          <input name="detail_label" aria-label="Detail label" placeholder="Label">
+          <input name="detail_value" aria-label="Detail value" placeholder="Value">
+          <button type="button" class="icon-button" data-remove aria-label="Remove detail">{{ icon('close') }}</button>
+        </div></div>
+        <button type="button" class="secondary" data-add>+ Add detail</button>
+      </details>
+      <div class="fields">
+        <label>End date<input type="date" name="end_date"></label>
+        <label>Gallery expiry<input type="date" name="expires_at"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="guest_download">Allow guest downloads</label>
+      <label class="check"><input type="checkbox" name="ai_search">Enable face search</label>
+      <div id="facePermission" hidden>
+        <p>Guests can compare a selfie with faces in all visible album thumbnails. Keep this off if anyone pictured has not agreed.</p>
+        <label class="check"><input type="checkbox" name="face_permission">I have permission for this comparison, including any required guardian permission.</label>
+      </div>
+    </div>
+    <p role="alert"></p>
+    <footer><button type="button" class="secondary" data-dismiss>Cancel</button><button class="primary" type="submit">Create Event</button></footer>
+  </form>
+</dialog>
+<dialog id="actionDialog" aria-labelledby="actionTitle"><form id="actionForm">
+  <header><h2 id="actionTitle"></h2><button type="button" class="icon-button" data-dismiss aria-label="Close">{{ icon('close') }}</button></header>
+  <div class="dialog-scroll" id="actionBody"></div><p role="alert"></p>
+  <footer><button type="button" class="secondary" data-dismiss>Cancel</button><button type="submit"></button></footer>
+</form></dialog>
+<button id="openUpload" hidden type="button" aria-haspopup="dialog" aria-controls="uploadDialog">{{ icon('cloud-up') }}<span>Upload Photos &amp; Videos</span></button>
+{% set workspace_upload = true %}
+{% include "components/qe_upload.html" %}
+<div id="notices" role="status" aria-live="polite"></div>
+<script type="application/json" id="workspaceData">{{ {
+ 'events': events, 'drive': drive, 'csrf': csrf_token, 'first': first, 'picture': organizer.picture,
+ 'initials': initials, 'email': organizer.email, 'display': organizer.display_name,
+ 'fallback': url_for('static',filename='quickevent/cover.jpg'),
+ 'login': url_for('quickevent_home', expired=1), 'connect':url_for('google_drive.google_connect'),
+ 'messages': get_flashed_messages(category_filter=['event_deleted']),
+ 'warning': request.args.get('revoke_warning') == '1'
+}|tojson }}</script>
+{% if not drive.linked %}<noscript>Reconnect to open gallery</noscript>{% endif %}
+</body>
+</html>

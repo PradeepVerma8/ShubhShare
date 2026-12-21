@@ -1,0 +1,61 @@
+{% from 'components/ui.html' import icon, question %}
+{# Keep support links independent of the current files and transfer session. #}
+{% set titles = {
+  'transfer': 'Before you share a file' if sending else 'Before you download a file',
+  'scan': 'Scanning tips and limits', 'qr': 'QR code help',
+  'convert': 'Conversion tips and limits', 'photo': 'Photo and print help',
+  'wedding': 'Gallery questions'
+} %}
+{% macro tip(symbol) -%}
+  <li>{{ icon(symbol,18) }}<span>{{ caller() }}</span></li>
+{%- endmacro %}
+{% macro guides(items) -%}
+  <div class="qs-help-links">
+    {% for href, label in items %}
+    <a href="{{ href }}"{% if tool_id == 'transfer' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ icon('book',18) }}<span>{{ label }}</span></a>
+    {% endfor %}
+  </div>
+{%- endmacro %}
+
+<details class="qs-task-help">
+  <summary>{{ icon('help',21) }}<span>{{ titles[tool_id] }}</span>{{ icon('chevron-down',18) }}</summary>
+  <div class="qs-help-body">
+    {% if tool_id == 'transfer' %}
+    <ul class="qs-help-tips">
+      {% if sending %}
+      {% call tip('files') %}Choose up to 1,000 files per upload. Large files travel in encrypted parts. The total size depends on free space on the server and receiving device.{% endcall %}
+      {% call tip('clock') %}If the receiver is still waiting, confirm who connected and select <strong>Upload Files</strong>. Keep both tabs open while the devices connect.{% endcall %}
+      {% call tip('shield') %}Keep the QR, link and one-time code private. If someone else saw them, reload this page before uploading.{% endcall %}
+      {% else %}
+      {% call tip('clock') %}Connected but still waiting? Ask the sender to select <strong>Upload Files</strong>. When pairing by code, you can turn off automatic downloads before connecting. Large transfers may need a manual save.{% endcall %}
+      {% call tip('shield') %}Confirm the sender and file type. The service cannot inspect encrypted files. Leave unexpected files unopened and use the report reference to flag a concern.{% endcall %}
+      {% call tip('files') %}Some risky filenames end in <code>.download</code>. Even without that ending, cancel any program, script or macro you did not expect.{% endcall %}
+      {% call tip('download') %}<strong>Download All</strong> saves the available files in one ZIP. Files with the same name go in separate folders. For a single large file, choose <strong>Save as</strong> when prompted.{% endcall %}
+      {% endif %}
+      {% call tip('check') %}Check the saved copy before deleting the original.{% endcall %}
+    </ul>
+    {{ guides([('/guides/resolve-transfer-problems','Troubleshoot a connection'), ('/guides/temporary-file-sharing','Understand downloads and keys')]) }}
+
+    {% elif tool_id == 'scan' %}
+    <ul class="qs-help-tips">
+      {% call tip('image') %}Import images your browser can read, such as JPEG or PNG. Select up to {{ transfer_limit_mb }} MB at a time and keep each document to 25 pages.{% endcall %}
+      {% call tip('scan') %}If a page or amount is missing, check the thumbnails and crop edges. For a faint receipt, try the colour image in even light. Verify the amounts against the original.{% endcall %}
+      {% call tip('file') %}QuickScan creates the PDF on this device. Copy recognized text separately. Text recognition may download language files.{% endcall %}
+    </ul>
+    {{ guides([('/guides/scans-to-pdf','Arrange PDF pages'), ('/guides/extract-text-from-images','Read text from a scan'), ('/image-to-pdf','Convert existing images')]) }}
+
+    {% elif tool_id == 'wedding' %}
+    {{ question('How do I test my gallery before sharing it?', 'Sign in with the Google account that will hold the originals. Create an event, set access permissions and upload a sample photo you have permission to share. Test the guest link and PIN in a signed-out window. Send them separately.') }}
+    {{ question('How much storage do I need?', 'Photos and videos use space in the organizer’s Google Drive. Check the available space before uploading. Each video can be up to ' ~ event_video_limit_gb ~ ' GB. Hosting or connection limits may interrupt an upload earlier.') }}
+    {{ question('Which photo and video formats can I upload?', 'Photos can be JPG, PNG, WebP, BMP, GIF, HEIC or TIFF. Videos can be MP4, MOV, M4V, MKV, AVI, WebM or 3GP. Test a sample on the guest’s device because playback depends on their browser.') }}
+    {{ question('Can a guest see other albums or save a copy?', 'An album link opens that album first. Guests can browse other visible albums. Hide restricted albums before sharing. Turning off downloads cannot prevent screenshots or recall saved copies. Get permission before enabling face search.') }}
+    {{ guides([('/guides/share-event-photos-privately','Share an event'), ('/guides/guest-download-permissions','Review guest downloads'), ('/report-abuse','Report an unauthorized gallery')]) }}
+
+    {% else %}
+    <div id="route-help">{% include "components/seo_tool_content.html" %}</div>
+    {% if tool_id == 'qr' %}
+    {{ guides([('/guides/read-qr-screenshot','Read a screenshot'), ('/guides/bulk-qr-labels','Check a batch of labels'), ('/qr-code-file-transfer','Pair devices by QR')]) }}
+    {% endif %}
+    {% endif %}
+  </div>
+</details>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+{% include "components/seo_head.html" %}
+<script src="{{ url_for('static', filename='js/theme.js', v=2) }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=7) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+</head>
+{% from 'components/ui.html' import icon as action_icon %}
+<body class="page-enter">
+{% include "components/site_nav.html" %}
+<main id="primary-content" class="qe-pin qs-sign-in">
+  <form class="card qe-form-card" method="post" action="/quickevent/admin/login">
+    <h1>Super Admin</h1>
+    {% if request.args.get('expired') == '1' %}<p role="status">Your session ended. Please sign in again.</p>{% endif %}
+    <p>Platform statistics only. <a href="/quickevent">Organizers sign in with Google here.</a></p>
+    {% if error %}<p class="qe-error" role="alert">{{ error }}</p>{% endif %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <label>Username<input name="username" autocomplete="username" required></label>
+    <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn qe-primary" type="submit">{{ action_icon('user',18) }}Sign In</button>
+  </form>
+</main>
+</body>
+</html>

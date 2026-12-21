@@ -1,0 +1,37 @@
+name: Publish Flask image
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  image:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: aws-production
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      REPO: ${{ vars.SS_ECR_REPO }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.SS_BUILD_ROLE }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      - name: Build and test Linux runtime
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          set -eu
+          image="$REGISTRY/$REPO:$GITHUB_SHA"
+          docker build --platform linux/amd64 -t "$image" .
+          docker run --rm -v "$PWD/tests:/srv/share/tests:ro" -v "$PWD/scripts:/srv/share/scripts:ro" -e SHUBH_TRANSFER_DIR=/tmp/transfers -e QUICKEVENT_STORAGE_DIR=/tmp/events "$image" python -m unittest discover -s tests
+          if ! aws ecr describe-images --repository-name "$REPO" --image-ids imageTag="$GITHUB_SHA" >/dev/null 2>&1; then
+            docker push "$image"
+          fi

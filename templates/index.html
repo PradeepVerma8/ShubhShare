@@ -1,0 +1,72 @@
+{% extends "transfer/screen.html" %}
+{% block transfer_panel %}
+{% from 'components/ui.html' import icon as action_icon %}
+{% from "components/ui.html" import icon %}
+    <div class="dashboard-grid">
+      <div class="transfer-selection">
+      <section class="card upload-card card-body">
+        <div class="upload-box" id="dropzone">
+          <span class="upload-icon">{{ icon('upload',26) }}</span>
+          <h2>Choose files</h2><p>Drop files here or browse your device</p>
+          <input type="file" id="files" multiple hidden>
+          <button type="button" id="browseBtn" class="btn">{{ action_icon('upload',18) }}Browse Files</button>
+          <div id="selectionSummary" role="status"></div>
+          <ul id="selected" aria-label="Selected files"></ul>
+          <template id="selectedRow">
+            <li>
+              <span class="pick-icon">{{ icon('file',22) }}</span>
+              <div><strong></strong><small></small></div>
+              <button type="button" class="icon-button">{{ icon('close',18) }}</button>
+            </li>
+          </template>
+          <template id="fileKinds">
+            <span data-kind="image">{{ icon('image',22) }}</span>
+            <span data-kind="pdf">{{ icon('file',22) }}</span>
+            <span data-kind="video">{{ icon('play',22) }}</span>
+          </template>
+          <div class="selection-actions">
+            <button class="btn secondary" id="addSelection" type="button" hidden>{{ icon('plus',18) }}Add More Files</button>
+            <button class="btn secondary" id="clearSelection" type="button" hidden>{{ icon('close',18) }}Clear All</button>
+          </div>
+          <button type="button" id="cancelUpload" class="btn secondary" hidden>{{ action_icon('close',18) }}Cancel transfer</button>
+          <button type="button" id="uploadBtn" class="btn" disabled>{{ action_icon('upload',18) }}<span id="uploadLabel">Upload Files</span></button>
+          <div id="uploadDetails" class="upload-details" hidden>
+            <div class="upload-progress-header">
+              <label for="progress">Upload progress</label>
+              <strong id="uploadPercent"></strong>
+            </div>
+            <progress id="progress" value="0" max="100" hidden></progress>
+            <div class="upload-stats">
+              {% for label, field in [('Upload speed','uploadSpeed'),('Uploaded','uploadedSize'),('Total','totalUploadSize')] %}
+              <div class="upload-stat"><span class="upload-stat-label">{{ label }}</span><strong class="upload-stat-value" id="{{ field }}"></strong></div>
+              {% endfor %}
+            </div>
+          </div>
+          <p id="status" role="status"></p>
+        </div>
+      </section>
+      {{ connected_panel() }}
+      </div>
+      <section class="card qr connection-card card-body">
+        <h2>Connect receiver</h2>
+        <p class="receiver-address">Open <a href="{{ transfer_origin }}{{ url_for('receive') }}" rel="noreferrer" target="_blank">{{ transfer_origin }}{{ url_for('receive') }}</a></p>
+        <p class="instructions" data-hi="सीधे जुड़ने के लिए फ़ाइल पाने वाले डिवाइस से यह निजी QR स्कैन करें।">Scan this private QR on the receiving device to connect directly.</p>
+        <div class="connection-layout">
+          <div id="secureQR" class="qr-frame" role="img" aria-label="Secure transfer QR"></div>
+          <div class="code-panel">
+            <h3>Pairing code</h3>
+            <div id="pairCode" class="connection-code"></div>
+            <button class="btn secondary btn-sm" id="copyCode" type="button">{{ action_icon('copy',18) }}Copy Code</button>
+          </div>
+        </div>
+        <p id="pairLife" class="instructions"></p>
+        <button class="btn secondary" type="button" id="renew" hidden>{{ action_icon('convert',18) }}Renew pairing code</button>
+        <div class="button-row">
+          <button class="btn" id="copyLink" type="button">{{ action_icon('copy',18) }}Copy Secure Link</button>
+        </div>
+        <p class="instructions" data-hi="कोड सिर्फ़ एक बार काम करता है। इसे केवल फ़ाइल पाने वाले को दें।">The code works once. Share it only with your recipient.</p>
+        <p id="copyFeedback" role="status"></p>
+      </section>
+    </div>
+    <p class="notice">Keep both tabs open to share more files. Reload Send files before changing recipients.</p>
+{% endblock %}

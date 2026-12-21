@@ -1,0 +1,46 @@
+{% set page = seo_page if seo_page is defined and seo_page else seo_meta %}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#251e3e">
+{% if request.endpoint == "home" %}
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/images/app-192.png">
+{% endif %}
+<script defer src="{{ url_for('static', filename='js/connectivity.js') }}"></script>
+{% if policy is defined %}
+<meta name="referrer" content="no-referrer">
+{% if not request.path.startswith('/quickevent') %}
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+{% endif %}
+{% if adsense_account and request.endpoint == "home" %}
+<meta name="google-adsense-account" content="{{ adsense_account }}">
+{% endif %}
+{% endif %}
+{% if g.qe_expires and session.get('quickevent_csrf') and (request.endpoint in ['quickevent_dashboard', 'quickevent_admin', 'quickevent_home', 'support.inbox'] or managing) %}
+<script defer src="{{ url_for('static', filename='js/quickevent-session.js', v=1) }}"
+        data-status="{{ url_for('quickevent_session') }}" data-timeout="{{ quickevent_idle_seconds }}"
+        data-csrf="{{ session['quickevent_csrf'] }}"
+        data-login="{{ url_for('quickevent_admin_login' if session.get('quickevent_admin') else 'quickevent_home', expired=1) }}"></script>
+{% endif %}
+<title>{{ page.title }}</title>
+<meta name="description" content="{{ page.description }}">
+<meta name="robots" content="{{ 'noindex,nofollow,noarchive' if private_seo else page.robots }}">
+{% if page.canonical_url %}<link rel="canonical" href="{{ page.canonical_url }}">{% endif %}
+<meta property="og:type" content="{{ page.og_type or 'website' }}">
+<meta property="og:title" content="{{ page.title }}">
+<meta property="og:description" content="{{ page.description }}">
+{% if page.canonical_url %}<meta property="og:url" content="{{ page.canonical_url }}">{% endif %}
+<meta property="og:site_name" content="{{ site_name }}">
+{% if page.og_image %}<meta property="og:image" content="{{ page.og_image }}"><meta property="og:image:alt" content="{{ site_name }} online tools">{% endif %}
+<meta name="twitter:card" content="{{ 'summary_large_image' if page.og_image else 'summary' }}">
+<meta name="twitter:title" content="{{ page.title }}">
+<meta name="twitter:description" content="{{ page.description }}">
+{% if page.og_image %}<meta name="twitter:image" content="{{ page.og_image }}">{% endif %}
+{% if google_site_verification %}<meta name="google-site-verification" content="{{ google_site_verification }}">{% endif %}
+{% if bing_site_verification %}<meta name="msvalidate.01" content="{{ bing_site_verification }}">{% endif %}
+{% if page.structured_data %}
+<script type="application/ld+json">{{ page.structured_data|tojson }}</script>
+{% endif %}
+{% if policy is defined and (ga4_measurement_id or request.endpoint == "seo_info_cookies") %}
+<script defer src="{{ url_for('static', filename='js/privacy-choices.js', v=2) }}" data-analytics="{{ ga4_measurement_id }}"></script>
+{% endif %}

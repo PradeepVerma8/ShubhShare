@@ -1,0 +1,60 @@
+{% from "components/ui.html" import icon, brand %}
+{% set is_home = request.endpoint == 'home' %}
+<a href="#primary-content" class="qs-skip">Skip to content</a>
+<header class="qs-top" data-tool-key="{{ current_key }}" data-registry="{{ registry|join(' ') }}" data-home="{{ 'yes' if is_home else 'no' }}" {% if policy is defined %}data-privacy-choices{% endif %}>
+  <div class="qs-nav-wrap">
+    {{ brand() }}
+    {% set in_events = request.endpoint in ('quickevent_home', 'quickevent_dashboard') %}
+    <nav id="qs-nav" class="qs-nav" aria-label="Main">
+      <a href="{{ url_for('home') }}" data-section="home" {% if is_home %}aria-current="page"{% endif %}>{{ icon('house',18) }}Home</a>
+      <button id="tool-toggle" type="button" data-section="tools" aria-expanded="false" aria-controls="tool-menu"
+              {% if not in_events and (tool_id or current_key or (request.endpoint or '').startswith('seo_tool_') or request.endpoint == 'seo_info_all_tools') %}aria-current="page"{% endif %}>{{ icon('grid',18) }}All Tools{{ icon('chevron-down',16) }}</button>
+      <a href="{{ url_for('quickevent_home') }}" data-section="organization" {% if in_events %}aria-current="page"{% endif %}>{{ icon('building',18) }}Event</a>
+    </nav>
+    <div id="tool-menu" hidden>
+      <a class="qs-directory" href="{{ url_for('seo_info_all_tools') }}">{{ icon('grid',18) }}View all tools</a>
+      {% macro tool_group(heading) %}
+      {% set keys = tool_menu[heading] %}
+      <details{% if heading == 'QR tools' %} class="qs-qr-group"{% endif %}>
+        <summary>{{ 'Event' if heading == 'QuickEvent' else heading }}</summary>
+        <div{% if heading == 'QR tools' %} class="qs-qr-links"{% endif %}>
+        {% for key in keys %}
+        {% set item = registry[key] %}
+        <a class="tone-{{ item.color }}" data-tool-id="{{ key }}" data-mode="{{ item.seo.mode }}" href="{{ item.public_url }}">{{ icon(item.icon,18) }}{{ item.name }}</a>
+        {% endfor %}
+        {% if heading == 'QuickEvent' %}
+        <a href="{{ url_for('quickevent_home', _anchor='guest-help') }}">{{ icon('help',18) }}Guest instructions</a>
+        {% endif %}
+        </div>
+      </details>
+      {% endmacro %}
+      <div class="qs-short-groups">
+        {{ tool_group('File transfer') }}
+        {{ tool_group('QuickEvent') }}
+        <details>
+        <summary>More</summary>
+        {% for path, symbol, label in [('/help','help','Help Center'),('/help#faq','info','FAQs')] %}
+        <a href="{{ path }}">{{ icon(symbol,18) }}{{ label }}</a>
+        {% endfor %}
+        </details>
+      </div>
+      {% for heading in tool_menu if heading not in ('File transfer','QuickEvent','QR tools') %}
+        {{ tool_group(heading) }}
+      {% endfor %}
+      {{ tool_group('QR tools') }}
+    </div>
+    <div class="qs-nav-end">
+      <button type="button" id="qs-theme" data-theme-toggle aria-label="Switch theme">{{ icon('sun') }}{{ icon('moon') }}</button>
+      {% if session.get('qe_sid') %}
+      <a class="qs-login" href="{{ url_for('quickevent_dashboard') }}">{{ icon('gallery',18) }}<span>My events</span></a>
+      {% elif session.get('quickevent_admin') %}
+      <a class="qs-login" href="{{ url_for('quickevent_admin') }}">{{ icon('user',17) }}<span>Dashboard</span></a>
+      {% else %}
+      {% set login_url = url_for('google_drive.google_connect') if request.endpoint == 'quickevent_home' and sign_in_available else url_for('quickevent_home', _anchor='organizer-login') %}
+      <a class="qs-login" href="{{ login_url }}">{{ icon('user',18) }}<span>Sign in</span></a>
+      {% endif %}
+      <button id="qs-menu" type="button" aria-label="Menu" aria-controls="qs-nav" aria-expanded="false">{{ icon('menu') }}{{ icon('close') }}</button>
+    </div>
+  </div>
+</header>
+<script src="{{ url_for('static', filename='js/navigation.js', v=7) }}" defer></script>

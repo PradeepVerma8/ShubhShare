@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+{% include "components/seo_head.html" %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent.css') }}">
+<script src="{{ url_for('static', filename='js/theme.js', v=2) }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=5) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+</head>
+<body class="page-enter">
+  <main class="qe-pin">
+    <section class="card qe-form-card">
+      <span class="qe-kicker">QUICKEVENT</span>
+      <h1>Connect your Google Drive</h1>
+      {% if error %}<p class="qe-error" role="alert">{{ error }}</p>{% endif %}
+      <p>Choose your Google account to use your own private Drive storage for events and albums.</p>
+      <p>Guests can use an invitation and event PIN without connecting Drive.</p>
+      <p>Before connecting Drive, review the <a href="/privacy-policy#drive">Privacy Policy</a>.</p>
+      <a class="btn qe-primary" href="{{ url_for('google_drive.google_connect') }}">Continue with Google</a>
+      <a class="btn secondary" href="{{ url_for('quickevent_home') }}">Back to QuickEvent</a>
+    </section>
+  </main>
+</body>
+</html>

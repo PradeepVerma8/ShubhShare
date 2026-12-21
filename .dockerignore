@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!requirements.txt
+!requirements-production.txt
+!requirements-aws.txt
+!/*.py
+!postgres.sql
+!config/*.py
+!templates/**/*.html
+!static/**
+**/.env*
+**/*.key
+**/*.pem
+**/*.db
+**/credentials*.json
+**/*token*.json
+**/client_secret*.json

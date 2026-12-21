@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>{{ status }} · {{ heading }} | {{ site_name }}</title>
+  <script src="{{ url_for('static', filename='js/theme.js', v=2) }}"></script>
+  {% for file in ['style','site-footer','platform'] %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=15 if file in ('site-footer','platform') else 7) }}">
+  {% endfor %}
+</head>
+<body>
+  {% include 'components/site_nav.html' %}
+  {% from 'components/ui.html' import button %}
+  <main id="primary-content" class="qs-error">
+    <strong>{{ status }}</strong>
+    <h1>{{ heading }}</h1><p>{{ message }}</p>
+    <div class="qs-actions">
+      {% if status in (429,500,503) and request.method == 'GET' and not request.query_string %}
+      <a href="" class="btn secondary">Retry</a>
+      {% endif %}
+      {{ button('Back to Home',url_for('home'),'back',true) }}{{ button('All Tools',url_for('seo_info_all_tools'),'grid') }}
+      <a class="btn secondary" href="/contact">Contact Support</a></div>
+  </main>
+  {% include 'components/site_footer.html' %}
+</body>
+</html>

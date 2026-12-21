@@ -1,0 +1,24 @@
+.dashboard-grid + .available-files { margin-top:18px; }
+.receive-actions, .file-actions { display:flex; align-items:center; gap:8px; }
+.receive-actions .btn, .file-actions .btn { min-height:42px; }
+.file-icon { font-size:12px; font-weight:700; }
+.cancel-file { color:var(--danger); }
+.cancel-file:hover { border-color:var(--danger); background:color-mix(in srgb,var(--danger) 10%,var(--surface)); }
+.transfer-details:empty, #batchStatus:empty { display:none; }
+#batchStatus { color:var(--muted); font-size:14px; margin:0; }
+
+@media (max-width:640px) {
+    .receive-actions { width:100%; }
+    #downloadAll { flex:1; }
+    #refreshFiles span { display:none; }
+    .file { grid-template-columns:44px minmax(0,1fr) auto; padding:10px; gap:8px; }
+}
+@media (max-width:540px) {
+    .file { grid-template-columns:44px minmax(0,1fr); }
+    .file-actions { grid-column:1 / -1; }
+    .file-actions .btn { flex:1; }
+}
+@media (max-width:420px) {
+    .file { grid-template-columns:32px minmax(0,1fr); }
+    .file-icon { width:32px; font-size:10px; }
+}

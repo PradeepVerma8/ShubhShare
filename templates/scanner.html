@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    {% include "components/seo_head.html" %}
+    <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/scanner.css', v=2) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site-footer.css', v=15) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=15) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+</head>
+{% set tool_id, tool_name, tool_desc, steps = "scan", "QuickScan", "Turn camera shots or saved images into a multi-page PDF.", ["Open the camera or import an image", "Crop and arrange your pages", "Generate a PDF and save it"] %}
+{% from 'components/ui.html' import icon as action_icon %}
+<body class="page-enter">
+{% include "components/site_nav.html" %}
+<main class="scanner-shell" id="primary-content">
+    
+
+    {% include "components/tool_intro.html" %}
+    <div class="scanner-grid">
+        <div>
+            <section class="scanner-card scanner-card-body" aria-labelledby="scan-title">
+                <div class="section-title"><h2 id="scan-title">Scan Document</h2><span id="cameraBadge" class="status-chip">Camera off</span></div>
+                <div class="camera-wrap">
+                    <div class="camera-frame">
+                        <video id="cameraVideo" autoplay playsinline muted></video>
+                        <div id="scanGuide" class="scan-guide" hidden></div>
+                    </div>
+                    <div id="cameraPlaceholder" class="camera-placeholder">
+                        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><rect x="7" y="7" width="10" height="10"/></svg><p>Place your document inside the frame.<br>Make sure all four corners are visible.</p></div>
+                    </div>
+                    <div id="cameraStatus" aria-live="polite">Open the camera or import up to {{ transfer_limit_mb }} MB of images at a time.</div>
+                </div>
+                <canvas id="captureCanvas" hidden></canvas>
+                <div class="camera-controls">
+                    <button id="openCameraBtn" class="btn" type="button">{{ action_icon('camera',18) }}Open Camera</button>
+                    <button id="captureBtn" class="btn capture-btn" type="button" disabled>{{ action_icon('camera',18) }}Capture Document</button>
+                    <button id="switchCameraBtn" class="btn secondary" type="button" disabled>{{ action_icon('convert',18) }}Switch Camera</button>
+                    <button id="closeCameraBtn" class="btn secondary" type="button" disabled>{{ action_icon('close',18) }}Close Camera</button>
+                </div>
+                <div class="camera-controls">
+                    <button id="galleryBtn" class="btn secondary" type="button">{{ action_icon('upload',18) }}Import Images</button>
+                    <input id="galleryInput" type="file" accept="image/*" multiple hidden>
+                    <button id="ocrSelectedBtn" class="btn secondary" type="button" disabled>{{ action_icon('file',18) }}Extract Text</button>
+                </div>
+
+                <section id="editorWrap" class="editor-wrap" aria-labelledby="editor-title">
+                    <div class="section-title"><h3 id="editor-title">Document Editor</h3><span id="editorHint" class="status-chip">Drag the four corners</span></div>
+                    <div id="editorStage" class="editor-stage"><canvas id="cropCanvas"></canvas></div>
+                    <div class="filter-row" id="filterButtons">
+                        <button class="filter-button active" type="button" data-filter="original">{{ action_icon('image',18) }}Original</button>
+                        <button class="filter-button" type="button" data-filter="auto">{{ action_icon('settings',18) }}Auto Enhance</button>
+                        <button class="filter-button" type="button" data-filter="bw">{{ action_icon('settings',18) }}Black &amp; White</button>
+                        <button class="filter-button" type="button" data-filter="gray">{{ action_icon('settings',18) }}Grayscale</button>
+                        <button class="filter-button" type="button" data-filter="color">{{ action_icon('image',18) }}Enhanced Color</button>
+                        <button class="filter-button" type="button" data-filter="contrast">{{ action_icon('settings',18) }}High Contrast</button>
+                    </div>
+                    <div class="range-control"><label for="brightnessRange">Brightness</label><input id="brightnessRange" type="range" min="-80" max="80" value="0"><output id="brightnessValue">0</output></div>
+                    <div class="range-control"><label for="contrastRange">Contrast</label><input id="contrastRange" type="range" min="-80" max="80" value="0"><output id="contrastValue">0</output></div>
+                    <div class="range-control"><label for="sharpnessRange">Sharpness</label><input id="sharpnessRange" type="range" min="0" max="100" value="0"><output id="sharpnessValue">0</output></div>
+                    <div class="editor-controls">
+                        <button id="rotateLeftBtn" class="btn secondary" type="button">{{ action_icon('left',18) }}Rotate Left</button>
+                        <button id="rotateRightBtn" class="btn secondary" type="button">{{ action_icon('right',18) }}Rotate Right</button>
+                        <button id="resetCropBtn" class="btn secondary" type="button">{{ action_icon('left',18) }}Reset Crop</button>
+                        <button id="cancelEditBtn" class="btn secondary" type="button">{{ action_icon('close',18) }}Cancel</button>
+                        <button id="applyPageBtn" class="btn" type="button">{{ action_icon('check',18) }}Apply Page</button>
+                    </div>
+                </section>
+
+                <p class="privacy-note">Text recognition runs here and needs language resources on first use. <a href="/guides/extract-text-from-images">How to check OCR results</a></p>
+                <section id="ocrArea" class="ocr-area" aria-label="OCR extracted text">
+                    <div class="section-title"><h3>Extracted Text</h3><select id="ocrLanguage" aria-label="OCR language" style="min-height:38px;border-radius:8px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);padding:6px"><option value="eng">English</option><option value="hin">Hindi</option></select></div>
+                    <textarea id="ocrText" class="ocr-text" aria-label="Extracted document text"></textarea>
+                    <div class="camera-controls"><button id="copyOcrBtn" class="btn secondary" type="button">{{ action_icon('copy',18) }}Copy Text</button><button id="downloadOcrBtn" class="btn secondary" type="button">{{ action_icon('download',18) }}Download TXT</button><button id="ocrAllBtn" class="btn" type="button">Extract All Pages</button></div>
+                </section>
+                <div id="ocrProgress" class="progress-wrap"><div class="progress-label"><span id="ocrStatus">Loading OCR...</span><span id="ocrPercent">0%</span></div><progress id="ocrProgressBar" max="100" value="0"></progress></div>
+            </section>
+            <p class="privacy-note">Your documents are processed on this device. Files are uploaded only when you choose Send via {{ site_name }}.</p>
+        </div>
+
+        <aside class="scanner-sidebar">
+            <section class="scanner-card scanner-card-body">
+                <div class="section-title"><h2>Scanned Pages</h2><span id="pageCount" class="status-chip">0 pages</span></div>
+                <template id="pageActions">
+                    {% for action, symbol, label in [('preview','search','Preview'),('edit','settings','Edit'),('left','left','Left'),('right','right','Right'),('delete','delete','Delete'),('up','up','Up'),('down','down','Down')] %}
+                    <button type="button" data-page-action="{{ action }}">{{ action_icon(symbol,16) }}{{ label }}</button>
+                    {% endfor %}
+                </template>
+                <div id="pageList" class="page-list"><div id="emptyPages" class="empty-pages">No scanned pages yet.</div></div>
+                <button id="clearPagesBtn" class="btn secondary" type="button" disabled>{{ action_icon('close',18) }}Clear All Pages</button>
+            </section>
+
+            <section class="scanner-card scanner-card-body">
+                <details class="qs-options"><summary>{{ action_icon('settings') }} PDF settings</summary>
+                <div class="settings-grid">
+                    <div class="field"><label for="pdfName">PDF File Name</label><input id="pdfName" type="text" value="QuickScan_{{ now if now is defined else '' }}.pdf"></div>
+                    <div class="field"><label for="pageSize">Page Size</label><select id="pageSize"><option value="original" selected>Original Image Size</option><option value="a4">A4</option><option value="letter">Letter</option><option value="legal">Legal</option></select></div>
+                    <div class="field"><label for="orientation">Orientation</label><select id="orientation"><option value="auto">Auto</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
+                    <div class="field"><label for="margins">Page Margins</label><select id="margins"><option value="0">None</option><option value="8">Small</option><option value="16">Medium</option><option value="24">Large</option></select></div>
+                    <div class="field"><label for="quality">PDF Quality</label><select id="quality"><option value="0.92" selected>High Quality</option><option value="0.72">Balanced</option><option value="0.55">Small File Size</option></select></div>
+                    <div class="settings-summary">
+                        <div class="summary-item">Pages<strong id="settingsPageCount">0</strong></div>
+                        <div class="summary-item">After PDF<strong id="pdfSize">Not generated</strong></div>
+                    </div>
+                </div>
+                </details>
+                <div id="pdfProgress" class="progress-wrap"><div class="progress-label"><span id="pdfStatus">Preparing PDF...</span><span id="pdfPercent">0%</span></div><progress id="pdfProgressBar" max="100" value="0"></progress></div>
+            </section>
+        </aside>
+    </div>
+    {% include "components/tool_help.html" %}
+</main>
+<div class="bottom-actions">
+    <button id="generatePdfBtn" class="btn" type="button" disabled>{{ action_icon('file',18) }}Generate PDF</button>
+    <button id="sendPdfBtn" class="btn success" type="button" disabled>{{ action_icon('plane',18) }}Send via {{ site_name }}</button>
+</div>
+
+<div id="previewModal" class="preview-modal" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+    <div class="preview-dialog">
+        <div class="preview-header"><h2 id="previewTitle">PDF Preview</h2><button id="closePreviewBtn" class="icon-button" type="button" aria-label="Close preview">{{ action_icon('close') }}</button></div>
+        <div class="preview-body">
+            <iframe id="pdfPreview" class="preview-object" title="Generated PDF preview"></iframe>
+            <div class="preview-actions">
+                <a id="openPdfBtn" class="btn secondary" href="#" target="_blank" rel="noopener">Open PDF</a>
+                <a id="downloadPdfBtn" class="btn" href="#" download>Download PDF</a>
+                <button id="previewSendBtn" class="btn success" type="button">{{ action_icon('plane',18) }}Send via {{ site_name }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toastRegion" class="toast-region" aria-live="polite"></div>
+<script src="{{ url_for('static', filename='js/tool-libraries.js') }}"></script>
+<script src="{{ url_for('static', filename='js/transfer/handoff.js') }}"></script>
+<script src="{{ url_for('static', filename='js/scanner.js', v=9) }}" data-transfer-mb="{{ transfer_limit_mb|default(10) }}"></script>
+
+{% include "components/site_footer.html" %}
+</body>
+</html>

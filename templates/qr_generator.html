@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    {% include "components/seo_head.html" %}
+    <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/quickqr.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/seo-content.css', v=2) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site-footer.css', v=15) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=15) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+</head>
+{% set tool_id, tool_name, tool_desc, steps = "qr", "QuickQR", "Create a QR code for a link, text, Wi-Fi or other details.", ["Choose a QR type", "Enter your information", "Generate and save your code"] %}
+{% from 'components/ui.html' import icon as action_icon %}
+<body class="page-enter" data-qr-key="{{ qr_key }}">
+{% include "components/site_nav.html" %}
+<div class="quickqr-shell" id="primary-content">
+    
+
+    {% include "components/tool_intro.html" %}
+    <nav class="quickqr-tabs" aria-label="QuickQR modes">
+        <button type="button" class="quickqr-tab active" data-tab="generate">{{ action_icon('qr',18) }}Generate QR</button>
+        <button type="button" class="quickqr-tab" data-tab="scan">{{ action_icon('qr-scan',18) }}Scan QR</button>
+        <button type="button" class="quickqr-tab" data-tab="bulk">{{ action_icon('qr',18) }}Bulk QR</button>
+    </nav>
+
+    <main>
+        <template id="qrDownloadIcon">{{ action_icon('download',18) }}</template>
+        <template id="qrOpenIcon">{{ action_icon('arrow',18) }}</template>
+        <section id="generatePanel" class="quickqr-panel active" aria-label="Generate QR">
+            <div class="qr-type-grid" id="qrTypeGrid">
+                <button type="button" class="qr-type-card active" data-type="url"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg><span>URL</span></button>
+                <button type="button" class="qr-type-card" data-type="text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h12M4 18h8"/></svg><span>Text</span></button>
+                <button type="button" class="qr-type-card" data-type="wifi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10a12 12 0 0 1 16 0M7 13a8 8 0 0 1 10 0M10 16a3.5 3.5 0 0 1 4 0"/><circle cx="12" cy="19" r="1"/></svg><span>Wi-Fi</span></button>
+                <button type="button" class="qr-type-card" data-type="whatsapp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5z"/><path d="M8.5 8.5c.5 3 3 5.5 6 6l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-1z"/></svg><span>WhatsApp</span></button>
+                <button type="button" class="qr-type-card" data-type="email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span>Email</span></button>
+                <button type="button" class="qr-type-card" data-type="contact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 20c.5-4 3-6 7-6s6.5 2 7 6"/></svg><span>Contact</span></button>
+                <button type="button" class="qr-type-card" data-type="location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Location</span></button>
+                <button type="button" class="qr-type-card" data-type="upi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 15V9l4 6V9m4 6V9l-2 3h4"/></svg><span>UPI</span></button>
+                <button type="button" class="qr-type-card" data-type="phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-1-2 3c-4-1.7-6.3-4-8-8l3-2z"/></svg><span>Phone</span></button>
+                <button type="button" class="qr-type-card" data-type="sms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 15a3 3 0 0 1-3 3H9l-5 3v-3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3z"/><path d="M7 9h10M7 13h7"/></svg><span>SMS</span></button>
+                <button type="button" class="qr-type-card" data-type="social"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="m8 11 8-4M8 13l8 4"/></svg><span>Social Media</span></button>
+                <button type="button" class="qr-type-card" data-type="quickshare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M5 21h14"/></svg><span>File Transfer</span></button>
+            </div>
+
+            <div class="quickqr-workgrid">
+                <div class="quickqr-card quickqr-form-card">
+                    <div class="section-heading"><h2 id="payloadHeading">Website URL QR Code</h2><p id="payloadDescription">Enter a web address to generate a scannable QR code.</p></div>
+                    <div id="dynamicForm" class="dynamic-form"></div>
+                    <p class="field-warning" id="qrValidation" role="alert" hidden></p>
+
+                    <details class="qs-options"><summary>Colors, style and logo</summary>
+                    <section class="custom-section">
+                        <h3>QR Code Color</h3>
+                        <div class="color-presets" id="foregroundPresets">
+                            <button type="button" class="color-preset active" data-color="#111827" style="--swatch:#111827" aria-label="Black"></button>
+                            <button type="button" class="color-preset" data-color="#6366F1" style="--swatch:#6366F1" aria-label="Purple"></button>
+                            <button type="button" class="color-preset" data-color="#16A34A" style="--swatch:#16A34A" aria-label="Green"></button>
+                            <button type="button" class="color-preset" data-color="#DC2626" style="--swatch:#DC2626" aria-label="Red"></button>
+                            <button type="button" class="color-preset" data-color="#2563EB" style="--swatch:#2563EB" aria-label="Blue"></button>
+                            <button type="button" class="color-preset" data-color="#9333EA" style="--swatch:#9333EA" aria-label="Violet"></button>
+                        </div>
+                        <div class="picker-row"><label>Custom foreground<input id="foregroundPicker" type="color" value="#111827"></label><label>Background<input id="backgroundPicker" type="color" value="#FFFFFF"></label></div>
+                        <p id="contrastWarning" class="field-warning" hidden>Low contrast may make the QR code difficult to scan.</p>
+                    </section>
+
+                    <section class="custom-section">
+                        <h3>Customize QR Design</h3>
+                        <div class="design-grid">
+                            <label>Dot style<select id="dotStyle"><option value="square" selected>Square</option><option value="rounded">Rounded</option><option value="dots">Dots</option><option value="classy">Classy</option><option value="classy-rounded">Classy Rounded</option><option value="extra-rounded">Extra Rounded</option></select></label>
+                            <label>Corner style<select id="cornerStyle"><option value="square" selected>Square</option><option value="rounded">Rounded</option><option value="extra-rounded">Circular</option></select></label>
+                            <label>Corner dot style<select id="cornerDotStyle"><option value="square" selected>Square</option><option value="dot">Circular</option></select></label>
+                            <label>Gradient<select id="gradientType"><option value="solid">Solid Color</option><option value="linear">Linear Gradient</option><option value="radial">Radial Gradient</option></select></label>
+                            <label>Gradient start<input id="gradientStart" type="color" value="#111827"></label>
+                            <label>Gradient end<input id="gradientEnd" type="color" value="#6366F1"></label>
+                        </div>
+                    </section>
+
+                    <section class="custom-section">
+                        <h3>Add Your Logo</h3>
+                        <div id="logoDrop" class="logo-drop">
+                            <input id="logoInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+                            <button id="logoBrowse" type="button" class="btn secondary">{{ action_icon('upload',18) }}Upload Logo</button>
+                            <span>PNG, JPG, JPEG or WebP · Up to {{ transfer_limit_mb }} MB</span>
+                        </div>
+                        <div class="logo-preview-row"><img id="logoPreview" alt="Logo preview" hidden><button id="removeLogo" type="button" class="btn secondary" hidden>{{ action_icon('close',18) }}Remove Logo</button></div>
+                        <div class="range-row"><label for="logoSize">Logo size</label><input id="logoSize" type="range" min="15" max="35" value="22"><output id="logoSizeValue">22%</output></div>
+                        <div class="range-row"><label for="logoMargin">Logo margin</label><input id="logoMargin" type="range" min="0" max="12" value="4"><output id="logoMarginValue">4 px</output></div>
+                    </section>
+
+                    </details>
+                    <details class="custom-section advanced-settings">
+                        <summary>{{ action_icon('settings') }} Advanced Settings</summary>
+                        <div class="design-grid">
+                            <label>Error correction<select id="errorCorrection"><option value="L">L</option><option value="M" selected>M</option><option value="Q">Q</option><option value="H">H</option></select></label>
+                            <label>Resolution<select id="resolution"><option value="256">256 x 256</option><option value="512">512 x 512</option><option value="1024" selected>1024 x 1024</option><option value="2048">2048 x 2048</option><option value="4096">4096 x 4096</option></select></label>
+                            <label>Extra margin (px)<input id="qrMargin" type="number" min="4" max="64" value="4"></label>
+                            <label>Custom filename<input id="qrFilename" type="text" value="QuickQR_Code"></label>
+                        </div>
+                        <button id="resetSettings" type="button" class="btn secondary">{{ action_icon('left',18) }}Reset Settings</button>
+                    </details>
+
+                    <button id="generateBtn" type="button" class="btn generate-btn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="6" height="6"/><rect x="15" y="3" width="6" height="6"/><rect x="3" y="15" width="6" height="6"/><path d="M15 15h2v2h-2zm4 0h2v6h-6v-2h4z"/></svg>Generate QR Code</button>
+                </div>
+
+                <aside class="quickqr-card quickqr-preview-card">
+                    <div class="preview-wrap"><div id="qrPreview" class="qr-preview" aria-label="QR code preview"></div></div>
+                    <div id="qrStatus" class="qr-status" role="status" hidden></div>
+                    <button id="testQrBtn" type="button" class="btn secondary test-btn" disabled>{{ action_icon('qr',18) }}Test QR Code</button>
+                    <p id="testResult" class="test-result" aria-live="polite"></p>
+
+                    <div class="export-grid">
+                        <button type="button" class="export-card" data-export="png" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M5 21h14"/></svg><span>Download PNG</span></button>
+                        <button type="button" class="export-card" data-export="svg" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M5 21h14"/></svg><span>Download SVG</span></button>
+                        <button type="button" class="export-card" data-export="pdf" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M5 21h14"/></svg><span>Download PDF</span></button>
+                    </div>
+                    <div class="more-export-grid">
+                        <button type="button" class="btn secondary" data-export="jpeg" disabled>{{ action_icon('download',18) }}JPEG</button>
+                        <button type="button" class="btn secondary" id="copyQrImage" disabled>{{ action_icon('copy',18) }}Copy QR Image</button>
+                        <button type="button" class="btn secondary" id="copyPayload" disabled>{{ action_icon('copy',18) }}Copy Encoded Text</button>
+                        <button type="button" class="btn secondary" data-export="print" disabled>{{ action_icon('print',18) }}Print QR Code</button>
+                    </div>
+                    <button id="sendQuickShare" type="button" class="btn quickshare-send" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/></svg>Send via {{ site_name }}</button>
+                </aside>
+            </div>
+        </section>
+
+        <section id="scanPanel" class="quickqr-panel" aria-label="Scan QR">
+            <div class="quickqr-card scanner-card">
+                <div class="section-heading"><h2>Scan QR Code</h2><p>Scan any QR code using your camera or an image.</p></div>
+                <div class="camera-preview" id="cameraPreview">
+                    <video id="qrVideo" autoplay playsinline muted></video>
+                    <canvas id="qrScanCanvas" hidden></canvas>
+                    <div class="camera-placeholder" id="qrCameraPlaceholder"><span>QR scanner is ready</span></div>
+                    <span class="scan-corner tl"></span><span class="scan-corner tr"></span><span class="scan-corner bl"></span><span class="scan-corner br"></span>
+                    <div class="scan-line"></div>
+                </div>
+                <p id="qrScanStatus" class="field-warning" aria-live="polite">Start the camera or upload a QR image up to {{ transfer_limit_mb }} MB.</p>
+                <div class="camera-buttons">
+                    <button id="startQrCamera" type="button" class="btn">{{ action_icon('camera',18) }}Start Camera</button>
+                    <button id="stopQrCamera" type="button" class="btn secondary" disabled>{{ action_icon('close',18) }}Stop Camera</button>
+                    <button id="switchQrCamera" type="button" class="btn secondary" disabled>{{ action_icon('convert',18) }}Switch Camera</button>
+                    <button id="flashQrCamera" type="button" class="btn secondary" disabled>{{ action_icon('bolt',18) }}Flashlight</button>
+                    <button id="uploadQrImage" type="button" class="btn secondary">{{ action_icon('upload',18) }}Upload QR Image</button>
+                    <input id="qrImageInput" type="file" accept="image/*" hidden>
+                </div>
+            </div>
+            <div id="scanResultCard" class="quickqr-card scan-result-card" hidden>
+                <div class="section-heading"><h2>Scan Result</h2><span id="scanType" class="status-chip">Text</span></div>
+                <div id="scanResultBody"></div>
+                <div class="camera-buttons">
+                    <button id="copyScanResult" type="button" class="btn secondary">{{ action_icon('copy',18) }}Copy Result</button>
+                    <button id="clearScanResult" type="button" class="btn secondary">{{ action_icon('close',18) }}Clear Result</button>
+                    <button id="scanAgain" type="button" class="btn">{{ action_icon('qr-scan',18) }}Scan Again</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="bulkPanel" class="quickqr-panel" aria-label="Bulk QR">
+            <div class="quickqr-workgrid bulk-workgrid">
+                <div class="quickqr-card bulk-card">
+                    <div class="section-heading"><h2>Bulk QR Generator</h2><p>Paste one value per line or import one CSV column without a heading. Use up to 100 values and {{ transfer_limit_mb }} MB per CSV. Check the displayed text before printing.</p></div>
+                    <label for="bulkInput">One URL or text value per line</label>
+                    <textarea id="bulkInput" rows="10" placeholder="https://example.com&#10;Hello from QuickQR&#10;Another value"></textarea>
+                    <div class="bulk-meta"><span id="bulkCount">0 values</span><button id="importCsv" type="button" class="btn secondary">{{ action_icon('upload',18) }}Import CSV</button><input id="csvInput" type="file" accept=".csv,text/csv" hidden></div>
+                    <div class="camera-buttons"><button id="generateBulk" type="button" class="btn">{{ action_icon('qr',18) }}Generate All</button><button id="clearBulk" type="button" class="btn secondary">{{ action_icon('close',18) }}Clear All</button></div>
+                    <div id="bulkProgress" class="bulk-progress" aria-live="polite"></div>
+                </div>
+                <aside class="quickqr-card bulk-settings">
+                    <h3>QR customization</h3>
+                    <p>Uses the active foreground, background, dot style and error correction settings.</p>
+                    <div class="range-row"><label for="bulkLimit">Batch limit</label><input id="bulkLimit" type="number" min="1" max="100" value="50"></div>
+                    <button id="downloadBulkZip" type="button" class="btn" disabled>{{ action_icon('download',18) }}Download All as ZIP</button>
+                </aside>
+            </div>
+            <div id="bulkResults" class="bulk-results"></div>
+        </section>
+        {% include "components/tool_help.html" %}
+    </main>
+
+    <section class="privacy-card">
+        <strong>Privacy</strong>
+        <p>Your QR codes are generated on your device. Your data is not uploaded unless you choose Send via {{ site_name }}.</p>
+    </section>
+</div>
+
+<div id="toastRegion" class="toast-region" aria-live="polite"></div>
+<meta name="transfer-csrf" content="{{ transfer_csrf }}">
+<script src="{{ url_for('static', filename='vendor/qr-code-styling/qr-code-styling.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tool-libraries.js',v=2) }}"></script>
+<script src="{{ url_for('static', filename='js/transfer/handoff.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tool-router.js', v=1) }}"></script>
+<script src="{{ url_for('static', filename='js/quickqr.js', v=16) }}" data-transfer-mb="{{ transfer_limit_mb|default(10) }}"></script>
+{% include "components/site_footer.html" %}
+</body>
+</html>

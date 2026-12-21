@@ -1,0 +1,89 @@
+.secure-transfer [hidden] { display:none !important; }
+.secure-transfer .status-row { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+.secure-transfer #protection { color:var(--primary-2); }
+.secure-transfer #secureError { color:var(--danger); overflow-wrap:anywhere; }
+.secure-transfer #selected { white-space:pre-line; overflow-wrap:anywhere; max-height:10rem; overflow:auto; }
+.secure-transfer .upload-box.active { border-color:var(--primary-2); }
+.secure-transfer .upload-box #uploadBtn { margin-inline:4px; }
+.secure-transfer .connection-layout { grid-template-columns: minmax(155px, 1fr) minmax(160px, 1fr); }
+.secure-transfer .connection-code { font-size:clamp(24px,3vw,30px); }
+.secure-transfer #secureQR { width:100%; max-width:224px; padding:0; margin:auto; overflow:hidden; }
+.secure-transfer #secureQR canvas { display:block; width:100%; height:auto; }
+.secure-transfer #copyCode { margin-top:10px; width:100%; }
+.secure-transfer #pairLife { text-align:center; }
+.secure-transfer #status, .secure-transfer #keyStatus { overflow-wrap:anywhere; }
+.secure-transfer .connect-card { text-align:center; }
+.secure-transfer .pair-auto {
+  display:flex; align-items:center; justify-content:center; gap:9px;
+}
+.secure-transfer .pair-auto { margin:4px 0 18px; cursor:pointer; text-align:left; }
+.secure-transfer .pair-auto input { flex:none; width:18px; height:18px; accent-color:var(--primary); }
+.secure-transfer #unlock { text-align:center; }
+.secure-transfer #requestAgain { margin:12px auto 0; }
+.secure-transfer .code-input { width:100%; margin:12px 0; }
+.secure-transfer #unlock, .secure-transfer .available-files, .secure-transfer .end-controls { margin:18px 0; }
+.secure-transfer .end-controls { justify-content:flex-end; }
+.secure-transfer .btn { min-height:44px; }
+.secure-transfer .notice { margin-block:14px; }
+@media(max-width:540px) {
+  .secure-transfer .connection-layout { grid-template-columns:minmax(0,1fr); }
+  .secure-transfer .connection-code { font-size:28px; }
+}
+
+.receiver-address { font-size:14px; margin:10px 0; overflow-wrap:anywhere; }
+.receiver-address a { color:var(--primary-2); }
+#selected { overflow-wrap:anywhere; max-height:180px; overflow:auto; }
+
+#pairVideo { display:block; width:min(100%,28rem); max-height:48dvh; border-radius:14px; margin:1rem auto; background:#101224; }
+#pairPanel h2 { margin:1rem auto .6rem; }
+#scanPairStatus, #transferSummary { margin:.8rem auto; overflow-wrap:anywhere; }
+#transferDone { border-inline-start:4px solid var(--primary-2); margin:1rem 0; }
+#connection[data-state="offline"] { color:var(--danger); }
+
+.secure-transfer #secureQR:not(:empty) { aspect-ratio:1; }
+.secure-transfer #connection { min-inline-size:min(100%, 12rem); }
+.secure-transfer .status-row { min-height:0; align-content:flex-start; }
+.secure-transfer .dashboard-grid { align-items:start; }
+.secure-transfer .upload-box { height:auto; min-height:0; padding:18px; }
+.secure-transfer #emptyFiles { min-height:0; padding:8px 0; font-size:14px; }
+.secure-transfer :is(#selected,#liveFiles,#batchStatus,#status,#selectionSummary):empty { display:none; }
+.secure-transfer .available-files:has(#liveFiles:empty) { padding-block:12px; }
+.secure-transfer #liveFiles p { margin:0; padding:8px 0; overflow-wrap:anywhere; }
+.secure-transfer #selected:not(:empty) { max-height:55vh; }
+
+#selectionSummary:not(:empty) { margin-top:12px; font-weight:600; }
+.secure-transfer #selected { padding:0; list-style:none; text-align:left; white-space:normal; }
+#selected li { display:grid; grid-template-columns:36px minmax(0,1fr) 44px; align-items:center; gap:8px; padding-block:6px; border-bottom:1px solid var(--border); }
+#selected small { display:block; color:var(--muted); }
+#selected .pick-icon { color:var(--primary-2); }
+#selected [data-kind=pdf] { color:var(--danger); }
+#selected img { display:block; width:36px; height:36px; object-fit:cover; border-radius:8px; }
+#selected button { width:44px; height:44px; }
+#restartTransfer { flex-wrap:wrap; }
+
+.secure-transfer .transfer-selection { min-width:0; }
+.secure-transfer .transfer-selection .end-controls { flex-wrap:wrap; }
+.secure-transfer .transfer-selection #connected .instructions { overflow-wrap:anywhere; }
+.secure-transfer .upload-box:has(#selected:empty) { padding-block:12px; }
+.secure-transfer .upload-box:has(#selected:empty) .upload-icon { width:36px; height:36px; margin-bottom:6px; }
+.secure-transfer .upload-box:has(#selected:empty) :is(#browseBtn,#uploadBtn) { margin-top:8px; }
+
+.selection-actions { display:flex; gap:8px; width:min(100%,20rem); }
+.selection-actions .btn, #cancelUpload { margin-top:12px; }
+.selection-actions .btn { flex:1 1 auto; min-width:0; padding-inline:8px; }
+
+.secure-transfer .upload-details:not([hidden]) { display:block; width:100%; font-variant-numeric:tabular-nums; }
+.secure-transfer .upload-progress-header { gap:12px; margin-bottom:8px; text-align:left; }
+#uploadPercent { color:var(--primary-2); }
+.upload-details #progress { display:block; margin:0 0 12px; }
+.secure-transfer .upload-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+@media(max-width:540px) {
+  .secure-transfer .upload-card, .secure-transfer .upload-box { padding:10px; }
+  .selection-actions .btn { gap:5px; padding-inline:5px; font-size:13px; }
+  .secure-transfer .upload-details { padding:8px; }
+  .secure-transfer .upload-progress-header { font-size:14px; }
+  .secure-transfer .upload-stats { grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr)); gap:4px; }
+  .secure-transfer .upload-stat { padding:9px 2px; }
+  .secure-transfer .upload-stat-value { font-size:clamp(13px,3.6vw,16px); }
+}
+

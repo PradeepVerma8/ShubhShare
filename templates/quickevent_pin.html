@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='quickevent/calendar.svg') }}">
+{% include "components/seo_head.html" %}
+<script src="{{ url_for('static', filename='js/theme.js', v=2) }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=5) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+</head>
+{% from 'components/ui.html' import icon %}
+<body class="page-enter">
+<main class="qe-pin">
+  <form class="card qe-form-card" method="post" action="{{ url_for('quickevent_unlock', event_id=event.id, invite=request.args.get('invite')) }}">
+    <h1>Private event</h1>
+    <p>Use the PIN shared by your organizer. If the link or PIN has expired, ask them for a new invitation.</p>
+    {% if error %}<p class="qe-error">{{ error }}</p>{% endif %}
+    {% if album_id %}<input type="hidden" name="album" value="{{ album_id }}">{% endif %}
+    <label>Event PIN<input type="password" name="pin" inputmode="numeric" minlength="4" maxlength="12" pattern="[0-9]{4,12}" autocomplete="off" required></label>
+    <button class="btn qe-primary" type="submit">{{ icon('gallery',18) }} Open Gallery</button>
+    <p>Unexpected invitation? You can report it without entering a PIN. Use only this report reference <code style="overflow-wrap:anywhere">{{ report_code("EV", event.id) }}</code>.</p>
+    {% if policy is defined %}<p><a href="/privacy-policy">Privacy</a> · <a href="/report-abuse">Report abuse</a> · <a href="/data-deletion">Removal options</a></p>{% endif %}
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,6 @@
+Inter Latin variable font (SIL OFL, see OFL.txt)
+https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5/files/inter-latin-wght-normal.woff2
+
+Default wedding photograph from Unsplash
+https://images.unsplash.com/photo-1519741497674-611481863552
+https://unsplash.com/license

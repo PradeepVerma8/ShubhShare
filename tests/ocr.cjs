@@ -1,0 +1,57 @@
+// Real Tesseract.js with cached English resources. Only loopback requests are allowed.
+process.env.TEST_LOCAL_OCR = "1"
+require("./transfer_browser.cjs")(async ({openPage, evaluate, assert, sleep, errors}) => {
+    await openPage("/scanner")
+    const wait = async test => {
+        for (let i = 0; i < 240; i++) {
+            if (await evaluate(test)) return
+            await sleep(125)
+        }
+        throw Error(JSON.stringify([errors, await evaluate("ocrStatus.textContent")]))
+    }
+    await evaluate(async () => {
+        const root = location.origin + "/fixture-ocr/"
+        const lib = document.createElement("script")
+        lib.src = root + "tesseract.min.js"
+        await new Promise((resolve, reject) => {
+            lib.onload = resolve
+            lib.onerror = reject
+            document.head.append(lib)
+        })
+        const create = Tesseract.createWorker
+        Tesseract.createWorker = (lang, mode, options) => create(lang, mode, {
+            ...options, langPath:root.slice(0,-1), workerPath:root+"worker.min.js",
+            corePath:root+"tesseract-core-simd-lstm.wasm.js", cacheMethod:"none"
+        })
+        const files = new DataTransfer()
+        for (const text of ["MONDAY 0930","FRIDAY 1545"]) {
+            const canvas = document.createElement("canvas")
+            canvas.width = 960
+            canvas.height = 360
+            const ctx = canvas.getContext("2d")
+            ctx.fillStyle = "white"
+            ctx.fillRect(0,0,960,360)
+            ctx.fillStyle = "black"
+            ctx.font = "bold 78px Arial"
+            ctx.fillText(text,100,180)
+            const blob = await new Promise(r=>canvas.toBlob(r))
+            files.items.add(new File([blob],"sample.png",{type:blob.type}))
+        }
+        galleryInput.files = files.files
+        galleryInput.dispatchEvent(new Event("change",{bubbles:true}))
+    })
+    await wait("document.querySelectorAll('.page-card').length===2")
+    await evaluate("ocrSelectedBtn.click()")
+    await wait("!ocrSelectedBtn.disabled")
+    assert.match(await evaluate("ocrText.value"),/MONDAY|FRIDAY/)
+    await evaluate("ocrAllBtn.click()")
+    await wait("!ocrAllBtn.disabled")
+    const result = await evaluate("ocrText.value")
+    assert.match(result,/Page 1\s+MONDAY 0930\s+Page 2\s+FRIDAY 1545/)
+    await evaluate(() => {
+        window.confirm = () => true
+        clearPagesBtn.click()
+    })
+    assert.equal(await evaluate("ocrText.value"),"")
+    console.log("Real English OCR passed for selected page, ordered pages and clearing.")
+})

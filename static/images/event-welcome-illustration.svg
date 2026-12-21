@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 600">
+ <defs>
+  <linearGradient id="blue" x2=".25" y2="1"><stop stop-color="#95efff"/><stop offset=".15" stop-color="#47baff"/><stop offset="1" stop-color="#0631ec"/></linearGradient>
+  <linearGradient id="white" x2=".5" y2="1"><stop stop-color="white"/><stop offset=".7" stop-color="#edfaff"/><stop offset="1" stop-color="#99bbff"/></linearGradient>
+  <filter id="shadow" x="-50%" y="-50%" width="200%" height="220%"><feDropShadow dx="2" dy="18" stdDeviation="13" flood-color="#00199b" flood-opacity=".44"/></filter>
+ </defs>
+ <g fill="none" stroke="white" stroke-width="3" stroke-dasharray="7 10" stroke-linecap="round">
+  <path d="M48 406C-13 262 263 326 232 232S99 267 225 270Q310 273 366 169"/>
+  <path stroke-dasharray="none" d="M110 237v18m-9-9h18M435 246v25m-13-13h26M212 78v20m-10-10h20"/>
+ </g>
+ <g filter="url(#shadow)" transform="rotate(-9 280 418)">
+  <path fill="#0732d1" stroke="#86dfff" stroke-width="4" d="M119 475V298Q119 273 144 273H222Q237 273 249 294L261 310H401Q431 310 431 341V480Z"/>
+  <rect x="157" y="313" width="255" height="161" rx="14" fill="url(#white)" transform="rotate(9 280 400)"/>
+  <rect x="142" y="330" width="266" height="143" rx="14" fill="white"/>
+  <path fill="url(#blue)" stroke="#7adfff" stroke-width="4" d="M119 478L147 368Q151 352 173 352H443Q465 352 459 375L426 495Q422 516 398 516H149Q111 516 119 478"/>
+  <path fill="url(#white)" d="M274 466l10-40h-26l47-39 26 39h-26l-10 40Z"/>
+ </g>
+ <g filter="url(#shadow)" stroke-linejoin="round">
+  <path fill="url(#white)" stroke="white" stroke-width="5" d="M251 131L465 62 392 224 351 161 317 188 318 151Z"/>
+  <path fill="#6890ee" d="M318 151L465 62 339 164 317 188Z"/>
+  <path fill="#325ecc" d="M339 164L317 188 358 176Z"/>
+  <path fill="url(#white)" d="M339 164L465 62 392 224Z"/>
+ </g>
+ <g transform="translate(84 95) rotate(-14)" filter="url(#shadow)">
+  <rect width="87" height="109" rx="14" fill="url(#white)"/>
+  <path stroke="#aac4f9" stroke-width="6" stroke-linecap="round" d="M18 23h46M18 37h30"/>
+  <rect x="-6" y="54" width="79" height="38" rx="9" fill="#ff435a"/>
+  <text x="9" y="81" font-family="Arial" font-weight="bold" font-size="24" fill="white">PDF</text>
+ </g>
+ <g transform="translate(417 404) rotate(14)" filter="url(#shadow)">
+  <rect width="107" height="94" rx="20" fill="url(#white)"/>
+  <rect x="10" y="10" width="87" height="73" rx="11" fill="#73cdff"/>
+  <circle cx="34" cy="31" r="10" fill="#ffdf61"/>
+  <path fill="#105ae8" d="M10 69L32 49 46 60 70 32 97 62V73Q97 83 87 83H20Q10 83 10 69"/>
+ </g>
+</svg>

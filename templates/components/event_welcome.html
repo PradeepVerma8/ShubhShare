@@ -1,0 +1,27 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='css/event-welcome.css') }}">
+<script type="module" src="{{ url_for('static', filename='js/event-welcome.js') }}"></script>
+<dialog class="ss-event-dialog" aria-modal="true" aria-labelledby="ss-event-heading" aria-describedby="ss-event-description">
+  <button type="button" class="ss-event-close" aria-label="Close event popup" autofocus>{{ icon('close',24) }}</button>
+  <div class="ss-event-layout">
+    <div class="ss-event-copy">
+      <div class="ss-event-badge">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>
+        </svg>
+        <span data-event="badge"></span>
+      </div>
+      <h2 id="ss-event-heading"><span data-event="title"></span> <span data-event="highlightedTitle"></span></h2>
+      <p id="ss-event-description" data-event="description"></p>
+      <div class="ss-event-detail">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M7 14h1m4 0h1m-6 3h1"/>
+        </svg>
+        <span data-event="date"></span>
+      </div>
+      <div class="ss-event-detail">{{ icon('clock',24) }}<span data-event="time"></span></div>
+      <a class="ss-event-join" target="_blank" rel="noopener noreferrer"><span data-event="buttonText"></span>{{ icon('arrow',24) }}</a>
+      <button type="button" class="ss-event-skip" data-event="skip"></button>
+    </div>
+    <div class="ss-event-art"></div>
+  </div>
+</dialog>

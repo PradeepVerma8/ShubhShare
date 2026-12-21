@@ -1,0 +1,164 @@
+{% from "components/qe_icons.html" import icon, symbols %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='quickevent/calendar.svg') }}">
+{% include "components/seo_head.html" %}
+<script src="{{ url_for('static', filename='js/theme.js', v=2) }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent.css', v=5) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent-gallery.css', v=2) }}">
+</head>
+<body class="qe-wedding">
+{{ symbols() }}
+<div class="quickevent-page">
+  <header class="topbar">
+    <a class="brand" href="/quickevent"><span class="brand-mark">{{ icon('aperture') }}</span><span>QuickEvent <em>AI</em></span></a>
+    <nav class="nav-actions">
+      {% if managing %}<a class="btn secondary" href="{{ url_for('quickevent_dashboard') }}" aria-label="My events">{{ icon('album') }}<span>My events</span></a>
+      <a class="btn secondary" href="{{ url_for('quickevent_event_qr', event_id=event.id) }}" download aria-label="Download event QR code">{{ icon('qr') }}<span>Event QR</span></a>{% endif %}
+      <button class="qe-icon-btn" type="button" data-theme-toggle aria-label="Switch theme">{{ icon('sun') }}{{ icon('moon') }}</button>
+    </nav>
+  </header>
+  {% set is_admin = managing %}
+  {% set can_upload = managing and albums %}
+  {% set can_download = event.guest_download or is_admin %}
+  <main>
+    <section class="qe-intro" aria-labelledby="eventName">
+      <div class="qe-intro-text">
+        <div class="qe-eyebrow">
+          {{ icon('album') }} Event Gallery
+        </div>
+        <h1 id="eventName">{% for part in event.name.split('&') %}{% if not loop.first %}<em>&amp;</em>{% endif %}{{ part }}{% endfor %}</h1>
+        {% if event.description %}<p>{{ event.description }}</p>{% endif %}
+        {% include "components/qe_details.html" %}
+        {% if policy is defined %}<p><a href="/privacy-policy">Privacy</a> · <a href="/report-abuse">Report abuse</a> · <a href="/data-deletion">Removal options</a></p>{% endif %}
+        <div class="qe-meta">
+           {% if event.location %}<span>{{ event.location }}</span>{% endif %}
+          {% if event.start_date %}<span>{{ icon('calendar') }}<time datetime="{{ event.start_date }}">{{ event.start_date }}</time></span>{% endif %}
+          <span>{{ icon('image') }}<span id="photoCount"></span></span>
+          <span>{{ icon('video') }}<span id="videoCount"></span></span>
+        </div>
+      </div>
+      <div class="qe-gallery-actions">
+        {% if event.ai_search and event.access_pin %}<button id="togglePhotoSearch" type="button" class="btn secondary" aria-controls="qePhotoSearch" aria-expanded="false">{{ icon('face') }}Find My Photos</button>{% endif %}
+        {% if can_upload %}{% include "components/qe_upload_button.html" %}{% endif %}
+      </div>
+    </section>
+    {% if event.ai_search and event.access_pin %}
+    <section id="qePhotoSearch" class="card qe-photo-search" aria-label="Find My Photos" hidden
+      data-media-list="{{ url_for('quickevent_media_api', event_id=event.id, photos=1, preview=request.args.get('preview')) }}"
+      data-model-assets="{{ url_for('static', filename='vendor/face-api/asset-parts.json') }}"
+      data-model-folder="{{ url_for('static', filename='vendor/face-api/models') }}">
+      <form id="qePhotoSearchForm" class="qe-photo-search-form">
+        <p>Choose a clear selfie of yourself only. Search compares it with faces in accessible gallery thumbnails on this device. Matches can be wrong. <a href="/privacy-policy#matching">How matching works</a></p>
+        <label for="qeSelfieFile">Selfie</label>
+        <input id="qeSelfieFile" type="file" accept="image/*" required>
+        <label><input id="qeSelfiePermission" type="checkbox" required> This is my selfie and I agree to compare it on this device. I can browse without searching.</label>
+        <div class="qe-photo-search-actions">
+          <button class="btn qe-primary" id="qeFindPhotos" type="submit">Search Photos</button>
+          <button class="btn secondary" id="qeStopPhotoSearch" type="button" hidden>Stop Search</button>
+          <button class="btn secondary" id="qeClearPhotoSearch" type="button">Clear search</button>
+        </div>
+      </form>
+      <p id="qeSelfieReady" class="qe-muted"></p>
+      <p id="qePhotoSearchStatus" role="status" aria-live="polite"></p>
+      <div id="qePhotoSearchProgress" class="qe-photo-search-progress" hidden>
+        <progress id="qePhotoSearchBar" max="100" aria-label="Photo search progress"></progress>
+        <div class="qe-photo-search-metrics">
+          <span id="qePhotoSearchCount"></span>
+          <span id="qePhotoSearchTime"></span>
+        </div>
+      </div>
+      <div id="qePhotoMatches" class="qe-gallery"></div>
+    </section>
+    {% endif %}
+    <section class="qe-toolbar" aria-label="Gallery controls">
+      <div class="qe-select qe-album-picker">
+        {{ icon('album') }}
+        <select id="galleryAlbum" aria-label="Current album">
+          <option value="">All Memories</option>
+          {% for album in albums %}<option value="{{ album.id }}" {% if album.id == album_id %}selected{% endif %}>{{ album.name }}{% if album.hidden %} (hidden){% endif %} · {{ album.media_count }}</option>{% endfor %}
+        </select>
+        {{ icon('down') }}
+      </div>
+      <div class="qe-filter" role="group" aria-label="Filter media">
+        <button type="button" data-type="" aria-pressed="true">All</button>
+        <button type="button" data-type="image" aria-pressed="false">Photos</button>
+        <button type="button" data-type="video" aria-pressed="false">Videos</button>
+      </div>
+      <div class="qe-select qe-sort">
+        {{ icon('sort') }}
+        <select id="gallerySort" aria-label="Sort gallery">
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+        </select>
+        {{ icon('down') }}
+      </div>
+    </section>
+    <div id="galleryStatus" class="qe-muted" role="status"></div>
+    <section id="qeGallery" class="qe-gallery" aria-label="Event photos and videos"
+      data-list="{{ url_for('quickevent_media_api', event_id=event.id) }}"></section>
+    <div id="emptyGallery" hidden>
+      {{ icon('album') }}<h2></h2><p></p>
+      {% if managing and not albums %}
+      <form class="qe-inline-form qe-first-album" id="firstAlbum" method="post"
+            action="{{ url_for('quickevent_create_album', event_id=event.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="return_to" value="gallery">
+        <input aria-label="Album name" name="name" placeholder="Album name" required pattern=".*\S.*">
+        <button type="submit" class="btn qe-primary">Create album</button>
+      </form>
+      {% endif %}
+    </div>
+    <button id="loadMoreMedia" class="btn secondary" type="button" hidden>Load more {{ icon('down') }}</button>
+    <template id="mediaCard">
+      <article class="qe-media">
+        <a class="qe-media-preview" data-media-dialog aria-haspopup="dialog">
+          <span class="qe-no-preview">{{ icon('image') }}</span>
+          <img alt="" loading="lazy" decoding="async">
+          <span class="qe-play" hidden>{{ icon('play') }}</span>
+        </a>
+        {% if can_download %}<a class="qe-card-download" download>{{ icon('download') }}</a>{% endif %}
+      </article>
+    </template>
+    {% if can_upload %}{% include "components/qe_upload.html" %}{% endif %}
+    <p class="qe-report"><a href="/report-abuse" target="_blank" rel="noopener noreferrer">Report abuse</a> · Report reference <code>{{ report_code("EV", event.id) }}</code></p>
+    <dialog id="mediaDialog" class="qe-dialog qe-viewer" aria-labelledby="mediaDialogTitle">
+      <header class="qe-viewer-top">
+        <div><h2 id="mediaDialogTitle"></h2><span id="mediaPosition" aria-live="polite"></span></div>
+        <a id="mediaFullView" {% if not can_download %}hidden{% endif %} class="qe-icon-btn" target="_blank" rel="noopener" aria-label="Open original in new tab" title="Open original in new tab">{{ icon('expand') }}</a>
+        {% if can_download %}<a id="mediaDownload" class="qe-icon-btn" download aria-label="Download original" title="Download original">{{ icon('download') }}</a>{% endif %}
+        <button type="button" class="qe-icon-btn" aria-label="Close preview" data-close-dialog autofocus>{{ icon('close') }}</button>
+      </header>
+      <div class="qe-stage">
+        <div id="mediaContent"></div>
+        <button id="previousMedia" type="button" class="qe-icon-btn" aria-label="Previous">{{ icon('left') }}</button>
+        <button id="nextMedia" type="button" class="qe-icon-btn" aria-label="Next">{{ icon('right') }}</button>
+      </div>
+      <div class="qe-playback">
+        <button type="button" id="playGallery" aria-pressed="false">Start slideshow</button>
+        <button type="button" id="expandGallery" hidden>Full screen</button>
+      </div>
+      <p id="mediaDialogStatus" role="status"></p>
+      {% if is_admin %}
+      <details class="qe-manage">
+        <summary>Manage media</summary>
+        <form id="moveMediaForm" data-csrf="{{ csrf_token }}">
+          <div class="qe-select">{{ icon('album') }}<select id="moveMediaAlbum" aria-label="Move to album" required>
+            {% for album in albums %}<option value="{{ album.id }}" data-hidden="{{ album.hidden }}">{{ album.name }}{% if album.hidden %} (hidden){% endif %}</option>{% endfor %}
+          </select>{{ icon('down') }}</div>
+          <button id="moveMediaButton" type="submit" class="btn secondary">Move</button>
+          <button id="deleteMediaButton" type="button" class="btn danger">Delete</button>
+        </form>
+      </details>
+      {% endif %}
+    </dialog>
+  </main>
+</div>
+<script id="galleryPage" type="application/json">{{ {"media": media, "albums": albums}|tojson }}</script>
+<script src="{{ url_for('static', filename='js/quickevent.js', v=7) }}"></script>
+{% if can_upload %}<script src="{{ url_for('static', filename='js/quickevent-upload.js', v=5) }}"></script>{% endif %}
+{% if event.ai_search and event.access_pin %}<script src="{{ url_for('static', filename='js/quickevent-face-search.js', v=6) }}" defer></script>{% endif %}
+</body>
+</html>

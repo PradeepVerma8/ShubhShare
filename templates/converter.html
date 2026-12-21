@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    {% include "components/seo_head.html" %}
+    <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/seo-content.css', v=2) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/quickconvert.css', v=3) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/cropper/cropper.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site-footer.css', v=15) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=15) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+</head>
+{% set tool_id, tool_name, tool_desc, steps = "convert", "QuickConvert", "Convert images and PDFs, change dimensions or reduce file size.", ["Choose a conversion", "Add your files and choose settings", "Convert and download the result"] %}
+{% from 'components/ui.html' import icon as action_icon %}
+<body class="page-enter" data-initial-tool="{{ initial_tool or '' }}" data-initial-format="{{ initial_format or '' }}" data-initial-target-size="{{ initial_target_size or '' }}">
+{% include "components/site_nav.html" %}
+<div class="converter-shell" id="primary-content">
+    
+
+    <main>
+    {% include "components/tool_intro.html" %}
+    <section class="tool-grid" aria-label="Conversion tools">
+        <button type="button" class="tool-card active" data-tool="image"><svg style="color:#818CF8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 18 5-5 4 4 3-3 5 4"/></svg><span>Image Converter</span></button>
+        <button type="button" class="tool-card" data-tool="image-pdf"><svg style="color:#F87171" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="14" height="18" rx="2"/><path d="M17 3v6h4"/><path d="m7 16 3-3 3 3 2-2 3 3"/></svg><span>Image to PDF</span></button>
+        <button type="button" class="tool-card" data-tool="pdf-image"><svg style="color:#38BDF8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 15l2-2 3 3 2-2 3 3"/></svg><span>PDF to Image</span></button>
+        <button type="button" class="tool-card" data-tool="compress"><svg style="color:#4ADE80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="m9 15 6-6m-6 0h6v6"/></svg><span>Compress Image</span></button>
+        <button type="button" class="tool-card" data-tool="resize"><svg style="color:#FBBF24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg><span>Resize Image</span></button>
+        <button type="button" class="tool-card" data-tool="crop"><svg style="color:#C084FC" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2v16h16M2 6h16v16"/></svg><span>Crop Image</span></button>
+        <button type="button" class="tool-card" data-tool="rotate"><svg style="color:#2DD4CE" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>Rotate Image</span></button>
+        <button type="button" class="tool-card" data-tool="bulk"><svg style="color:#F472B6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Bulk Convert</span></button>
+        {% for mode, label in [('merge','Merge PDF'),('split','Split PDF'),('compress','Compress PDF')] %}
+        <button type="button" class="tool-card" data-tool="pdf-{{ mode }}">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h9l4 4v16H6zM14 2v6h5M9 12h7M9 16h5"/></svg>
+            <span>{{ label }}</span>
+        </button>
+        {% endfor %}
+    </section>
+
+    <div class="converter-workgrid">
+        <section class="converter-card settings-card">
+            <div id="dropzone" class="upload-dropzone">
+                <input id="fileInput" type="file" multiple accept="image/*" hidden>
+                <input id="pdfInput" type="file" accept="application/pdf,.pdf" hidden>
+                <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M5 20h14"/></svg>
+                <h2>Drag &amp; Drop Your Files</h2>
+                <p>Select up to {{ transfer_limit_mb }} MB in total</p>
+                <button id="browseFiles" type="button" class="btn browse-btn">{{ action_icon('upload',18) }}Browse Files</button>
+                <span id="supportedFormats" class="supported-format">JPG, JPEG, PNG, WebP, BMP</span>
+            </div>
+
+            <div class="selected-summary"><strong id="fileCount">0 files selected</strong><span id="fileSize">0 B total</span></div>
+            <div id="selectedFiles" class="selected-file-list"></div>
+            <div class="selected-actions">
+                <button id="addFiles" type="button" class="btn secondary" hidden>{{ action_icon('plus',18) }}Add More Files</button>
+                <button id="clearFiles" type="button" class="btn secondary" disabled>{{ action_icon('close',18) }}Clear All</button>
+            </div>
+
+            <div id="toolSettings" class="tool-settings">
+                <section id="imageSettings" class="settings-section">
+                    <div class="section-heading"><h2>{{ action_icon('settings') }} Conversion Settings</h2></div>
+                    <div class="settings-grid">
+                        <label>Output format<select id="imageFormat"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></label>
+                        <label>Quality<input id="imageQuality" type="range" min="10" max="100" value="85"><output id="imageQualityValue">85%</output></label>
+                        <label>JPEG background<input id="jpegBackground" type="color" value="#FFFFFF"></label>
+                        <label>Output filename<input id="outputFilename" type="text" value="QuickConvert"></label>
+                    </div>
+                </section>
+
+                <section id="pdfTools" class="settings-section" hidden>
+                    <h2>{{ action_icon('settings') }} PDF options</h2>
+                    <p id="pdfHint"></p>
+                    <label id="splitOptions">Pages to split into individual PDFs
+                        <input type="text" id="splitPages" placeholder="All pages or 1-3, 5">
+                    </label>
+                    <label id="compressionOptions">Compression
+                        <select id="pdfCompression" aria-describedby="pdfHint">
+                            <option value="auto" selected>Auto · Keep text and links</option>
+                            <option value="strong">Strong · Smaller images</option>
+                            <option value="lossless">Optimize PDF structure</option>
+                            <option value="screen">Flatten to images · 96 DPI</option>
+                            <option value="print">Flatten to images · 150 DPI</option>
+                        </select>
+                    </label>
+                    <p id="pdfEditNotice">Use unsigned PDFs. Merging or splitting may lose bookmarks and form fields. Keep your originals.</p>
+                    <p id="pdfCompressNotice" hidden>Use an unsigned PDF and keep the original. Flattening removes searchable text, forms and links.</p>
+                </section>
+                <section id="imagePdfSettings" class="settings-section" hidden>
+                    <div class="section-heading"><h2>{{ action_icon('settings') }} Image to PDF Settings</h2></div>
+                    <div class="settings-grid">
+                        <label>Page size<select id="pdfPageSize"><option value="a4">A4</option><option value="a3">A3</option><option value="letter">Letter</option><option value="legal">Legal</option><option value="original">Original image size</option></select></label>
+                        <label>Orientation<select id="pdfOrientation"><option value="auto">Auto</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+                        <label>Margins<select id="pdfMargins"><option value="0">None</option><option value="8">Small</option><option value="16">Medium</option><option value="24">Large</option></select></label>
+                        <label>Quality<select id="pdfQuality"><option value="0.92">High Quality</option><option value="0.72" selected>Balanced</option><option value="0.55">Small File Size</option></select></label>
+                        <label>PDF filename<input id="pdfFilename" type="text" value="QuickConvert.pdf"></label>
+                    </div>
+                </section>
+
+                <section id="pdfImageSettings" class="settings-section" hidden>
+                    <div class="section-heading"><h2>{{ action_icon('settings') }} PDF to Image Settings</h2></div>
+                    <div class="settings-grid">
+                        <label>Output format<select id="pdfOutputFormat"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select></label>
+                        <label>Resolution<select id="pdfDpi"><option value="72">72 DPI</option><option value="150" selected>150 DPI</option><option value="300">300 DPI</option></select></label>
+                        <label>Page selection<select id="pdfPageMode"><option value="all">All pages</option><option value="selected">Selected pages</option><option value="range">Custom range</option></select></label>
+                        <label id="pageRangeLabel">Page range<input id="pdfPageRange" type="text" placeholder="1-5, 8, 10-12"></label>
+                    </div>
+                    <div id="pdfInfo" class="pdf-info"></div>
+                </section>
+
+                <section id="compressSettings" class="settings-section" hidden>
+                    <div class="section-heading"><h2>{{ action_icon('settings') }} Compression Settings</h2></div>
+                    <div class="settings-grid">
+                        <label>Quality<select id="compressPreset"><option value="85">Balanced</option><option value="92">High Quality</option><option value="55">Maximum Compression</option></select></label>
+                        <label>Target size<select id="targetSize"><option value="0">No target</option><option value="51200">50 KB</option><option value="102400">100 KB</option><option value="204800">200 KB</option><option value="512000">500 KB</option><option value="1048576">1 MB</option></select></label>
+                        <label>Custom target (overrides preset)<input type="number" min="0.01" step="0.01" id="customTarget" placeholder="Optional"></label>
+                        <label>Target unit<select id="targetUnit"><option value="1024">KB</option><option value="1048576">MB</option></select></label>
+                        <label>Quality slider<input id="compressQuality" type="range" min="10" max="100" value="85"><output id="compressQualityValue">85%</output></label>
+                    </div>
+                </section>
+
+                <section id="resizeSettings" class="settings-section" hidden>
+                    <div class="section-heading"><h2>{{ action_icon('settings') }} Resize Settings</h2></div>
+                    <div class="settings-grid">
+                        <label>Resize mode<select id="resizeMode"><option value="pixels">Pixels</option><option value="percent">Percentage</option><option value="preset">Preset dimensions</option></select></label>
+                        <label data-resize-mode="percent" hidden>Percentage (%)<input id="resizePercent" type="number" inputmode="decimal" min="0.01" step="any" value="100" required disabled></label>
+                        <label data-resize-mode="preset" hidden>Preset<select id="resizePreset" disabled>
+                            <option value="128x128">128 × 128</option>
+                            <option value="256x256">256 × 256</option>
+                            <option value="512x512" selected>512 × 512</option>
+                            <option value="720x720">720 × 720</option>
+                            <option value="1080x1080">1080 × 1080</option>
+                            <option value="1280x720">1280 × 720</option>
+                            <option value="1920x1080">1920 × 1080</option>
+                            <option value="1080x1920">1080 × 1920</option>
+                            <option value="instagram-post" data-size="1080x1080">Instagram Post 1080 × 1080</option>
+                            <option value="instagram-story" data-size="1080x1920">Instagram Story 1080 × 1920</option>
+                            <option value="youtube-thumb" data-size="1280x720">YouTube Thumbnail 1280 × 720</option>
+                            <option value="youtube-shorts" data-size="1080x1920">YouTube Shorts 1080 × 1920</option>
+                        </select></label>
+                        <label data-resize-mode="pixels" class="checkbox-label"><input id="maintainRatio" type="checkbox" checked> Maintain aspect ratio</label>
+                        <label data-resize-mode="pixels">Width (px)<input id="resizeWidth" type="number" min="1" max="8192" value="512"></label>
+                        <label data-resize-mode="pixels">Height (px)<input id="resizeHeight" type="number" min="1" max="8192" value="512"></label>
+                        <label class="resize-fit" hidden>Fit option<select id="resizeFit" disabled><option value="contain">Contain</option><option value="cover">Cover</option><option value="stretch">Stretch</option></select></label>
+                    </div>
+                </section>
+
+                <section id="cropSettings" class="settings-section" hidden>
+                    <div class="section-heading"><h2>{{ action_icon('settings') }} Crop Settings</h2></div>
+                    <div class="settings-grid">
+                        <label>Aspect ratio<select id="cropAspect"><option value="NaN">Free</option><option value="1">1:1</option><option value="1.333333">4:3</option><option value="0.75">3:4</option><option value="1.777778">16:9</option><option value="0.5625">9:16</option></select></label>
+                        <label>Output format<select id="cropFormat"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select></label>
+                    </div>
+                    <div class="editor-buttons"><button id="cropZoomIn" type="button" class="btn secondary">{{ action_icon('zoom-in',18) }}Zoom In</button><button id="cropZoomOut" type="button" class="btn secondary">{{ action_icon('zoom-out',18) }}Zoom Out</button><button id="cropReset" type="button" class="btn secondary">{{ action_icon('left',18) }}Reset Crop</button><button id="cropApply" type="button" class="btn">{{ action_icon('check',18) }}Apply Crop</button></div>
+                    <div id="cropEditor" class="crop-editor"></div>
+                </section>
+
+                <section id="rotateSettings" class="settings-section" hidden>
+                    <div class="section-heading"><h2>{{ action_icon('settings') }} Rotation Settings</h2></div>
+                    <div class="settings-grid">
+                        <label>Custom angle<input id="rotateAngle" type="number" min="-360" max="360" value="0"></label>
+                        <label>Output format<select id="rotateFormat"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select></label>
+                    </div>
+                    <div class="editor-buttons"><button id="rotateLeft" type="button" class="btn secondary">{{ action_icon('left',18) }}Rotate Left</button><button id="rotateRight" type="button" class="btn secondary">{{ action_icon('right',18) }}Rotate Right</button><button id="rotate180" type="button" class="btn secondary">{{ action_icon('right',18) }}Rotate 180°</button><button id="flipH" type="button" class="btn secondary">{{ action_icon('flip',18) }}Flip Horizontal</button><button id="flipV" type="button" class="btn secondary">{{ action_icon('flip',18) }}Flip Vertical</button><button id="rotateReset" type="button" class="btn secondary">{{ action_icon('left',18) }}Reset</button></div>
+                    <canvas id="rotateCanvas" class="rotate-preview" hidden></canvas>
+                </section>
+
+                <section id="bulkSettings" class="settings-section" hidden>
+                    <div class="section-heading"><h2>{{ action_icon('settings') }} Bulk Conversion Settings</h2></div>
+                    <div class="settings-grid">
+                        <label>Output format<select id="bulkFormat"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select></label>
+                        <label>Quality<input id="bulkQuality" type="range" min="10" max="100" value="85"><output id="bulkQualityValue">85%</output></label>
+                        <label>Optional resize width<input id="bulkWidth" type="number" min="1" max="8192" placeholder="Original"></label>
+                        <label>Optional resize height<input id="bulkHeight" type="number" min="1" max="8192" placeholder="Original"></label>
+                    </div>
+                </section>
+
+                <details class="advanced-settings"><summary>{{ action_icon('settings') }} Advanced Settings</summary><div class="settings-grid"><label>Background color<input id="advancedBackground" type="color" value="#FFFFFF"></label><label>Output resolution<select id="outputResolution"><option value="original">Original</option><option value="2048">Max 2048 px</option><option value="4096">Max 4096 px</option></select></label><label class="checkbox-label"><input id="preserveTransparency" type="checkbox" checked> Preserve transparency</label><label class="checkbox-label"><input id="removeMetadata" type="checkbox" checked> Remove metadata through re-encoding</label></div></details>
+            </div>
+
+            <div id="conversionProgress" class="conversion-progress" aria-live="polite"></div>
+            <div class="tool-links">
+              <button id="cancelConversion" type="button" hidden>{{ action_icon('close',18) }}Cancel processing</button>
+              <button id="resetConversion" type="button">{{ action_icon('left',18) }}Reset</button>
+            </div>
+            <button id="convertNow" type="button" class="btn converter-primary" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m17 1 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 23-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Convert Now</span></button>
+        </section>
+
+        <aside class="converter-card preview-card">
+            <div id="resultHeader" class="result-header" hidden><span>✓</span><strong>Conversion Successful</strong></div>
+            <div class="preview-grid">
+                <article class="preview-panel"><h3>Original File</h3><div id="originalPreview" class="preview-media empty-preview">No file</div><div id="originalInfo" class="preview-info"></div></article>
+                <article id="convertedPanel" class="preview-panel" hidden><h3>Converted File</h3><div id="convertedPreview" class="preview-media empty-preview">No result</div><div id="convertedInfo" class="preview-info"></div></article>
+            </div>
+            <div id="individualOutputs"></div>
+            <div id="sizeSavings" class="size-savings" hidden></div>
+            <div id="pdfThumbnails" class="pdf-thumbnails"></div>
+            <div class="export-actions">
+                <button id="previewOutput" type="button" class="btn secondary" disabled>{{ action_icon('search',18) }}Preview File</button>
+                <button id="downloadOutput" type="button" class="btn" disabled>{{ action_icon('download',18) }}Download</button>
+                <button id="downloadAll" type="button" class="btn secondary" disabled>{{ action_icon('download',18) }}Download All</button>
+                <button id="downloadZip" type="button" class="btn secondary" disabled>{{ action_icon('download',18) }}Download ZIP</button>
+                <button id="copyOutput" type="button" class="btn secondary" disabled>{{ action_icon('copy',18) }}Copy Image</button>
+                <button id="convertAgain" type="button" class="btn secondary" disabled>{{ action_icon('convert',18) }}Convert Again</button>
+            </div>
+            <button id="sendQuickShare" type="button" class="btn quickshare-send" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/></svg>Send via {{ site_name }}</button>
+            <div id="transferProgress" class="transfer-progress" aria-live="polite"></div>
+        </aside>
+    </div>
+
+    <section class="privacy-card"><strong>Privacy</strong><p>Your files are processed on your device. Files are uploaded only when you choose Send via {{ site_name }}.</p></section>
+    {% include "components/tool_help.html" %}
+    </main>
+</div>
+<div id="toastRegion" class="toast-region" aria-live="polite"></div>
+<script src="{{ url_for('static', filename='js/tool-libraries.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/cropper/cropper.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/transfer/handoff.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tool-router.js', v=1) }}"></script>
+<script src="{{ url_for('static', filename='js/quickconvert.js', v=11) }}" data-transfer-mb="{{ transfer_limit_mb|default(10) }}"></script>
+{% include "components/site_footer.html" %}
+</body>
+</html>

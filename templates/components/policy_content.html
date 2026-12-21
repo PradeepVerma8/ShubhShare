@@ -1,0 +1,329 @@
+{% set slug = seo_page.notice %}
+{% macro section(id, heading) %}
+<article id="{{ id }}"><h2>{{ heading }}</h2>{{ caller() }}</article>
+{% endmacro %}
+{% macro mail(address, subject) -%}
+<a href="mailto:{{ address }}?subject={{ subject|urlencode }}">{{ address }}</a>
+{%- endmacro %}
+{% macro email_action(address, subject, label) %}
+<div class="mail-actions">
+  <a class="btn" href="mailto:{{ address }}?subject={{ subject|urlencode }}">{{ label }}</a>
+  <button type="button" class="btn secondary" data-copy-email="{{ address }}" hidden>Copy Email</button>
+  <span role="status"></span>
+</div>
+<p>{{ mail(address, subject) }} opens a draft in your email app. Review and send it there.</p>
+{% endmacro %}
+{% macro advertising() %}
+{% if ads_configured %}
+<p>Google AdSense is configured for selected public guides. An ad request requires an affirmative decision from the configured consent provider. Review its vendor list, choose your settings or withdraw consent through Manage advertising consent below the privacy section of a participating guide. No ad is requested on this page.</p>
+{% else %}<p><strong>Advertising is off.</strong> This version does not load Google ad tags or set advertising cookies.</p>{% endif %}
+<p>Where advertising is enabled, Google and participating vendors may store or read cookies, use web beacons and receive the page address, IP address, browser information and device identifiers. These help deliver and measure ads and detect abuse. Where permitted, Google and its partners may select personalized ads using visits to this and other websites.</p>
+<p>Google advertising cookies can associate visits across sites. Third-party ad networks may use their own cookies and identifiers. Review the <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and each listed partner’s terms for how they use that information.</p>
+<p>Change personalization in <a href="https://myadcenter.google.com/">My Ad Center</a>. Turning personalization off can still leave ads visible. See <a href="https://policies.google.com/technologies/partner-sites">how Google uses partner site data</a> and <a href="https://optout.aboutads.info/">YourAdChoices</a> for participating vendors.</p>
+{% endmacro %}
+{% macro correspondence() %}
+<p>Use a brief description, approximate time with time zone and a non-secret reference if available. Leave out passwords, one-time codes (OTPs), PINs, secret keys, private links, QR images, access tokens, confidential details and private files.</p>
+{% endmacro %}
+{% macro connections() %}
+<p>Review <a href="https://myaccount.google.com/connections">Google Account connections</a> to remove the app’s access. This does not erase existing Drive files, event records or copies other people saved.</p>
+{% endmacro %}
+{% macro transfer() %}
+<p>For a temporary transfer, the sender’s browser encrypts the file, original name and type before upload. The server receives an encrypted copy and uses pairing identifiers, file counts, sizes, times and receipts to deliver it. Fixed overhead means the original length can be inferred. The receiver uses the secret key to see the name before downloading and to verify and open the file. With code pairing, the receiving browser creates a temporary key pair. The sender’s browser automatically encrypts the file key for the paired browser. The service temporarily relays the public key and encrypted response. The private key stays in the receiving tab.</p>
+<p>The server removes each encrypted copy when the receiving browser confirms a download or a paired receiver cancels that file for everyone. After 30 minutes without pairing, starting a transfer, uploading, cancelling or downloading, the transfer expires and the server clears the remaining files. Closing a tab does not immediately revoke a link. A receipt cannot prove that the file reached disk. Downloads already in progress or copies already saved may remain. The cleanup job can lag during server downtime or a storage error. Keep the source until you check the downloaded copy.</p>
+<p>The invitation normally accepts new devices for five minutes. The same open sender tab uses one key for repeated uploads. Reload Send files before changing recipients to create a fresh key. Pairing does not set the retention period for QuickEvent or Google Drive.</p>
+{% endmacro %}
+
+<div class="policy-page">
+{% if policy.effective and slug in ('privacy-policy','terms','cookies','disclaimer') %}
+<p class="notice-date">Effective <time datetime="{{ policy.effective }}">{{ policy.effective }}</time></p>
+{% endif %}
+{% if slug in ('privacy-policy', 'security-policy') %}
+<nav class="notice-nav {{ slug }}-nav" aria-label="On this page">
+  {% if slug == 'security-policy' %}
+  <a href="#transfers">{{ icon('transfer',16) }}Transfers</a>
+  <a href="#galleries">{{ icon('gallery',16) }}QuickEvent</a>
+  <a href="#shared-link">{{ icon('plane',16) }}Shared links</a>
+  <a href="#report">{{ icon('shield',16) }}Report issue</a>
+  {% else %}
+  {% for id, title in [('collection','Information'),('transfers','Transfers'),('tools','Browser tools'),('drive','Google Drive'),('matching','Face matching'),('providers','Providers and logs'),('ads','Cookies and ads'),('rights','Your choices'),('children','Children')] %}
+  <a href="#{{ id }}">{{ title }}</a>
+  {% endfor %}
+  {% endif %}
+</nav>
+{% endif %}
+<div class="seo-section seo-card notice-body">
+{% if slug == 'privacy-policy' %}
+{% if policy.operator %}<p>{{ policy.operator }} operates {{ site_name }}{% if policy.domain %} at {{ policy.domain }}{% endif %}. {% if policy.support %}Privacy questions can go to {{ mail(policy.support, 'Privacy question') }}.{% endif %}</p>{% endif %}
+{% call section('collection','Information we collect and how we use it') %}
+<p>Reading guides does not require an account. When you connect Drive, we use the Google account details described below to identify the organizer, show the correct workspace and check ownership. We use details you submit to create events, manage invitations, respond to requests and investigate abuse.</p>
+<p>Operational data includes requests, IP addresses, browser and device information, error status, file counts and sizes. Some measurements, such as total storage usage, describe the service without naming a person. Technical records can still be linked to a session. We use them to serve pages, enforce limits and troubleshoot errors.</p>
+{% endcall %}
+{% call section('transfers','File transfers and temporary storage') %}
+{{ transfer() }}
+<p>HTTPS protects the connection. The private sender QR or link includes both the invitation and key. Anyone who redeems the one-time six-digit code can receive the files shared from that tab. Keep the code private and use a trusted browser. Compromised devices, modified scripts or copied links could expose your files. Removing a server copy cannot recall a recipient’s download.</p>
+{% endcall %}
+{% call section('tools','Scans, images, PDFs and QR codes') %}
+<p>QuickScan processes camera images, imported pages, text recognition and PDF creation in your browser. QuickConvert processes images and PDFs locally. QuickPassport edits portraits and prepares print sheets locally. QuickQR generates and scans codes on your device. Camera, location and clipboard functions depend on browser permissions.</p>
+<p>Choosing Send via {{ site_name }} passes the result to the Send files tab on this device. Upload Files starts the encrypted transfer. QuickQR’s File Transfer option requests a pairing invitation from the server. Opening a link, sharing through another app or following a QR destination sends information to that service. A QR image can expose its contents, including Wi-Fi credentials and contact details. Protect the image like the underlying data.</p>
+{% endcall %}
+{% call section('drive','QuickEvent and Google Drive') %}
+<p>Google sign-in requests permission to manage files the app creates or that you open with it in Drive. QuickEvent uses this access to create folders, upload media, serve previews, move files and delete selected items. It reads account storage usage and limits. The account’s Drive permission ID, display name, email and available profile picture identify the organizer.</p>
+<p>The server forwards uploads to the organizer’s Drive and streams permitted files to viewers. Drive holds originals, generated thumbnails, uploaded event covers and event, album and media records. The app database keeps account and event details, access settings, hashed PINs, invitation information, guest visit counts, file names, sizes, Drive references and upload status. The app encrypts stored OAuth tokens and resumable upload details. A background job checks for active upload records idle for 30 minutes. Cleanup can be delayed if that job is offline.</p>
+<p>Access and refresh tokens let the app serve permitted media when the organizer is away. Disconnecting removes the stored connection and asks Google to revoke access. Signing out ends the organizer session. Neither action deletes the account or its files. Event expiry, archiving and guest access settings control viewing. Ending a file transfer does not delete events or Drive content.</p>
+<p>Guests need an invitation and the event PIN. An album QR opens a chosen album first. Guests can browse all visible albums. Forwarding the link and PIN can give someone the same access. The organizer can hide albums, disable access, change the PIN, regenerate the link and control downloads. A viewer can still capture displayed material. A separate temporary photographer invitation allows uploads to that event.</p>
+<p>Our use and transfer of information received from Google APIs is subject to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements. We use Google Drive data to provide the requested features. We do not sell it or use it for advertising, targeting or personalization.</p>
+{% endcall %}
+{% call section('matching','Optional Find My Photos') %}
+<p>When an organizer enables search, a guest can choose a selfie and start a search. The browser compares a mathematical description of the selfie with faces detected in the photo thumbnails that viewer may access. People in those thumbnails may be compared even if they never start a search themselves.</p>
+<p>The search uses the current device. The search code does not upload your selfie or store a permanent face index. Comparisons run in memory and suggested matches appear in that tab. Skip the search, use Stop Search to interrupt it, or close the tab to clear the current view. A stopped search may show partial results. A match can be wrong and cannot unlock a private album.</p>
+<p>Organizers must confirm permission when saving events with face search enabled. The site cannot independently check that permission. Guests must confirm they are using their own selfie. Clear search removes the current selection and results from the search panel. Ask the organizer to disable matching or remove your photo. See <a href="/data-deletion">data deletion</a> for other options.</p>
+{% if policy.face %}<p>{{ policy.face }}</p>{% endif %}
+{% endcall %}
+{% call section('tickets','Support requests and complaints') %}
+<p>When you submit a form we store your name, reply address, subject, category, message, any reference and incident details in a separate server database. The form details are encrypted there. Administrators use them to review requests and follow up. The hosting service processes requests and may log IP addresses. To limit spam the queue keeps keyed address identifiers for up to 15 minutes, cleared on the next queue operation. We use a keyed fingerprint to recognize duplicate submissions.</p>
+<p>Open cases remain until reviewed. Closed case details are cleared on the first queue operation at least 90 days after the last decision. The reference, dates, status, review history and access restrictions can remain. Separate backups, logs and correspondence may have different retention periods. When enabled, the mail provider receives the support address and ticket reference for an administrator alert. Form details are excluded from that alert and from advertising and analytics.</p>
+<p>Use <a href="/contact#support-form">support</a> for corrections or <a href="/data-deletion">request deletion</a>. Never send a secret or private file.</p>
+{% endcall %}
+{% call section('providers','Service providers, logs and support') %}
+<p>The host and network services handling requests can see connection data such as IP addresses, times, browser information and requested paths. Hosting providers such as PythonAnywhere and a public tunnel such as ngrok handle traffic when used. The app uses address-based rate limits for pairing and a hashed client reference for PIN attempts. Older server or upstream logs can contain file names and private URLs. File expiry does not clear logs or backups.</p>
+<p>Google provides account access and Drive storage. QuickScan can fetch OpenCV from docs.opencv.org and OCR language resources from external providers. Depending on the feature, your browser may request code, text-recognition data or models from jsDelivr, unpkg or Google Cloud Storage. Those requests can reveal connection and browser details. QuickEvent tries local face matching assets and can use external fallbacks. Email providers process the address, message and attachments you send.</p>
+{% if policy.providers %}<p>{{ policy.providers }}</p>{% endif %}
+{% if policy.retention %}<p>{{ policy.retention }}</p>{% endif %}
+{% endcall %}
+{% call section('ads','Cookies, measurement and advertising') %}
+<p>We exclude uploaded documents, QR contents, private media, faces, Drive records and support messages from ad targeting and site measurement. We do not add advertising or measurement tags to sign-in, tool workspaces or private sharing pages.</p>
+<p>A session cookie supports pairing and access controls. Browser storage holds preferences and upload references. Optional Google Analytics measurement, when configured and allowed, sends public page and browser information to Google. See <a href="/cookies#choices">privacy choices</a> to change settings and <a href="/cookies">cookies and advertising</a> for durations.</p>
+{{ advertising() }}
+{% endcall %}
+<p>{% if analytics_available %}Google Analytics is configured for public pages and requires your opt-in. You can withdraw this in <a href="/cookies#choices">Privacy choices</a>.{% else %}Google Analytics is off on this version of the site.{% endif %}</p>
+{% call section('retention','Data security and retention') %}
+<p>Signed session cookies, account checks and request tokens help protect access. Organizer and administrator logins expire after {{ quickevent_idle_seconds // 3600 }} hours of inactivity. Ending access and removing the associated record can happen at different times. The browser can retain local preferences until cleared. Google Drive content remains subject to the account owner’s actions and Google’s policies.</p>
+<p>Organizer and event records can remain after sign-out or Drive disconnection. Host logs, backups and support correspondence follow separate retention practices. The transfer expiry does not set a deletion schedule for these records. Ask about a particular record before submitting sensitive information.</p>
+{% endcall %}
+{% call section('children','Children’s privacy') %}
+<p>Parents, guardians and event organizers should decide whether a child’s images may be shared and obtain any necessary permission first. Avoid publishing identifying details or enabling face matching without permission. A parent or guardian can ask the organizer to restrict access and use <a href="/report-abuse">Report abuse</a> to raise a concern without attaching the image.</p>
+{% endcall %}
+{% call section('rights','Your rights, account deletion and policy changes') %}
+<p>For access, corrections or removal, see <a href="/data-deletion">data deletion</a> or <a href="/contact">contact options</a>. We update this notice when our practices change.</p>
+{{ connections() }}
+<p>Describe the information you want to access, correct or delete and how it relates to you. Rights depend on your location and the request. We may need to confirm your identity or refer you to the organizer. Review this page for changes before sharing new information.{% if policy.support %} Contact {{ mail(policy.support, 'Privacy question') }}.{% endif %}</p>
+{% endcall %}
+{% elif slug == 'security-policy' %}
+{% call section('transfers','File transfers') %}
+<p>Open the same HTTPS site on both devices and confirm the recipient before you upload. The private <strong>Send Files</strong> QR code or link contains both the invitation and the key for this connection. A six-digit code connects one receiver directly. The receiver can download pending files and later uploads from this tab. Reload Send files before changing recipients.</p>
+<p>New pairings normally close after five minutes. <strong>Disconnect</strong> releases one receiver. The transfer closes automatically after 30 minutes of inactivity.</p>
+{% endcall %}
+{% call section('files','How files are protected') %}
+<p>The sender’s browser encrypts the file, its name and its type before upload. The receiving browser verifies and decrypts the file with the secret key. The server removes the encrypted copy after a confirmed download, cancellation or 30 minutes of inactivity. Read about <a href="/privacy-policy#transfers">file storage and cleanup</a>.</p>
+<p>A compromised device, a copied key or modified site code can expose your files. Check the source before opening a download.</p>
+{% endcall %}
+{% call section('galleries','QuickEvent gallery access') %}
+<p>QuickEvent checks gallery access and applies the organizer’s upload and download settings. Keep event PINs and photographer links private. Viewers can still capture a copy of a photo they can see, even when downloads are disabled.</p>
+{% endcall %}
+{% call section('shared-link','If an invitation was forwarded') %}
+<ul>
+  <li><strong>File transfer</strong> — If the key was exposed, reload Send files before uploading and share the new key only with your intended recipient.</li>
+  <li><strong>QuickEvent</strong> — If you organize the event, pause guest access, replace the link and PIN, and check which albums are visible before sharing again. If you are a guest, notify the organizer privately.</li>
+</ul>
+<p>These steps cannot recall copies that someone already downloaded.</p>
+{% endcall %}
+{% call section('report','Report a security concern') %}
+<p>For a site issue, choose <strong>Technical Support</strong> on <a href="/contact#support-form">Contact Us</a>. Describe the affected tool, when the issue occurred and what you saw. Use <a href="/report-abuse#support-form">Report Abuse</a> for harmful content.</p>
+<p>If available, include the <a href="/guides/report-private-sharing">EV or FT report reference</a>. Leave out passwords, access tokens, pairing links, keys, PINs and private files.</p>
+{% endcall %}
+{% elif slug == 'cookies' %}
+{% call section('choices','Privacy choices for this browser') %}
+<p>Optional features start off. Change your choices here at any time using the Privacy choices link in the footer. These choices apply to this browser and site address.</p>
+<form id="privacy-controls" hidden>
+  <label><input type="checkbox" name="recent"> Remember my four most recent tools on this device</label>
+  {% if analytics_available %}<label><input type="checkbox" name="analytics"> Allow Google Analytics on eligible public pages</label>
+  {% else %}<p>Google Analytics is inactive on this version of the site.</p>{% endif %}
+  <label><input type="checkbox" name="blockAds"> Block all advertising requests in this browser</label>
+  <label><input type="checkbox" name="blockPersonalization"> Block ads when my provider settings allow personalization</label>
+  <p>These blocks also apply if ads are introduced later. Clearing a block never gives consent. A personalization block can prevent the entire ad from appearing. The provider manages consent for advertising cookies and individual vendors.</p>
+  <div class="notice-buttons"><button type="submit">Save choices</button><button type="button" id="decline-optional">Turn off optional features</button></div>
+  <p role="status" id="choice-status"></p>
+</form>
+<noscript>Optional measurement and recent tools stay off without JavaScript. Use your browser’s site settings to remove saved data.</noscript>
+{% if ads_configured %}<p>To withdraw vendor consent, open a participating guide while signed out and select Manage advertising consent below its privacy section. The provider keeps its own record. Saving these settings cannot authorize advertising.</p>{% endif %}
+{% endcall %}
+{% call section('required','Essential cookies and access') %}
+<p>The optional installable app caches only public icons, a font and an offline page on this device. Clearing site data removes those resources. The first-party session cookie is signed and normally lasts for the browser session. A browser can restore it when reopening tabs. It can hold device pairing references, sign-in state, security tokens and guest unlocks. Blocking cookies can prevent transfers, sign-in and gallery access. Organizer and admin sessions expire after {{ quickevent_idle_seconds // 3600 }} hours of inactivity. File expiry does not end pairing.</p>
+{% endcall %}
+{% call section('preferences','Functional storage and preferences') %}
+<p>Local storage can keep your language, light or dark mode, favorites you select, optional recent tool IDs and your privacy choices until changed or cleared. Without it, preferences may reset. Resumable uploads may save an event and album reference, file name, size, modification time and upload identifier. Completion or cancellation can clear that entry. Interrupted uploads can leave entries until you clear site data, which may prevent resuming.</p>
+<p>Your browser may cache scripts, models or text-recognition data. Use its site settings to clear stored data. This can disconnect paired devices, sign you out and reset choices. It does not delete files in Drive.</p>
+{% endcall %}
+{% call section('measurement','Analytics cookies and withdrawal') %}
+<p>With your permission, Google Analytics can count visits to individual public guides without an ad placement. It receives the public page address, browser and connection information. We request session-only analytics cookies and disable advertising signals. Turning measurement off stops future tags and clears accessible Analytics cookies on this host. This cannot erase data already received by Google. See <a href="https://policies.google.com/privacy">Google’s Privacy Policy</a>.</p>
+{% endcall %}
+{% call section('advertising-policy','Advertising Policy') %}
+<p>Our tools work without ad clicks. You can send, receive and save a file without visiting an advertiser or agreeing to personalized ads. We keep advertising out of tool controls, account screens, support forms and private galleries.</p>
+<p>Only selected public tutorials are eligible for a separately labeled advertisement. A paid placement does not endorse a product. The steps in our guides use the buttons in the tool itself. If a promotion looks like a download button or asks for a PIN, close it.</p>
+<p>To <a href="/report-abuse#support-form">report a misleading placement</a>, give the public guide title, the approximate time and a short description. Avoid clicking the ad to investigate. Leave out any private links, tracking codes and account details.</p>
+<p>Use <a href="#choices">Privacy choices</a> to manage this browser. When advertising is active, the consent provider on participating guides handles vendor choices, including personalization and withdrawal. Blocking requests here leaves those provider choices separate.</p>
+{% endcall %}
+{% call section('ad-cookies','Advertising and third-party cookies') %}
+<p>Third-party services may store or read cookies under their own policies when you visit them. Browser settings can restrict these cookies separately. Clearing this site’s data removes saved local choices, so return here to check your settings on each browser. Use Turn off optional features to withdraw local measurement and recent-tool permission. Ad consent is managed separately. These controls are not a Google-certified consent platform.</p>
+<p>Only approved public guides can carry manual advertising. Private galleries, personal dashboards, transfer screens, QR tools and Google Drive pages are excluded. When a provider is active, review its vendor list, purposes and cookie durations before making a choice.</p>
+{{ advertising() }}
+<p>Read our <a href="/privacy-policy">Privacy Policy</a> for details about the tools themselves.</p>
+{% endcall %}
+
+{% elif slug == 'terms' %}
+{% call section('agreement','Using SHUBH SHARE') %}
+<p>By using these services you agree to these terms. If you disagree, stop using the tools. SHUBH SHARE offers temporary file delivery, browser-based scanning, QR generation and reading, image and PDF conversion, portrait layouts and Google Drive event galleries.</p>
+<p>Choose a tool suited to your purpose. Keep your account and device under your control. Check that every recipient is authorized, and comply with applicable laws and the rules of the organizations involved.</p>
+{% endcall %}
+{% call section('permission','Acceptable use and sharing restrictions') %}
+<p>Use the service only for authorized tasks. Do not automate fake traffic, encourage ad clicks, disguise a download as another action or use a QR code to trick someone into sharing credentials. We may limit repeated requests or restrict an invitation after review. Contact support with your case reference if a restriction appears mistaken.</p>
+<p>Get permission before sharing private photos or documents. Do not distribute malware, stolen credentials, pirated works, material exploiting children, non-consensual intimate images or other unlawful content. Do not impersonate anyone, guess private codes, bypass access controls, send spam or harass others.</p>
+{% endcall %}
+{% call section('copyright','Intellectual property and user content') %}
+<p>You remain responsible for text, links, photos, videos and documents you submit. Only use content you own or have permission to use. Uploading does not transfer ownership. You authorize the processing, storage, previews and delivery needed to perform your chosen actions. Respect other people’s intellectual property, privacy and publicity rights.</p>
+<p>Report suspected infringement through the <a href="/copyright">copyright complaint procedure</a>. An invitation to view a gallery does not by itself grant permission to publish or redistribute its contents.</p>
+{% endcall %}
+{% call section('services','Third-party services and Google Drive') %}
+<p>Google, external destinations, payment apps and other services have their own terms. QuickEvent uses the connected organizer account’s Drive permissions to manage app files. Choose the correct account before uploading or removing media. Losing access, exceeding quota or revoking authorization can interrupt a gallery. Follow the <a href="/data-deletion">Drive disconnection and removal instructions</a>.</p>
+<p>Review the <a href="/privacy-policy">Privacy Policy</a> and <a href="/cookies#choices">privacy choices</a> before using personal data. Do not share material that requires safeguards this service cannot provide.</p>
+{% endcall %}
+{% call section('limits','Limits and availability') %}
+<p>Send files accepts up to 1,000 files per upload. Large files travel in encrypted parts. The server removes its copy after download confirmation, cancellation or 30 minutes of inactivity. Keep your original. Available storage, browser support, network conditions and hosting limits can affect transfers. QuickEvent depends on the organizer’s Drive connection, storage quota and access settings.</p>
+{% if policy.pricing %}<p>{{ policy.pricing }}</p>{% endif %}
+{% endcall %}
+{% call section('events','Organizers and guests') %}
+<p>Organizers choose who may view or download event media. Only invite authorized uploaders. Get permission before enabling face matching and take particular care with children’s images. Guests must respect the people pictured and use media only as authorized. Never publish private links or PINs.</p>
+{% endcall %}
+{% call section('results','Check the result') %}
+<p>Check scanned text, converted files, QR destinations and suggested photo matches. Verify photo dimensions and the receiving authority’s rules before submitting a document. The tools cannot guarantee acceptance.</p>
+<p>The service may be interrupted for maintenance, updates or provider outages. Keep independent copies. See the <a href="/disclaimer">Disclaimer</a> for limits on generated outputs. Revisit this page for updated terms before continuing to use a changed service.</p>
+<p>Administrators can restrict guest or receiver access after reviewing a report. A restriction cannot recall a saved copy. To dispute it, contact support with the report reference. See <a href="/report-abuse">Report abuse</a> for misuse and copyright concerns or <a href="/contact">Contact</a> for help.</p>
+{% endcall %}
+{% elif slug == 'disclaimer' %}
+{% call section('scope','Information and accuracy') %}
+<p>SHUBH SHARE is an independent digital utility platform. Its guides and examples explain how to use the tools. Requirements, formats, browsers and third-party services can change. Check important decisions against the original document and the current instructions of the organization receiving it.</p>
+{% endcall %}
+{% call section('documents','Conversions, scans and generated documents') %}
+<p>Compression may soften text, remove metadata or change pixel dimensions. Converting a PDF into images can lose searchable text, forms and signature information. OCR can misread names, amounts or dates. Compare every page with the original and keep a backup before sending or printing.</p>
+{% endcall %}
+{% call section('photos','Passport photos and official requirements') %}
+<p>Presets are editable examples. A photo check cannot establish identity or certify a document. SHUBH SHARE does not guarantee acceptance of generated documents or photos by any government authority, employer, school or other organization. Check the issuer’s current size, crop, background and editing rules.</p>
+{% endcall %}
+{% call section('links','QR codes and external services') %}
+<p>Decoding a QR does not verify its destination, payment recipient or contents. Read the address before opening it and verify payments in your own app. External websites, model providers, Google accounts and Drive have independent availability, security and privacy practices. A link does not imply endorsement.</p>
+{% endcall %}
+{% call section('sharing','File sharing and loss precautions') %}
+<p>Check the recipient and permissions before sharing. Files can become unavailable, connections can fail and keys can be lost. A save prompt does not confirm storage on disk. Test the copy, keep a separate backup and review the <a href="/security-policy">security guidance</a>.</p>
+{% endcall %}
+{% call section('advertising','Advertising disclosure and contact') %}
+{{ advertising() }}
+<p>For corrections or questions, use <a href="/contact">Contact us</a>{% if policy.support %} or email {{ mail(policy.support,'Content correction') }}{% endif %}.</p>
+{% endcall %}
+{% elif slug == 'copyright' %}
+{% call section('work','What to include') %}
+<p>Identify the work by its title and describe the portion that was shared. Explain your rights or your authority to act for the rights holder. Include the approximate time, tool and a report reference if you have one. Do not send the file, a private invitation or proof of identity in this form.</p>
+{% endcall %}
+{% call section('review','What happens next') %}
+<p>Keep your complaint reference. The administrator can ask for clarification, check whether this service controls access and restrict a matching gallery or transfer after review. This cannot remove copies on other devices. To correct a mistake or contest a restriction, <a href="/contact#support-form">contact support</a> with the complaint reference and a brief explanation.</p>
+{% endcall %}
+{% elif slug == 'report-abuse' %}
+{% call section('concerns','When to report a concern') %}
+<p>Report unauthorized distribution, copyright infringement, shared photos without permission, privacy violations or misuse of an event gallery. Please also flag impersonation, harassment, fraud, illegal content, suspected malware and suspicious files or QR destinations. For a fraudulent payment, contact your payment provider through its official channel.</p>
+{% endcall %}
+{% call section('safety','Protect yourself and others') %}
+<p>Do not download, copy or forward suspected abusive material, even to make a report. Close the file or gallery. If someone is in immediate danger, contact local emergency services. For an event, alert the organizer privately and ask them to hide the album or disable guest access.</p>
+{% endcall %}
+{% call section('copyright','Copyright complaint procedure') %}
+<ol><li>Identify your original work and describe the portion you believe was copied.</li><li>Describe where and when it appeared. Use the report reference shown in the sharing interface. For an event, provide a non-sensitive description and approximate date.</li><li>State whether you own the rights or represent the owner. Explain the permission issue and the action you request. Include a safe reply address.</li></ol>
+{% endcall %}
+{% call section('report','How to submit a report') %}
+<p>For a rights complaint, use the <a href="/copyright">copyright form</a>. For other issues use the form above. Save the reference shown after submission.</p>
+{{ correspondence() }}
+<p>Explain what happened and how to reach you. For copyright concerns, identify the original work, where it appeared and your relationship to the rights holder. Avoid sending private photos or copies of harmful files.</p>
+{% if policy.report %}
+{{ email_action(policy.report, 'Report Abuse', 'Report Abuse by Email') }}
+{% else %}
+<p>Use the <a href="#support-form">report form</a> above. A gallery or connected transfer displays a report reference beginning with EV or FT. Copy just that reference. It cannot unlock content.</p>
+{% endif %}
+{% endcall %}
+{% call section('review','Report review and follow-up') %}
+<p>A useful report lets the reviewer identify the affected tool, check what access the service controls and decide whether the organizer or another provider needs to act. Further details may be needed to establish ownership or locate content. For corrections, submit the earlier reference in a new request. Reporting cannot guarantee immediate removal or recall downloads.</p>
+{% if policy.reporting %}<p>{{ policy.reporting }}</p>{% endif %}
+{% endcall %}
+{% call section('remove','If you manage the content') %}
+<p>In QuickEvent, disable guest access while reviewing a concern. Removing a gallery can leave files in Drive. Follow the <a href="/data-deletion#events">event removal steps</a> if you also need to delete an original.</p>
+{% endcall %}
+{% elif slug == 'data-deletion' %}
+{% call section('transfers','Temporary files') %}
+{{ transfer() }}
+<p>If the wrong person received the code, keep the key private. If they saw the key or private QR, reload Send files for a fresh key before uploading. A new key protects future uploads only. To report a file already shared, use the transfer reference on the <a href="/report-abuse">report form</a>.</p>
+{% endcall %}
+{% call section('events','A photo, album or event') %}
+<ol>
+<li>Open My Events and choose Manage Event. To pause sharing, open Guest QR and disable access. You can also hide an album or change the PIN.</li>
+<li>To remove an individual file from Drive, use its delete control under All Photos or Videos with the correct Drive connected. Confirm only after checking the file. This requests permanent deletion of the original and its linked thumbnail and media record in Drive, without moving them to Trash.</li>
+<li>Deleting an album or event removes its gallery records. It leaves the Drive files in place. Archive and expiry also leave originals in Drive. Review the corresponding Drive folder separately for retained media, metadata, covers and previous versions.</li>
+<li>If you move files to Google Drive Trash yourself, review and empty Trash separately when you are sure. Removing a file directly in Drive can leave a gallery entry that no longer opens.</li>
+</ol>
+<p>As a guest or person pictured, ask the organizer to remove the photo, hide the album or disable face matching. Closing the search tab clears its current view. No action here can recall copies that someone else saved.</p>
+{% endcall %}
+{% call section('disconnect','Disconnect Google Drive') %}
+<p>Open QuickEvent, choose Google Drive and select Disconnect Google Drive. Confirm the action. This removes the app’s stored connection, clears pending upload sessions, revokes photographer links and requests revocation from Google. Galleries can stop loading. Your organizer profile, event index and Drive files remain. Signing out only ends your login.</p>
+{{ connections() }}
+{% endcall %}
+{% call section('account','Account and support requests') %}
+<p>Use the <a href="#support-form">request form</a> to specify which account or record you want removed and how it relates to you. An administrator must check authority before acting. Submitting a request does not delete an account, event or Drive file.</p>
+<p>There is no self-service account deletion button. Request removal of the organizer account or specify individual personal records. Explain whether you are the account holder, a guest or a person pictured. Use the address associated with the account where possible. Ownership may need to be checked before any change. A request alone does not remove files from Google Drive.</p>
+{% if policy.support %}{{ email_action(policy.support, 'Account Deletion Request', 'Request Account Deletion') }}
+{% else %}<p>Check <a href="/contact">Contact us</a> for available support channels. For a gallery photo, contact the event organizer directly.</p>{% endif %}
+{% if policy.deletion %}<p>{{ policy.deletion }}</p>{% endif %}
+{{ correspondence() }}
+<p>To clear cookies, sign out and open your browser’s site settings. Find this domain and remove cookies and stored site data. Repeat on other devices. This can end pairings, remove guest access and interrupt resumable work. Delete saved downloads separately, including any synced copies you control.</p>
+<p>Clearing <a href="/cookies#preferences">browser data</a> removes local preferences. Transfer cleanup and event deletion do not automatically erase separate logs, backups or email correspondence.</p>
+{% if policy.retention %}<p>{{ policy.retention }}</p>{% endif %}
+{% endcall %}
+{% elif slug == 'about' %}
+{% call section('who','Who SHUBH SHARE is for') %}
+<p>SHUBH SHARE brings six everyday tasks into one browser workspace for people switching devices, preparing applications and managing event photos. A phone may hold the only copy of a receipt while a form is open on a laptop. A family might need a single way to share wedding albums without posting them in a public feed. Those are the kinds of problems the site is designed to solve.</p>
+{% endcall %}
+{% call section('mission','Why these tools belong together') %}
+<p>For example, a student can use QuickScan to put two pages in reading order and make a PDF. If the application is open on a different computer, the student can save the PDF locally or choose to send it. Only the transfer step needs a temporary server copy. A wedding album has a different purpose, so QuickEvent keeps the files in the organizer’s Drive.</p>
+<p>Our goal is to help you finish a task with a result you can check. Scan a page, inspect the crop, make a PDF and choose where to save it. Or prepare a portrait, measure a print and keep the original for a different application. You decide when to move a result to another device.</p>
+{% endcall %}
+{% call section('tools','What we offer') %}
+<ul>
+<li><a href="/file-transfer">File Transfer</a> connects two browsers over HTTPS using a private QR or a one-time six-digit code. Confirm the recipient before uploading.</li>
+<li><a href="/document-scanner">QuickScan</a> crops camera captures or imported pages, extracts text and builds a PDF in reading order.</li>
+<li><a href="/qr-code-generator">QuickQR</a> creates and checks codes for websites, Wi-Fi and contact details. It also reads QR images.</li>
+<li><a href="/image-converter">QuickConvert</a> changes image formats, resizes photos and converts between images and PDF pages. You can also <a href="/merge-pdf">merge PDFs</a>, <a href="/split-pdf">split pages</a> or <a href="/compress-pdf">compress a PDF</a>.</li>
+<li><a href="/passport-size-photo-maker">QuickPassport</a> prepares portraits, adjusts backgrounds and lays out copies at a chosen print size.</li>
+<li><a href="/quickevent">QuickEvent</a> helps organizers manage photos and videos in their own Google Drive. Guests use an invitation and PIN to browse permitted albums.</li>
+</ul>
+{% endcall %}
+{% call section('approach','How the tools handle your work') %}
+<p>Send files accepts up to 1,000 files per upload. Large files travel in encrypted parts. The total size depends on free space on the server and receiving device. Individual browser tools have their own limits. For example, QuickScan imports up to {{ transfer_limit_mb }} MB at a time. QuickEvent uses the organizer’s Google Drive storage. Our <a href="/privacy-policy">Privacy Policy</a> explains where information travels and what may remain after you finish.</p>
+{% endcall %}
+{% call section('learn','Who runs the site and how to get help') %}
+<p>{% if policy.operator %}{{ policy.operator }} operates {{ site_name }}. {% endif %}We maintain the browser tools, write the <a href="/guides">practical guides</a> and review requests through our support inbox. If something goes wrong, use the <a href="/contact#support-form">contact form</a> to tell us which tool and browser you used and what happened. Keep the ticket reference for follow-up. Leave out private files, links, pairing codes and keys.{% if policy.support %} You can also write to {{ mail(policy.support, 'Tool feedback') }}.{% endif %}</p>
+{% endcall %}
+{% elif slug == 'contact' %}
+{% call section('email','Contact options') %}
+{% if policy.support %}{{ email_action(policy.support,'SHUBH SHARE inquiry','Email Support') }}
+{% else %}<p>The <a href="#support-form">request form</a> sends your message directly to the support queue. Keep the reference and use it for follow-up. You can also check the <a href="/help#faq">frequently asked questions</a>.</p>{% endif %}
+{% endcall %}
+{% call section('help','General inquiries and technical support') %}
+<p>For general questions, describe what you want to do. For a technical problem include the tool, device, browser, last successful step and the exact error with sensitive details removed. For example, “QuickScan on Android creates a preview but Download PDF does not start.”</p>
+<p>Ask the sender to resend a missing transfer. For an event PIN, missing album, download permission or photo removal, contact the event organizer through a channel you trust.</p>
+{% endcall %}
+{% call section('feedback','Feedback, suggestions and business inquiries') %}
+<p>For a suggestion, describe the task and the change that would help. For business inquiries, give your organization and a short proposal. The form accepts text only and rejects web links.</p>
+{% endcall %}
+{% call section('rights','Privacy, copyright and account requests') %}
+<p>Read the <a href="/privacy-policy">Privacy Policy</a> for data handling questions. Use the <a href="/copyright">copyright complaint form</a> for a rights claim or <a href="/report-abuse">Report abuse</a> for impersonation or harmful content. For account deletion, Drive disconnection and photo removal, see <a href="/data-deletion#account">Data deletion</a>.</p>
+{% endcall %}
+{% call section('safety','Security notice') %}{{ correspondence() }}
+<p>For a possible security issue, describe the affected feature without including exploit code, private records or a live invitation. See the <a href="/security-policy">Security Policy</a>.</p>
+{% endcall %}
+{% endif %}
+</div>
+</div>

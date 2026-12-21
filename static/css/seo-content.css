@@ -1,0 +1,74 @@
+.seo-shell {
+    width: min(1120px, calc(100% - 40px));
+    margin: 0 auto;
+    padding-bottom: 48px;
+}
+.seo-breadcrumb { margin: 18px 0; color: var(--muted); font-size: 14px; }
+.seo-breadcrumb ol { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.seo-breadcrumb li:not(:last-child)::after { content: "/"; margin-left: 8px; color: var(--muted); }
+.seo-breadcrumb a { color: inherit; }
+.seo-hero { padding: clamp(24px, 5vw, 52px) 0 30px; max-width: 820px; }
+.seo-eyebrow { margin: 0 0 8px; color: var(--primary-2); font-size: 13px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.seo-hero h1 { margin: 0; font-size: clamp(32px, 5vw, 52px); line-height: 1.08; letter-spacing: -.04em; }
+.seo-lead { max-width: 760px; color: var(--muted); font-size: clamp(17px, 2.2vw, 20px); line-height: 1.65; }
+.seo-primary-action { margin-top: 8px; }
+.seo-card, .seo-content {
+    margin: 18px 0;
+    padding: clamp(18px, 3vw, 28px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+.seo-content-inner { width: min(900px, calc(100% - 40px)); margin: 0 auto; }
+.seo-content-inner > h2:first-child { margin-top: 0; }
+.seo-section { margin: 24px 0; }
+.seo-section h2, .seo-category h3 { margin: 0 0 12px; }
+.seo-section p, .seo-section li, .seo-note { color: var(--muted); line-height: 1.7; }
+.seo-section ol, .seo-section ul { padding-left: 24px; }
+.seo-section li + li { margin-top: 8px; }
+.seo-section article + article { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+.seo-section article h2 { font-size: 20px; }
+.seo-faq h2, #help-filter label { display: flex; align-items: center; gap: 10px; }
+.seo-faq h2 { font-size: clamp(1.05rem, 2vw, 1.3rem); line-height: 1.4; }
+.seo-faq h2 svg, #help-filter svg { color: var(--primary-2); }
+#help-filter { margin: 16px 0; }
+#help-filter label { max-width: 42rem; padding-inline: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+#help-filter label:focus-within { outline: 2px solid var(--primary-2); }
+#help-filter input { width: 100%; min-width: 0; min-height: 48px; font: inherit; background: transparent; color: var(--text); border: 0; outline: 0; }
+#help-filter input::placeholder, #help-filter [role=status] { color: var(--muted); }
+#help-filter [role=status]:not(:empty) { display: block; margin-top: 10px; }
+.seo-faq details { border-top: 1px solid var(--border); }
+.seo-faq summary { cursor: pointer; font-weight: 700; line-height: 1.5; }
+.seo-faq details p { margin: 0 0 14px; max-width: 78ch; }
+.seo-related { margin: 28px 0; }
+.seo-related h2 { margin: 0 0 14px; }
+.seo-related-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.seo-related-card {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    text-decoration: none;
+}
+.seo-related-card:hover { border-color: var(--primary-2); }
+.seo-related-card span { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.seo-category { margin: 26px 0; }
+.seo-note { padding: 14px 16px; border-left: 3px solid var(--primary-2); background: var(--surface-2); border-radius: 0 10px 10px 0; }
+.seo-shell :focus-visible { outline-offset: 3px; }
+.seo-note a { overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+    .seo-shell { width: min(100% - 28px, 1120px); }
+    .seo-content-inner { width: calc(100% - 28px); }
+}
+
+.guide-picture {margin:1.6rem auto; text-align:center}
+.guide-body .guide-check {margin-block:1.5rem; padding:1.15rem; border-inline-start:4px solid var(--primary-2); background:var(--surface-2); border-radius:0 14px 14px 0}
+.guide-body .guide-check h2 {margin:0 0 .5rem; font-size:1.16rem}
+.guide-body .guide-check p {margin:0; line-height:1.7}
+.guide-picture img {max-width:100%; height:auto; border-radius:14px}
+.guide-picture figcaption {margin:.7rem auto; max-width:54ch; line-height:1.55; font-size:.94rem}

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+{# Clear secrets before loading other scripts. Only the configured HTTPS site can be a destination. #}
+{% set secure_page = transfer_origin ~ url_for('receive' if request.endpoint == 'pair' else request.endpoint)
+                     if not request.is_secure and transfer_origin else '' %}
+<script src="{{ url_for('static',filename='js/transfer/session.js', v=22) }}"{% if secure_page %} data-secure-page="{{ secure_page }}"{% endif %}></script>
+{% include "components/seo_head.html" %}
+<script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
+{% for file in ['style','site-footer','platform','workspace','receive','transfer'] %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=16 if file == 'transfer' else 15 if file in ('site-footer','platform') else 14 if file == 'receive' else 12) }}">
+{% endfor %}
+<script defer src="{{ url_for('static',filename='js/transfer/crypto.js', v=6) }}"></script>
+<script defer src="{{ url_for('static',filename='js/transfer/pairing.js', v=2) }}"></script>
+<script defer src="{{ url_for('static',filename='js/transfer/history.js', v=2) }}"></script>
+{% if sending %}
+<script defer integrity="sha384-P7sw4KeI1SDhOs6wYFsBysIIHFqMTgG4y9vunEfL8ZuV0WhnHsh9MRu9Rso17MtY" src="{{ url_for('static',filename='vendor/qr-code-styling/qr-code-styling.js') }}"></script>
+{% else %}
+<script defer src="{{ url_for('static',filename='js/tool-libraries.js',v=2) }}"></script>
+<script defer src="{{ url_for('static',filename='js/transfer/scan.js') }}"></script>
+<script defer src="{{ url_for('static',filename='js/transfer/large-zip.js', v=1) }}"></script>
+<script defer integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" src="{{ url_for('static',filename='vendor/jszip/jszip.min.js') }}"></script>
+{% endif %}
+</head>
+{% set tool_id = "transfer" %}
+{% if sending %}
+  {% set tool_name,tool_desc,steps = "Send files", "Keep this page open while sharing.", ["Choose up to 1,000 files", "Share the QR or one-time code", "Upload once the receiver connects"] %}
+{% else %}
+  {% set tool_name,tool_desc,steps = "Receive files", "Scan the sender’s QR or enter their six-digit pairing code.", ["Scan or enter the code", "Keep both tabs open", "Save the files"] %}
+{% endif %}
+{% from 'components/ui.html' import icon as action_icon %}
+{% macro connected_panel() %}
+    <div id="connected" hidden>
+      {% include "components/available_files.html" %}
+      <p class="instructions"><a href="/report-abuse" target="_blank" rel="noopener noreferrer">Report abuse</a> · Report reference <code id="reportCode"></code></p>
+      {% if not sending %}
+      <div class="button-row end-controls">
+        <button class="btn danger" type="button" id="disconnectDevice">{{ action_icon("close",18) }}Disconnect</button>
+      </div>
+      {% endif %}
+    </div>
+{% endmacro %}
+<body class="secure-transfer" data-transfer-csrf="{{ transfer_csrf }}" data-part-bytes="{{ part_bytes }}" data-transfer-limit="{{ limit }}"
+      data-direction="{{ 'send' if sending else 'receive' }}">
+{% include "components/site_nav.html" %}
+<main class="container" id="primary-content">
+  {% include "components/tool_intro.html" %}
+  <noscript>JavaScript and HTTPS are required. No files will be sent.</noscript>
+  <p id="secureError" role="alert" class="notice" hidden></p>
+  {% if secure_page %}
+  <noscript><a class="btn" rel="noreferrer" href="{{ secure_page }}">
+    {{ action_icon('arrow',18) }}Open {{ 'Send' if sending else 'Receive' }} files over HTTPS
+  </a></noscript>
+  {% endif %}
+  <button class="btn secondary" id="retryConnection" type="button" hidden>{{ action_icon('convert',18) }}Retry connection</button>
+  <div id="restartTransfer" class="button-row" hidden>
+    <a class="btn" href="{{ url_for('sender') if sending else '/connect' }}">{{ action_icon('convert',18) }}Reconnect</a>
+    {% if not sending %}<a class="btn secondary" href="{{ url_for('sender') }}">{{ action_icon('plus',18) }}Send files</a>{% endif %}
+  </div>
+  <div class="status-row">
+    <span id="protection" class="status-chip" hidden>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v3"/></svg>
+      <strong>Browser encryption</strong>
+    </span>
+    <span class="status-chip" id="connection" role="status">Checking connection…</span>
+  </div>
+  <div id="workspace" hidden>
+    <section id="transferDone" class="card card-body" role="status" hidden>
+      <h2>{{ 'Transfer acknowledged' if sending else 'Download started in browser' }}</h2><p id="transferSummary"></p>
+    </section>
+    <p class="instructions">Share only files you have permission to send. The server removes encrypted copies after download confirmation, cancellation or 30 minutes of inactivity. <a href="/terms#permission">Sharing rules</a> · <a href="/report-abuse" target="_blank" rel="noopener noreferrer">Report abuse</a></p>
+    {% block transfer_panel %}{% endblock %}
+    {% if not sending %}{{ connected_panel() }}{% endif %}
+  </div>
+  {% include "components/tool_help.html" %}
+</main>
+{% include "components/site_footer.html" %}
+{% if not sending %}<script defer src="{{ url_for('static',filename='js/receive.js', v=16) }}"></script>{% endif %}
+</body>
+</html>

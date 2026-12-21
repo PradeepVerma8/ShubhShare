@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+{% include "components/seo_head.html" %}
+<script src="{{ url_for('static', filename='js/theme.js', v=2) }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent.css', v=5) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=7) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent-dashboard.css', v=3) }}">
+<script defer src="{{ url_for('static', filename='js/quickevent-create.js', v=1) }}"></script>
+</head>
+<body class="page-enter">
+{% include "components/site_nav.html" %}
+<div class="quickevent-page" id="primary-content">
+  <main class="qe-dashboard">
+    {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endmacro %}
+    <section class="qe-profile">
+      {% if organizer.picture %}<img width="56" height="56" src="{{ organizer.picture }}" alt="" referrerpolicy="no-referrer">{% endif %}
+      <div><span class="qe-kicker">Event organizer</span>
+        <h1>{{ organizer.display_name }}</h1><p>{{ organizer.email }}</p></div>
+      <div class="qe-actions">
+        {% if drive_status.connected %}<a class="btn qe-primary" href="#create-event">Create New Event</a>{% endif %}
+        <a class="btn secondary" href="#my-events">My Events</a>
+        <a class="btn secondary" href="#google-drive">Account Settings</a>
+        <form method="post" action="{{ url_for('quickevent_logout') }}">{{ csrf() }}<button class="btn secondary" type="submit">Log out</button></form>
+      </div>
+    </section>
+    <p class="qe-muted">QuickEvent signs you out after {{ quickevent_idle_seconds // 3600 }} hours of inactivity.</p>
+    <section class="card qe-drive" id="google-drive">
+      <h2>Google Drive Storage</h2>
+      {% if drive_status.connected %}
+      <p><strong>Connected</strong> · {{ drive_status.account }}</p>
+      <p>{{ (drive_status.used / 1073741824)|round(2) }} GB used{% if drive_status.total %} of {{ (drive_status.total / 1073741824)|round(2) }} GB · {{ (drive_status.available / 1073741824)|round(2) }} GB available{% else %} · Google did not report a limit{% endif %}</p>
+      {% if drive_status.total %}<progress max="{{ drive_status.total }}" value="{{ drive_status.used }}" aria-label="Google account storage used"></progress>{% endif %}
+      <p class="qe-muted">This includes storage used by other Google services. Your event files stay in your private Drive.</p>
+      {% else %}
+      <p><strong>{{ 'Connection unavailable' if drive_status.linked else 'Disconnected' }}</strong></p><p>{{ drive_status.error }}</p>
+      {% endif %}
+      {% if request.args.get('revoke_warning') %}<p role="alert">Disconnected here. Please also remove access in your <a href="https://myaccount.google.com/connections" rel="noreferrer">Google Account</a>.</p>{% endif %}
+      <div class="qe-actions">
+        {% if not drive_status.connected %}<a class="btn qe-primary" href="{{ url_for('google_drive.google_connect') }}">Connect Google Drive</a>{% endif %}
+        {% if drive_status.linked %}
+        <a class="btn secondary" href="{{ url_for('quickevent_dashboard') }}">Refresh storage</a>
+        <form method="post" action="{{ url_for('google_drive.google_disconnect') }}" onsubmit="return confirm('Disconnect your Drive? Only your galleries will pause. Your event records and files will remain. Photographer links will expire.')">
+          {{ csrf() }}<button class="btn secondary" type="submit">Disconnect Google Drive</button>
+        </form>
+        {% endif %}
+      </div>
+    </section>
+    {% if drive_status.connected %}
+    <details id="create-event" class="card qe-create">
+      <summary>Create New Event</summary>
+      <p class="qe-muted">Start with an event name and a guest PIN. Everything else is optional.</p>
+      <form method="post" action="{{ url_for('quickevent_create') }}" class="qe-form" id="newEventForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label class="qe-title-input">Event name<input name="name" placeholder="e.g. Happy New Year" required pattern=".*\S.*"></label>
+        <label>Guest PIN<input name="access_pin" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12" placeholder="4 to 12 digits" required></label>
+        <input type="hidden" name="storage_mode" value="cloud_only">
+        <section class="qe-builder qe-span" data-builder aria-labelledby="newAlbums">
+          <div class="qe-builder-heading">
+            <h3 id="newAlbums">Albums</h3>
+            <button type="button" class="btn secondary btn-sm" data-add>+ Add album</button>
+          </div>
+          <p class="qe-muted">Only the albums you name will be created. You can also add them later.</p>
+          <div data-rows>
+            <div class="qe-builder-row">
+              <input name="album_name" aria-label="Album name" placeholder="Album name" autocomplete="off">
+              <button type="button" class="qe-remove" data-remove aria-label="Remove album" title="Remove album">×</button>
+            </div>
+          </div>
+        </section>
+        <section class="qe-builder qe-span" data-builder aria-labelledby="newDetails">
+          <div class="qe-builder-heading">
+            <h3 id="newDetails">Event details</h3>
+            <button type="button" class="btn secondary btn-sm" data-add>+ Add detail</button>
+          </div>
+          <p class="qe-muted">Choose your own labels, like Venue, Host or Theme. Guests see these after entering the PIN.</p>
+          <div data-rows>
+            <div class="qe-builder-row qe-detail-row">
+              <input name="detail_label" aria-label="Detail label" placeholder="Label, e.g. Venue" autocomplete="off">
+              <input name="detail_value" aria-label="Detail value" placeholder="Value, e.g. City Hall" autocomplete="off">
+              <button type="button" class="qe-remove" data-remove aria-label="Remove detail" title="Remove detail">×</button>
+            </div>
+          </div>
+        </section>
+        <label class="qe-span">Description<textarea name="description" rows="2" placeholder="A message for your guests"></textarea></label>
+        <label>Start date<input type="date" name="start_date"></label>
+        <label>End date<input type="date" name="end_date"></label>
+        <label>Gallery expiration date<input type="date" name="expires_at"></label>
+        <div class="qe-actions qe-span">
+          <label class="qe-check"><input type="checkbox" name="guest_download"> Allow guest downloads</label>
+          <label class="qe-check"><input type="checkbox" name="ai_search"> Enable face search</label>
+          <label class="qe-check"><input type="checkbox" name="face_permission"> For face search, I confirm permission from the people pictured and guardians where needed.</label>
+        </div>
+        <button class="btn qe-primary qe-span" type="submit">Create Event</button>
+      </form>
+    </details>
+    {% else %}
+    <p id="create-event">Your events and albums stay saved. Connect your own Google Drive to create events and share media. Other organizers are unaffected.</p>
+    {% endif %}
+    <h2 id="my-events">My Events</h2>
+    {% for message in get_flashed_messages(category_filter=['event_deleted']) %}
+    <p class="qe-delete-notice" role="status">{{ message }}</p>
+    {% endfor %}
+    {% if not events %}<p class="qe-muted">Your first event will appear here. Create one to start adding photos and videos.</p>{% endif %}
+    {% for event in events %}
+    <section class="card qe-admin-event">
+      <div class="qe-admin-event-header">
+        <div><h2>{{ event.name }}</h2>
+          {% if event.bride_name or event.groom_name %}<p>{{ [event.bride_name, event.groom_name]|select|join(' & ') }}</p>{% endif %}
+          {% with details=event.details %}{% include "components/qe_details.html" %}{% endwith %}
+          {% if event.drive_status == 'pending' %}<p class="qe-error">Drive setup is pending. Submit the same event name and leave the albums and details blank to reuse them.</p>{% elif event.archived %}<p class="qe-muted">Archived. Restore the event to reopen its gallery.</p>{% endif %}
+        </div>
+        <div class="qe-actions">
+          {% if event.drive_status == 'ready' %}
+            {% if event.archived %}
+            <form method="post" action="{{ url_for('quickevent_restore_event', event_id=event.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="btn secondary btn-sm" type="submit">Restore Event</button>
+            </form>
+            {% else %}
+            {% if drive_status.linked %}
+            <a class="btn secondary btn-sm" href="{{ url_for('quickevent_gallery', event_id=event.id) }}" target="_blank" rel="noopener">Gallery · Upload Photos &amp; Videos</a>
+            {% else %}
+            <a class="btn secondary btn-sm" href="#google-drive">Reconnect to open gallery</a>
+            {% endif %}
+            <a class="btn secondary btn-sm" href="{{ url_for('quickevent_event_qr', event_id=event.id) }}" download>Generate QR Code</a>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+      {% if event.drive_status == 'ready' and not event.archived %}
+      <details class="qe-share">
+        <summary>Guest access · {{ 'Enabled' if event.guest_enabled else 'Paused' }}</summary>
+        <p>Guests use the event QR and PIN. Changing access signs guests out and revokes photographer links.</p>
+        {% if event.guest_enabled %}
+        <form method="post" action="{{ url_for('quickevent_guests', event_id=event.id) }}">
+          {{ csrf() }}<input type="hidden" name="enabled" value="0">
+          <button class="btn danger btn-sm" type="submit">Revoke guest access</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('quickevent_guests', event_id=event.id) }}" class="qe-inline-form">
+          {{ csrf() }}<input type="hidden" name="enabled" value="1">
+          <label>New PIN<input name="access_pin" required type="password" autocomplete="new-password" pattern="[0-9]{4,12}" inputmode="numeric" maxlength="12"></label>
+          <label><input name="guest_download" type="checkbox" {% if event.guest_download %}checked{% endif %}> Allow downloads</label>
+          <button class="btn secondary" type="submit">{{ 'Change PIN' if event.guest_enabled else 'Reopen with new PIN' }}</button>
+        </form>
+      </details>
+      <details>
+      <summary>My Albums · {{ albums_by_event[event.id]|length }}</summary>
+      {% if not drive_status.linked %}
+      <ul>{% for album in albums_by_event[event.id] %}<li>{{ album.name }}</li>{% endfor %}</ul>
+      {% else %}
+      <form method="post" action="/quickevent/manage/event/{{ event.id }}/album" class="qe-inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input name="name" placeholder="New album name" required>
+        <button class="btn qe-primary" type="submit">Create Album</button>
+      </form>
+      <div class="qe-admin-albums">
+
+        {% for album in albums_by_event[event.id] %}
+        <form method="post" action="/quickevent/manage/album/{{ album.id }}/update" class="qe-album-admin-row">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input name="name" value="{{ album.name }}" aria-label="Album name" required>
+          <select name="status" aria-label="Album status">
+            {% for option in ['Upcoming', 'Live', 'Completed', 'Hidden'] %}<option value="{{ option }}" {% if album.status == option %}selected{% endif %}>{{ option }}</option>{% endfor %}
+          </select>
+          <label><input type="checkbox" name="hidden" {% if album.hidden %}checked{% endif %}> Hide from guests</label>
+          <button class="btn secondary btn-sm" type="submit">Save Album</button>
+          <a class="btn secondary btn-sm" href="/quickevent/event/{{ event.id }}/album/{{ album.id }}/qr" download>Album QR</a>
+        </form>
+        {% endfor %}
+      </div>
+      {% endif %}
+      </details>
+      {% if event.guest_enabled and drive_status.linked %}
+      <details><summary>Invite a photographer</summary>
+      <p>Anyone with this temporary link can upload to this event and use your storage. Share it only with your photographer.</p>
+      <form method="post" action="/quickevent/manage/event/{{ event.id }}/photographer-token" class="qe-inline-form" onsubmit="pairPhotographer(event,this)">
+        {{ csrf() }}<input name="label" value="Photographer">
+        <input name="lifetime_minutes" type="number" min="5" max="1440" value="60" aria-label="Lifetime in minutes">
+        <button class="btn success" type="submit">Create upload link</button>
+      </form>
+      </details>
+      {% endif %}
+      {% endif %}
+      <div class="qe-actions" style="justify-content:flex-start">
+        {% if not event.archived %}<form method="post" action="/quickevent/manage/event/{{ event.id }}/archive" onsubmit="return confirm('Archive this event?')">{{ csrf() }}<button class="btn secondary" type="submit">Archive</button></form>{% endif %}
+        <button class="btn danger" type="button" data-delete-event aria-haspopup="dialog"
+                aria-controls="delete-{{ event.id }}" aria-label="Delete Event · {{ event.name }}">Delete Event</button>
+      </div>
+      <dialog class="qe-delete-dialog" id="delete-{{ event.id }}" aria-labelledby="delete-title-{{ event.id }}"
+              aria-describedby="delete-warning-{{ event.id }}">
+        <h2 id="delete-title-{{ event.id }}">Delete “{{ event.name }}”?</h2>
+        <div id="delete-warning-{{ event.id }}">
+          <p>This permanently removes the event and its albums from QuickEvent. The QR codes, guest links and photographer invitations will stop working.</p>
+          <p><strong>Photos, videos and folders stay in your Google Drive.</strong></p>
+        </div>
+        <form class="qe-actions" method="post" action="{{ url_for('quickevent_delete_event', event_id=event.id) }}">
+          {{ csrf() }}
+          <button type="submit" formmethod="dialog" class="btn secondary" autofocus>Cancel</button>
+          <button type="submit" name="confirm_delete" value="{{ event.id }}" class="btn danger">Delete Event</button>
+        </form>
+      </dialog>
+    </section>
+    {% endfor %}
+  </main>
+</div>
+<script>
+document.querySelectorAll("[data-delete-event]").forEach(button => {
+  button.addEventListener("click", () => document.getElementById(button.getAttribute("aria-controls")).showModal());
+});
+const create = document.getElementById("create-event");
+function openCreate() {
+  if (location.hash === "#create-event" && create) create.open = true;
+}
+openCreate();
+window.addEventListener("hashchange", openCreate);
+document.querySelector('a[href="#create-event"]')?.addEventListener("click", () => { create.open = true; });
+async function pairPhotographer(event, form) {
+  event.preventDefault();
+  const response = await fetch(form.action,{method:"POST",body:new URLSearchParams(new FormData(form))});
+  const result=await response.json();
+  if(response.ok){
+    const invitation = result.invitation_url || new URL("/quickevent/photographer?token=" + encodeURIComponent(result.token), location.origin).href;
+    prompt("Copy and open this short-lived photographer pairing URL", invitation);
+  }else alert(result.error||"Unable to create pairing token");
+}
+</script>
+</body>
+</html>

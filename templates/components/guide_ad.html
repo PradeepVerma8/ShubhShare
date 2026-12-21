@@ -1,0 +1,7 @@
+{# Rendered solely by the editorial guide view after production and consent-provider checks. #}
+<aside class="guide-sponsor" id="guide-unit" aria-label="Advertisements" hidden>
+  <small>Advertisements</small>
+</aside>
+<script defer src="{{ url_for('static', filename='js/guide-ad.js', v=2) }}"
+        data-adapter="{{ url_for('static', filename=placement.adapter) }}"
+        data-account="{{ placement.client }}" data-slot="{{ placement.slot }}"></script>

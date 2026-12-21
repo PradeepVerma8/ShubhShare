@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    {% include "components/seo_head.html" %}
+    <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/seo-content.css', v=3) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site-footer.css', v=15) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=15) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+{% if policy is defined %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public-info.css', v=4) }}">{% endif %}
+{% if request.endpoint in ('seo_info_help','seo_info_guides','seo_info_contact','seo_info_data_deletion','seo_info_report_abuse','seo_info_copyright') %}
+<script defer src="{{ url_for('static', filename='js/public-info.js', v=3) }}"></script>
+{% endif %}
+</head>
+{% from 'components/ui.html' import icon, question as faq %}
+<body class="page-enter">
+{% include "components/site_nav.html" %}
+<div class="seo-shell" id="primary-content">
+    
+
+    {% macro dates(page) %}
+    <div class="guide-dates">
+        {% if page.published %}<span>Published <time datetime="{{ page.published }}">{{ page.published }}</time></span>{% endif %}
+        {% if page.updated %}<span>Updated <time datetime="{{ page.updated }}">{{ page.updated }}</time></span>{% endif %}
+    </div>
+    {% endmacro %}
+    <main>
+        {% include "components/breadcrumbs.html" %}
+        <section class="seo-hero">
+            <p class="seo-eyebrow">{{ seo_page.category }}</p>
+            <h1>{% if request.endpoint == 'seo_info_help' %}{{ icon('help',32) }} {% endif %}{{ seo_page.h1 }}</h1>
+            <p class="seo-lead">{{ seo_page.intro }}</p>
+            {% if seo_page.kind == 'article' %}{{ dates(seo_page) }}{% endif %}
+            {% if seo_page.action %}
+            <a class="btn seo-primary-action" href="{{ seo_page.action }}">{{ icon({'/send':'plane','/scanner':'scan'}.get(seo_page.action,'qr'),18) }}{{ {'/send':'Open Send files','/scanner':'Open QuickScan'}.get(seo_page.action, 'Open QuickQR') }}</a>
+            {% elif seo_page.tool_url %}
+            <a class="btn seo-primary-action" href="{{ seo_page.tool_url }}">{{ icon('arrow',18) }}{{ seo_page.tool_label or "Open the tool" }}</a>
+            {% endif %}
+        </section>
+
+        {% if form_kind %}{% include "components/support_form.html" %}{% endif %}
+        {% if seo_page.notice %}
+        {% include "components/policy_content.html" %}
+        {% endif %}
+
+        {% if request.endpoint == 'seo_info_guides' %}
+        <section class="guide-index" aria-labelledby="guide-heading">
+          <h2 id="guide-heading">{{ icon('search') }} Find a guide</h2>
+          <div class="guide-controls" id="guide-controls" hidden>
+            <label>Search guides
+              <input id="guide-search" type="search" maxlength="100" placeholder="Try Wi-Fi, PDF or 50 KB" aria-controls="guide-list" autocomplete="off">
+            </label>
+            <label>Category
+              <select id="guide-category" aria-controls="guide-list">
+                <option value="">All categories</option>
+                {% for group in tool_groups %}<option value="{{ group.slug }}">{{ group.label }}</option>{% endfor %}
+              </select>
+            </label>
+            <button type="button" class="btn secondary" id="guide-reset">{{ icon("close",18) }}Clear filters</button>
+          </div>
+          <p role="status" id="guide-count"></p>
+          <div id="guide-list">
+            {% for group in tool_groups %}
+            <section class="seo-category" id="{{ group.slug }}">
+              {% set tone, symbol = {
+                    'File Transfer Tools': ('transfer','transfer'), 'Document Scanner': ('scan','scan'),
+                    'QR Code Tools': ('qr','qr'), 'PDF Tools': ('convert','file'),
+                    'Image Tools': ('convert','image'), 'Passport Photo Tools': ('photo','photo'),
+                    'Event Galleries': ('wedding','gallery')
+                }.get(group.label, ('transfer','book')) %}
+                <h3>{{ icon(symbol) }} {{ group.label }}</h3>
+              <div class="guide-grid">
+              {% for guide in group.pages %}
+                <article class="seo-related-card">
+                  <h4><a href="{{ guide.url }}">{{ guide.h1 }}</a></h4>
+                  <p>{{ guide.description }}</p>
+                  {{ dates(guide) }}
+                  <a class="guide-tool" href="{{ guide.tool_url }}">{{ guide.tool_label }} <span aria-hidden="true">↗</span></a>
+                </article>
+              {% endfor %}
+              </div>
+            </section>
+            {% endfor %}
+          </div>
+        </section>
+        {% elif seo_page.kind == "directory" %}
+        <section class="seo-section seo-directory" aria-label="{{ site_name }} tools">
+            <h2>{{ "Helpful guides" if request.endpoint == "seo_info_guides" else "Browse tools by category" }}</h2>
+            <div class="tool-links">
+              {{ icon('search') }}
+              <input type="search" id="directory-query" aria-label="Search all tools" placeholder="Search all tools" autocomplete="off">
+              <button id="directory-clear" type="button" hidden>{{ icon('close',18) }}Clear</button>
+              <span id="directory-count" role="status"></span>
+            </div>
+            <script defer src="{{ url_for('static', filename='js/tool-search.js', v=3) }}"></script>
+            {% for group in tool_groups %}
+            <section id="{{ group.slug }}" class="seo-category">
+                {% set tone, symbol = {
+                    'File Transfer Tools': ('transfer','transfer'), 'Document Scanner': ('scan','scan'),
+                    'QR Code Tools': ('qr','qr'), 'PDF Tools': ('convert','file'),
+                    'Image Tools': ('convert','image'), 'Passport Photo Tools': ('photo','photo'),
+                    'Event Galleries': ('wedding','gallery')
+                }.get(group.label, ('transfer','book')) %}
+                <h3>{{ icon(symbol) }} {{ group.label }}</h3>
+                <div class="seo-related-grid">
+                    {% for tool in group.pages %}
+                    <a class="seo-related-card" href="{{ tool.url }}" data-name="{{ tool.tool.name if tool.tool else tool.h1 }}" data-words="{{ tool.tool.keywords if tool.tool else '' }}" data-search="{{ tool.tool.search_text if tool.tool else tool.h1 ~ ' ' ~ tool.description ~ ' ' ~ tool.category }}">
+                        <div class="qs-badge tone-{{ tone }}">{{ icon(tool.tool.icon if tool.tool and tool.tool.icon != 'convert' else symbol,32) }}</div>
+                        <strong>{{ tool.h1 }}</strong><span>{{ tool.description }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endfor %}
+        </section>
+        {% endif %}
+
+        {% if seo_page.kind == "article" and seo_page.steps %}
+        <article class="seo-card guide-body">
+            <h2>{{ seo_page.task_heading }}</h2>
+            <ol>{% for step in seo_page.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+            {% if seo_page.picture %}
+            {% set file, width, height, caption = seo_page.picture %}
+            <figure class="guide-picture">
+                <img src="{{ url_for('static', filename='images/guides/' ~ file ~ '.webp') }}"
+                     width="{{ width }}" height="{{ height }}" loading="lazy" decoding="async"
+                     alt="{{ caption }}">
+                <figcaption>{{ caption }}</figcaption>
+            </figure>
+            {% endif %}
+            {% if seo_page.check %}
+            <section class="guide-check">
+                <h2>{{ seo_page.check[0] }}</h2>
+                <p>{{ seo_page.check[1] }}</p>
+            </section>
+            {% endif %}
+            {% if placement %}{% include 'components/guide_ad.html' %}{% endif %}
+            <h2>{{ seo_page.problem }}</h2>
+            <p>{{ seo_page.solution }}</p>
+            <h2>Privacy and safety</h2>
+            <p>{{ seo_page.privacy }}</p>
+            {% if request.path == '/guides/upi-qr-safety' %}
+            <p>Before acting on a payment request, review <a href="https://support.google.com/pay/india/answer/16920407">Google Pay’s UPI safety tips</a>. Use your own payment app’s official support channel for questions about a transaction.</p>
+            {% endif %}
+            {% if placement %}
+            <button type="button" class="btn secondary" id="guide-privacy" hidden>{{ icon("settings",18) }}Manage advertising consent</button>
+            <p id="guide-consent-status" role="status"></p>
+            {% endif %}
+        </article>
+        {% endif %}
+
+        {% if seo_page.instructions %}
+        <section class="seo-card seo-section">
+            <h2>How to use this tool</h2>
+            <ol>{% for step in seo_page.instructions %}<li>{{ step }}</li>{% endfor %}</ol>
+        </section>
+        {% endif %}
+
+        {% if seo_page.example %}
+        <section class="seo-card seo-section">
+            <h2>{{ seo_page.example[0] }}</h2><p>{{ seo_page.example[1] }}</p>
+        </section>
+        {% endif %}
+        {% if seo_page.benefits %}
+        <section class="seo-card seo-section">
+            <h2>Features</h2>
+            <ul>{% for benefit in seo_page.benefits %}<li>{{ benefit }}</li>{% endfor %}</ul>
+        </section>
+        {% endif %}
+
+        {% if seo_page.formats or seo_page.limitations %}
+        <section class="seo-card seo-section">
+            <h2>Formats and limitations</h2>
+            {% if seo_page.formats %}<p><strong>Supported formats:</strong> {{ seo_page.formats }}</p>{% endif %}
+            {% if seo_page.limitations %}<p>{{ seo_page.limitations }}</p>{% endif %}
+        </section>
+        {% endif %}
+
+        {% if request.endpoint == 'seo_info_help' %}
+        <div id="help-filter" hidden>
+            <label>{{ icon('search') }}
+                <input type="search" aria-label="Search help" placeholder="Search help, e.g. QR or photo size" autocomplete="off" aria-controls="help-tasks faq">
+            </label>
+            <span role="status"></span>
+        </div>
+        <section id="help-tasks" class="seo-card seo-section seo-faq" aria-label="Common tasks">
+            <h2>{{ icon('book') }} Common tasks</h2>
+            {% for heading, text in seo_page.sections %}{{ faq(heading, text) }}{% endfor %}
+        </section>
+        {% elif seo_page.sections %}
+        <section class="seo-card seo-section">
+            {% for heading, text in seo_page.sections %}
+            <article><h2>{{ heading }}</h2><p>{{ text }}</p></article>
+            {% endfor %}
+        </section>
+        {% endif %}
+
+        {% if seo_page.faqs %}
+        <section id="faq" class="seo-card seo-section seo-faq" aria-label="Frequently asked questions">
+            <h2>{{ icon('help') }} Frequently asked questions</h2>
+            {% for question, answer in seo_page.faqs %}
+            {{ faq(question, answer) }}
+            {% endfor %}
+        </section>
+        {% endif %}
+
+        {% if seo_page.privacy and not seo_page.steps %}
+        <p class="seo-note"><strong>Privacy:</strong> {{ seo_page.privacy }}</p>
+        {% endif %}
+        {% if seo_page.related_pages %}
+        <nav class="seo-related" aria-label="Related tools and information">
+            <h2>{{ 'Related guides and tools' if seo_page.kind in ('article','tool') else 'Related pages' }}</h2>
+            <div class="seo-related-grid">
+                {% for related in seo_page.related_pages %}
+                <a class="seo-related-card" href="{{ related.url }}"><strong>{{ related.title }}</strong><span>{{ related.description }}</span></a>
+                {% endfor %}
+            </div>
+        </nav>
+        {% endif %}
+    </main>
+</div>
+
+{% include "components/site_footer.html" %}
+</body>
+</html>

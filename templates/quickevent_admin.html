@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+{% include "components/seo_head.html" %}
+<script src="{{ url_for('static', filename='js/theme.js', v=2) }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=5) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+</head>
+<body class="page-enter">
+<div class="quickevent-page">
+  <header class="topbar">
+    <a class="brand" href="/quickevent"><span class="brand-mark">QE</span><span>QuickEvent Super Admin</span></a>
+    <button class="theme-toggle" type="button" data-theme-toggle onclick="toggleTheme()" aria-label="Switch theme">◐</button><form method="post" action="/quickevent/admin/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn secondary btn-sm" type="submit">Sign Out</button></form>
+  </header>
+  <main>
+    <section class="qe-gallery-header"><div><span class="qe-kicker">SUPER ADMIN</span><h1>Platform statistics</h1></div></section>
+    <section class="qe-admin-stats">
+      <article><span>Organizers</span><strong>{{ stats.organizers }}</strong></article>
+      <article><span>Drive connections</span><strong>{{ stats.connections }}</strong></article>
+      <article><span>Events</span><strong>{{ stats.events }}</strong></article>
+      <article><span>Albums</span><strong>{{ stats.albums }}</strong></article>
+      <article><span>Photos</span><strong>{{ stats.photos }}</strong></article>
+      <article><span>Videos</span><strong>{{ stats.videos }}</strong></article>
+      <article><span>Verified media</span><strong>{{ (stats.media_bytes / 1073741824)|round(2) }} GB</strong></article>
+      <article><span>Pending AI jobs</span><strong>{{ stats.pending }}</strong></article>
+      <article><span>Failed AI jobs</span><strong>{{ stats.failed }}</strong></article>
+    </section>
+    <p class="qe-muted">Super Admin signs out after {{ quickevent_idle_seconds // 3600 }} hours of inactivity. To manage personal events, sign in separately as an organizer.</p>
+    <a class="btn" href="{{ url_for('support.inbox') }}">Review support tickets</a>
+    <a class="btn secondary" href="{{ url_for('quickevent_home') }}">Open QuickEvent</a>
+  </main>
+</div>
+<script>
+function toggleTheme(){const current=document.documentElement.getAttribute('data-theme')||'dark';window.setQuickShareTheme(current==='dark'?'light':'dark');}
+</script>
+</body>
+</html>

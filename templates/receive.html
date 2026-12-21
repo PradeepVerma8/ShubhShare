@@ -1,0 +1,9 @@
+{% extends "transfer/screen.html" %}
+{% block transfer_panel %}
+{% from 'components/ui.html' import icon as action_icon %}
+{% include "connect.html" %}
+    <section id="unlock" class="card card-body" hidden>
+      <p id="keyStatus" role="status">Connecting securely…</p>
+      <button id="requestAgain" type="button" class="btn secondary" hidden>{{ action_icon('convert',18) }}<span data-hi="फिर से जुड़ें">Retry connection</span></button>
+    </section>
+{% endblock %}
