@@ -182,15 +182,28 @@
             const lat = get("locationLat"), lng = get("locationLng");
             const pasted = get("locationUrl");
             let latitude, longitude;
-            if (pasted && !lat && !lng) {
-                const url = new URL(pasted);
-                if (!/^https?:$/.test(url.protocol) || !/^(?:(?:www|maps)\.)?google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/.test(url.hostname)) {
-                    throw new Error("Paste a Google Maps URL with coordinates.");
-                }
+            if (pasted) {
+                const invalid = new Error("Paste a Google Maps place or share link, or enter coordinates.");
+                let url;
+                try {
+                    url = new URL(/^https?:\/\//i.test(pasted) ? pasted : "https://" + pasted);
+                } catch { throw invalid; }
+                if (url.username || url.password || url.port) throw invalid;
+                url.protocol = "https:";
+                const host = url.hostname, path = url.pathname;
+                if ((host === "maps.app.goo.gl" && /^\/[\w-]+\/?$/.test(path)) ||
+                    (host === "goo.gl" && /^\/maps\/[\w-]+\/?$/.test(path))) return url.href;
+                const mapsHost = /^maps\.google\.(com|co\.in|co\.uk|com\.au|ca|de|fr|in)$/.test(host);
+                if (!(mapsHost || /^(www\.)?google\.(com|co\.in|co\.uk|com\.au|ca|de|fr|in)$/.test(host)) ||
+                    !(/^\/maps(?:\/|$)/.test(path) || (mapsHost && path === "/"))) throw invalid;
+                // Keep place IDs and pins intact. The @ coordinates can be the camera centre.
+                if (/^\/maps\/(place|dir|search)\/[^/]+/.test(path) || url.searchParams.has("query_place_id")) return url.href;
                 const query = url.searchParams.get("query") || url.searchParams.get("q") || url.searchParams.get("ll");
-                const match = query?.match(/^\s*([+-]?[\d.]+)\s*,\s*([+-]?[\d.]+)\s*$/) ||
-                    decodeURIComponent(pasted).match(/[@&?]([+-]?\d+(?:\.\d+)?)[,/]([+-]?\d+(?:\.\d+)?)(?![\d.])/);
-                if (!match) throw new Error("Paste a Google Maps URL with coordinates.");
+                const match = query?.match(/^\s*([+-]?[\d.]+)\s*,\s*([+-]?[\d.]+)\s*$/);
+                if (!match) {
+                    if (query?.trim() || /^\/maps\/@-?[\d.]+,-?[\d.]+/.test(path) || url.searchParams.get("cid")) return url.href;
+                    throw invalid;
+                }
                 latitude = match[1]; longitude = match[2];
             } else {
                 latitude = lat; longitude = lng;
@@ -201,7 +214,13 @@
             return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(latitude + "," + longitude);
         }
         if (type === "upi") {
-            const pa = get("upiId"), pn = get("upiName");
+            let pa = get("upiId");
+            const pn = get("upiName");
+            if (/^\d{8,10}$/.test(pa)) {
+                const handle = get("upiHandle").replace(/^@/, "");
+                if (!handle) throw new Error("Enter the exact @handle shown after this number in your UPI app.");
+                pa += "@" + handle;
+            }
             if (!pa || !/^[a-z\d][a-z\d._-]{1,254}@[a-z][a-z\d.-]{1,63}$/i.test(pa)) throw new Error("Enter a valid UPI ID.");
             if (!pn) throw new Error("Enter the payee name.");
             const params = new URLSearchParams({ pa: pa, pn: pn, cu: "INR" });
@@ -263,12 +282,12 @@
             html: '<div class="field-row"><label>First name<input id="contactFirst" type="text"></label><label>Last name<input id="contactLast" type="text"></label></div><div class="field-row"><label>Phone number<input id="contactPhone" type="tel"></label><label>Email address<input id="contactEmail" type="email"></label></div><div class="field-row"><label>Company name<input id="contactCompany" type="text"></label><label>Job title<input id="contactTitle" type="text"></label></div><label>Website<input id="contactWebsite" type="url" placeholder="https://example.com"></label><label>Address<textarea id="contactAddress"></textarea></label>'
         },
         location: {
-            heading: "Location QR Code", description: "Enter coordinates or paste a Google Maps URL.",
+            heading: "Location QR Code", description: "Paste a Google Maps share link, enter coordinates or use your current location.",
             html: '<label>Location name<input id="locationName" type="text" placeholder="Office"></label><div class="field-row"><label>Latitude<input id="locationLat" type="number" min="-90" max="90" step="any"></label><label>Longitude<input id="locationLng" type="number" min="-180" max="180" step="any"></label></div><label>Google Maps URL<input id="locationUrl" type="url" placeholder="https://maps.google.com/..."></label><button id="useLocation" type="button" class="btn secondary">Use My Location</button>'
         },
         upi: {
-            heading: "UPI Payment QR Code", description: "Create a payment request. QuickQR never processes payments.",
-            html: '<label>UPI ID<input id="upiId" type="text" placeholder="example@upi"></label><label>Payee name<input id="upiName" type="text" placeholder="Example"></label><label>Amount in INR (optional)<input id="upiAmount" type="number" min="0.01" step="0.01"></label><label>Payment note<input id="upiNote" type="text" placeholder="Payment note"></label><p class="privacy-warning">Do not enter UPI PIN, bank passwords, debit card details or sensitive credentials.</p>'
+            heading: "UPI Payment QR Code", description: "Enter your UPI ID and payee name for an automatic QR preview. QuickQR cannot verify accounts or process payments.",
+            html: '<label>UPI ID or number<input id="upiId" type="text" autocapitalize="none" placeholder="name@bank or 10-digit number"></label><div id="upiNumberFields" hidden><label>UPI handle<input id="upiHandle" type="text" autocapitalize="none" placeholder="@bank"></label><p class="privacy-warning">Use this only if your UPI ID starts with this number. Otherwise paste your full UPI ID above. Check the exact address in your payment app.</p><output id="upiAddress"></output></div><label>Payee name<input id="upiName" type="text" placeholder="Example"></label><label>Amount in INR (optional)<input id="upiAmount" type="number" min="0.01" step="0.01"></label><label>Payment note<input id="upiNote" type="text" placeholder="Payment note"></label><p class="privacy-warning">Do not enter UPI PIN, bank passwords, debit card details or sensitive credentials.</p>'
         },
         phone: {
             heading: "Phone QR Code", description: "Generate a phone dialer link.",
@@ -284,7 +303,7 @@
         },
         quickshare: {
             heading: "File Transfer QR", description: "Scan this code to connect to the sender.",
-            html: '<p id="transferInvitation" class="field-warning">Preparing a pairing code…</p>'
+            html: '<p id="transferInvitation" class="field-warning">Preparing a pairing codeâ€¦</p>'
         }
     };
 
@@ -364,17 +383,45 @@
             const open = document.querySelector('input[name="wifiSecurity"]:checked').value === "nopass";
             document.getElementById("wifiPassword").disabled = open;
         }));
-        const locationButton = document.getElementById("useLocation");
-        if (locationButton) locationButton.addEventListener("click", () => {
+        const upi = form.querySelector("#upiId");
+        if (upi) {
+            const fields = form.querySelector("#upiNumberFields");
+            const handle = form.querySelector("#upiHandle");
+            const address = form.querySelector("#upiAddress");
+            const updateAddress = () => {
+                fields.hidden = !/^\d{8,10}$/.test(upi.value.trim());
+                const suffix = handle.value.trim().replace(/^@/, "");
+                address.textContent = !fields.hidden && suffix ? upi.value.trim() + "@" + suffix : "";
+            };
+            upi.addEventListener("input", () => {
+                handle.value = "";
+                updateAddress();
+            });
+            handle.addEventListener("input", updateAddress);
+        }
+        const locationButton = form.querySelector("#useLocation");
+        if (!locationButton) return;
+        const lat = form.querySelector("#locationLat"), lng = form.querySelector("#locationLng");
+        const url = form.querySelector("#locationUrl");
+        url.addEventListener("input", () => {
+            if (url.value.trim()) lat.value = lng.value = "";
+        });
+        for (const coord of [lat, lng]) coord.addEventListener("input", () => { url.value = ""; });
+        let attempt = 0;
+        locationButton.addEventListener("click", () => {
             if (!navigator.geolocation) return toast("Geolocation is not supported by this browser.", "error");
-            const version = revision;
+            const version = revision, request = ++attempt;
+            const current = () => locationButton.isConnected && revision === version && request === attempt;
             navigator.geolocation.getCurrentPosition(position => {
-                if (!locationButton.isConnected || revision !== version) return;
-                document.getElementById("locationLat").value = position.coords.latitude.toFixed(7);
-                document.getElementById("locationLng").value = position.coords.longitude.toFixed(7);
+                if (!current()) return;
+                url.value = "";
+                lat.value = position.coords.latitude.toFixed(7);
+                lng.value = position.coords.longitude.toFixed(7);
                 debouncedPayloadUpdate();
                 toast("Location added.");
-            }, () => toast("Location permission was denied or unavailable.", "error"), { enableHighAccuracy: true, timeout: 10000 });
+            }, () => {
+                if (current()) toast("Location unavailable. Paste a Google Maps link or enter coordinates.", "error");
+            }, { enableHighAccuracy: true, timeout: 10000 });
         });
     }
 
@@ -404,7 +451,8 @@
 
     function debouncedPayloadUpdate() {
         invalidate();
-        if (!live) return;
+        if (!live && !(state.type === "upi" && document.getElementById("upiName")?.value.trim() &&
+            document.getElementById("upiId")?.value.trim())) return;
         const version = revision;
         payloadTimer = setTimeout(() => {
             if (version === revision && !document.getElementById("generateBtn").disabled) generateQR(false);
@@ -677,7 +725,7 @@
         const result = document.getElementById("testResult");
         const version = revision;
         result.className = "test-result";
-        result.textContent = "Checking QR code…";
+        result.textContent = "Checking QR codeâ€¦";
         try {
             await verifiedBlob(state.qr, state.payload);
             if (version !== revision) return;
@@ -904,7 +952,7 @@
             const wifi = parseWifiPayload(payload);
             const grid = document.createElement("div");
             grid.className = "scan-detail-grid";
-            grid.innerHTML = '<div class="scan-detail"><span>Network name</span><strong>' + escapeHtml(wifi.ssid) + '</strong></div><div class="scan-detail"><span>Security</span><strong>' + escapeHtml(wifi.security) + '</strong></div><div class="scan-detail"><span>Password</span><strong id="maskedWifi">••••••••</strong></div>';
+            grid.innerHTML = '<div class="scan-detail"><span>Network name</span><strong>' + escapeHtml(wifi.ssid) + '</strong></div><div class="scan-detail"><span>Security</span><strong>' + escapeHtml(wifi.security) + '</strong></div><div class="scan-detail"><span>Password</span><strong id="maskedWifi">â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢</strong></div>';
             body.appendChild(grid);
             const controls = document.createElement("div");
             controls.className = "camera-buttons";
@@ -912,8 +960,8 @@
             body.appendChild(controls);
             document.getElementById("showWifiPassword").addEventListener("click", event => {
                 const field = document.getElementById("maskedWifi");
-                const showing = field.textContent !== "••••••••";
-                field.textContent = showing ? "••••••••" : wifi.pass;
+                const showing = field.textContent !== "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢";
+                field.textContent = showing ? "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" : wifi.pass;
                 event.currentTarget.textContent = showing ? "Show Password" : "Hide Password";
             });
             document.getElementById("copyWifiPassword").addEventListener("click", async () => {
@@ -1055,7 +1103,7 @@
             status.textContent = file ? "Choose an image up to " + transferLimitMB + " MB." : "Select a QR image.";
             return;
         }
-        status.textContent = "Reading image…";
+        status.textContent = "Reading imageâ€¦";
         const url = URL.createObjectURL(file);
         let decoded;
         try {

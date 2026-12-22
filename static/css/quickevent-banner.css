@@ -78,23 +78,29 @@
 }
 @media (max-width: 767px) {
     .ss-qe-banner {
-        grid-template-columns: 100%;
+        grid-template-columns: 59% 41%;
+        min-height: 0;
         border-radius: 18px;
-        padding: 20px 20px 10px;
+        padding: clamp(14px, 3.5vw, 24px);
         margin-bottom: 20px;
     }
-    .ss-qe-banner-content { padding: 0; }
-    .ss-qe-banner-brand { font-size: 23px; gap: 7px; }
+    .ss-qe-banner-content { display: contents; }
+    .ss-qe-banner-brand { font-size: clamp(16px, 4.5vw, 23px); gap: 6px; }
     .ss-qe-banner .ss-qe-banner-content .ss-qe-banner-heading {
-        font-size: clamp(32px, 9.6vw, 42px);
+        font-size: clamp(20px, 6.25vw, 42px);
         margin: 10px 0;
     }
-    .ss-qe-banner-description { font-size: 15px; line-height: 1.4; }
-    .ss-qe-banner-description > span { display: inline; }
-    .ss-qe-banner-actions { margin-top: 14px; gap: 2px 14px; }
-    .ss-qe-banner-primary, .ss-qe-banner-secondary { min-height: 48px; font-size: 15px; }
-    .ss-qe-banner-primary { padding-inline: clamp(10px, 4vw, 20px); gap: 5px; }
-    .ss-qe-banner-phone { width: clamp(180px, 52vw, 240px); margin-top: 10px; }
+    .ss-qe-banner-description { font-size: clamp(13px, 2.7vw, 16px); line-height: 1.4; }
+    .ss-qe-banner-actions { grid-column: 1 / -1; margin-top: 14px; gap: 4px 16px; }
+    .ss-qe-banner-primary, .ss-qe-banner-secondary { min-height: 44px; font-size: clamp(13px, 3.5vw, 16px); }
+    .ss-qe-banner-primary { padding-inline: clamp(10px, 3vw, 20px); gap: 5px; }
+    .ss-qe-banner-phone {
+        grid-column: 2;
+        grid-row: 1 / 4;
+        align-self: center;
+        width: 118%;
+        max-width: 280px;
+    }
 }
 @media (prefers-reduced-motion: no-preference) {
     .ss-qe-banner { animation: ss-qe-banner-enter .3s ease-out; }
