@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/cropper/cropper.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/quickpassport.css', v=2) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/site-footer.css', v=15) }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=15) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=16) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
 </head>
 {% set tool_id, tool_name, tool_desc, steps = "photo", "QuickPassport", "Crop a portrait to size or make a printable sheet of photos.", ["Choose a portrait", "Set the size and adjust the crop", "Save a photo or print a sheet"] %}
@@ -384,7 +384,7 @@
 <script src="{{ url_for('static', filename='vendor/cropper/cropper.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/tool-libraries.js') }}"></script>
 <script src="{{ url_for('static', filename='js/transfer/handoff.js') }}"></script>
-<script src="{{ url_for('static', filename='js/tool-router.js', v=1) }}"></script>
+<script src="{{ url_for('static', filename='js/tool-router.js', v=2) }}"></script>
 <script src="{{ url_for('static', filename='js/quickpassport.js', v=8) }}" data-transfer-mb="{{ transfer_limit_mb|default(10) }}"></script>
 {% include "components/site_footer.html" %}
 </body>

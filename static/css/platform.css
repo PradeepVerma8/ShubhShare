@@ -51,7 +51,7 @@ summary { cursor:pointer; }
     box-shadow:inset 0 1px 1px #ffffff10;
 }
 [data-theme=light] .qs-badge { color:var(--deep); }
-.qs-tool { margin:0 auto 20px; }
+.qs-tool { margin:0 auto 20px; padding-top:clamp(14px,2vw,22px); }
 .qs-crumb { gap:18px; padding:20px 0; }
 .qs-crumb a { gap:7px; color:var(--muted); text-decoration:none; font-size:13px; font-weight:550; min-height:26px; }
 .qs-crumb a:hover { color:var(--primary-2); }

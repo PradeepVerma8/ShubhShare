@@ -20,7 +20,7 @@
         document.title = page.title;
         document.head.querySelectorAll(metadata).forEach(node => node.remove());
         for (const node of page.head) document.head.append(node.cloneNode(true));
-        for (const selector of [".seo-breadcrumb",".qs-steps",".qs-tool-heading > div"]) {
+        for (const selector of [".qs-steps",".qs-tool-heading > div"]) {
             const next = page.intro.querySelector(selector);
             const current = document.querySelector(".qs-tool "+selector);
             if (next && current) current.replaceWith(next.cloneNode(true));
@@ -38,8 +38,6 @@
         const controller = pending = new AbortController();
         const timeout = setTimeout(()=>controller.abort(),10000);
         const heading = document.getElementById("qs-title");
-        const crumb = document.querySelector(".seo-breadcrumb [aria-current]");
-        if (crumb) crumb.textContent = link.textContent.trim();
         heading.textContent = link.textContent.trim();
         document.title = heading.textContent + " | SHUBH SHARE";
         const help = document.getElementById("route-help");

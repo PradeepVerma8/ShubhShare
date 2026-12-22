@@ -20,7 +20,7 @@ require("./transfer_browser.cjs")(async ({size,openPage,evaluate,send,navigate,s
         await openPage(start)
         const original = await evaluate("document.title")
         await evaluate(s=>document.querySelector(s).click(),selector)
-        const check = () => wait("location.pathname==="+JSON.stringify(end)+"&&document.querySelector('"+selector+".active') && !document.getElementById('route-help').hidden && document.querySelector('h1').innerText.toLowerCase().includes('"+heading+"') && document.querySelector('.seo-breadcrumb [aria-current]').innerText===document.querySelector('h1').innerText",end)
+        const check = () => wait("location.pathname==="+JSON.stringify(end)+"&&document.querySelector('"+selector+".active') && !document.getElementById('route-help').hidden && document.querySelector('h1').innerText.toLowerCase().includes('"+heading+"') && !document.querySelector('.seo-breadcrumb')",end)
         await check()
         const title=await evaluate("document.title")
         assert.notEqual(title,original)
@@ -31,7 +31,7 @@ require("./transfer_browser.cjs")(async ({size,openPage,evaluate,send,navigate,s
         await navigate(()=>send("Page.reload"))
         await check()
         assert.equal(await evaluate("document.title"),title)
-        console.log("History, heading, breadcrumb, refresh",end)
+        console.log("History, heading, no breadcrumb, refresh",end)
     }
     await openPage("/merge-pdf?test=ignored#private-test")
     await evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:async url=>window.copied=url}});document.getElementById('share-tool').click()")
@@ -40,10 +40,15 @@ require("./transfer_browser.cjs")(async ({size,openPage,evaluate,send,navigate,s
         await size(width)
         await sleep(120)
         for(const theme of ["dark","light"]){
-            const issues=await evaluate(theme=>{
+            const issues=await evaluate(async theme=>{
                 window.setQuickShareTheme(theme)
                 const button=document.getElementById("tool-toggle"),panel=document.getElementById("tool-menu")
-                if(innerWidth<=1120) document.getElementById("qs-menu").click()
+                const menu=document.getElementById("qs-menu")
+                if(menu.getClientRects().length){
+                    menu.click()
+                    // Focus requires the mobile navigation to finish becoming visible.
+                    await Promise.all(document.getElementById("qs-nav").getAnimations().map(a=>a.finished))
+                }
                 button.click()
                 const bad=[]
                 for(const group of panel.querySelectorAll("details")){

@@ -1,6 +1,5 @@
 {% from "components/ui.html" import icon %}
 <section class="qs-tool" data-current-tool="{{ tool_id }}" aria-labelledby="qs-title">
-  {% include "components/breadcrumbs.html" %}
   <div class="qs-tool-heading">
     <span class="qs-badge tone-{{ tool_id }}">{{ icon(tool_id,36) }}</span>
     <div><h1 id="qs-title">{{ seo_page.h1 if seo_page and tool_id in ('convert','photo','qr') else tool_name }}</h1>
