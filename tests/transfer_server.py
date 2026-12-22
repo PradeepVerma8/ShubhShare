@@ -59,6 +59,12 @@ def run():
         def fixture_gallery():
             return redirect("/quickevent/event/" + event)
 
+        @app.get("/fixture-organizer")
+        def fixture_organizer():
+            from quickevent_accounts import start_session
+            start_session("alice")
+            return redirect("/quickevent/dashboard#albums")
+
     if os.environ.get("TEST_PUBLIC_PAGES") == "1":
         os.environ["SUPPORT_EMAIL"] = "inbox@local.invalid"  # isolated mock below
         from unittest.mock import patch

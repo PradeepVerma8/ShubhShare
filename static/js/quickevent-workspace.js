@@ -375,6 +375,18 @@
       node.className="avatar";node.textContent=boot.initials;img.replaceWith(node);
     } else img.classList.add("missing");
   },true);
+  function creationKey() {
+    let previous, key;
+    return body => {
+      const payload = body.toString();
+      if (payload !== previous) {
+        key = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+        previous = payload;
+      }
+      body.set("idempotency_key", key);
+    };
+  }
+  let eventKey;
   function dialog(name, label, html, submit, danger=false) {
     $("actionTitle").textContent=name;
     $("actionBody").innerHTML=html;
@@ -398,11 +410,12 @@
     if(f.getAttribute("aria-busy")==="true")return;
     const error=f.querySelector('[role="alert"]');
     const submit=f.querySelector('[type="submit"]');
-    const label=submit.textContent;
+    const labelNode=submit.querySelector("span") || submit;
+    const label=labelNode.textContent;
     error.textContent="";
     f.setAttribute("aria-busy","true");
     submit.disabled=true;
-    submit.textContent="Saving…";
+    labelNode.textContent="Saving…";
     try {
       const body=new URLSearchParams(new FormData(f));
       const result=await task(body);
@@ -416,7 +429,7 @@
     } finally {
       f.removeAttribute("aria-busy");
       submit.disabled=false;
-      submit.textContent=label;
+      labelNode.textContent=label;
     }
   }
   form.onsubmit=ev=>saving(ev,action);
@@ -447,6 +460,7 @@
   }
   editor.onchange=syncEditor;
   function openEvent(e, resume=false) {
+    eventKey=creationKey();
     if(!drive.connected){location.hash="google-drive";toast("Connect Google Drive to continue.",true);return;}
     editing=resume?null:e;
     editor.reset();
@@ -480,6 +494,7 @@
   editor.onsubmit=ev=>saving(ev,async data=>{
     const cover=$("eventCover").files[0];
     if(cover && (cover.size>10485760 || !["image/jpeg","image/png","image/webp"].includes(cover.type)))throw Error("Choose a JPG, PNG or WebP cover up to 10 MB.");
+    if(!editing)eventKey(data);
     const result=await api(editing?manage(editing)+"/edit":editor.action,data);
     const id=editing?.id || result.event_id;
     if(cover) {
@@ -501,10 +516,12 @@
   function newAlbum(e,a) {
     if(!drive.connected){location.hash="google-drive";return;}
     const isEdit=!!a;
+    const albumKey=creationKey();
     const controls=`<label>Album name<input name="name" value="${escape(a?.name)}" maxlength="120" required pattern=".*\\S.*"></label>
       ${isEdit ? `<label>Status<select name="status">${["Upcoming","Live","Completed"].map(s=>option(s,s,a.status)).join("")}</select></label>` : ""}
       <label class="check"><input type="checkbox" name="hidden" ${a?.hidden?"checked":""}>Hide from guests</label>`;
     dialog(isEdit?"Edit album":"Create Album",isEdit?"Save Album":"Create Album",controls,async body=>{
+      if(!isEdit)albumKey(body);
       await api(isEdit?albumUrl(a)+"/update":manage(e)+"/album",body);
       return isEdit?"Album updated.":"Album created.";
     });

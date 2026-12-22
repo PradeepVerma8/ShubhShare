@@ -76,6 +76,30 @@
   for (const type of ["pointerdown", "pointermove", "keydown", "input", "wheel", "touchmove"]) {
     document.addEventListener(type, interacted, { passive: true, capture: true });
   }
+  // Native dashboard and first-album forms. Workspace handles its own fetch submissions.
+  document.addEventListener("submit", event => {
+    const form = event.target;
+    if (event.defaultPrevented || !form.matches('form[action$="/album"],form[action$="/events/create"]')) return;
+    if (form.hasAttribute("aria-busy")) return event.preventDefault();
+    const key = document.createElement("input");
+    key.type = "hidden";
+    key.name = "idempotency_key";
+    key.value = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+    form.append(key);
+    const button = event.submitter || form.querySelector("button[type=submit]");
+    if (!button) return;
+    const progress = document.createElement("span");
+    progress.textContent = " ...";
+    button.append(progress);
+    form.setAttribute("aria-busy", "true");
+    button.disabled = true;
+    window.addEventListener("pageshow", () => {
+      form.removeAttribute("aria-busy");
+      button.disabled = false;
+      progress.remove();
+      key.remove();
+    }, {once:true});
+  });
   // Let the logout form finish its redirect, even if a pending activity check
   // would otherwise read the just-deleted session as an idle timeout.
   document.addEventListener("submit", event => {

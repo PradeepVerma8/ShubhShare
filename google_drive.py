@@ -7,6 +7,8 @@ from config.quickevent_urls import CALLBACK_PATH, LOOPBACK, local_callback, publ
 from quickevent_accounts import (connect, digest, owner_id, require_organizer, start_session, valid_csrf)
 from urllib.parse import urlsplit
 
+from quickevent_drive_store import ensure_event_folders, ensure_root_folder, create_or_update_json_file, execute, lookup
+
 import requests
 from flask import (
     Blueprint,
@@ -210,136 +212,9 @@ def _service(credentials):
 
 
 def get_service(uid):
-    return _service(get_credentials(uid))
-
-
-def _escape_query_value(value):
-    return str(value).replace("\\", "\\\\").replace("'", "\\'")
-
-
-def find_folder_by_app_property(service, property_name, property_value, parent_id=None):
-    escaped = _escape_query_value(property_value)
-    query = (
-        "mimeType='application/vnd.google-apps.folder' and trashed=false and 'me' in owners "
-        f"and appProperties has {{ key='{_escape_query_value(property_name)}' and value='{escaped}' }}"
-    )
-    if parent_id:
-        query += f" and '{_escape_query_value(parent_id)}' in parents"
-    result = service.files().list(
-        q=query,
-        fields="files(id,name,appProperties,ownedByMe,shared)",
-        spaces="drive",
-        pageSize=10,
-        supportsAllDrives=True,
-        includeItemsFromAllDrives=True,
-    ).execute()
-    files = result.get("files", [])
-    if files and (files[0].get("shared") or not files[0].get("ownedByMe")):
-        raise RuntimeError("QuickEvent folders must be private and owned by the organizer")
-    return files[0] if files else None
-
-
-def create_folder(service, name, parent_id=None, app_properties=None):
-    metadata = {"name": name, "mimeType": "application/vnd.google-apps.folder"}
-    if parent_id:
-        metadata["parents"] = [parent_id]
-    if app_properties:
-        metadata["appProperties"] = app_properties
-    return service.files().create(
-        body=metadata,
-        fields="id,name,appProperties",
-        supportsAllDrives=True,
-    ).execute()
-
-
-def ensure_root_folder(service):
-    # Each credential searches only its own My Drive. Retain an existing private legacy root.
-    found = find_folder_by_app_property(service, "quickevent_type", "root")
-    if found:
-        return found["id"]
-    name = "QuickEvent"
-    folder = create_folder(
-        service,
-        name,
-        app_properties={"quickevent_type": "root", "quickevent_app": "QuickShare"},
-    )
-    return folder["id"]
-
-
-def ensure_event_folders(service, event_id, event_name, album_names, *, metadata_only=False):
-    root_id = ensure_root_folder(service)
-    event_folder = find_folder_by_app_property(service, "quickevent_event_id", event_id, root_id)
-    if not event_folder:
-        event_folder = create_folder(
-            service,
-            event_name,
-            root_id,
-            {"quickevent_type": "event", "quickevent_event_id": event_id},
-        )
-    elif event_folder.get("name") != event_name:
-        event_folder = service.files().update(
-            fileId=event_folder["id"], body={"name": event_name},
-            fields="id,name,appProperties", supportsAllDrives=True,
-        ).execute()
-    event_id_folder = event_folder["id"]
-    album_folders = {}
-    for album_name, album_id in album_names:
-        album_folder = find_folder_by_app_property(service, "quickevent_album_id", album_id, event_id_folder)
-        if not album_folder:
-            album_folder = create_folder(
-                service,
-                album_name,
-                event_id_folder,
-                {"quickevent_type": "album", "quickevent_event_id": event_id,
-                 "quickevent_album_id": album_id},
-            )
-        elif album_folder.get("name") != album_name:
-            album_folder = service.files().update(
-                fileId=album_folder["id"], body={"name": album_name},
-                fields="id,name,appProperties", supportsAllDrives=True,
-            ).execute()
-        album_id_folder = album_folder["id"]
-        subfolders = {}
-        for subname in (("Metadata",) if metadata_only else ("Photos", "Videos", "Thumbnails", "Metadata")):
-            subfolder = find_folder_by_app_property(
-                service, "quickevent_subfolder", subname, album_id_folder
-            )
-            if not subfolder:
-                subfolder = create_folder(
-                    service,
-                    subname,
-                    album_id_folder,
-                    {"quickevent_type": "album_subfolder",
-                     "quickevent_subfolder": subname,
-                     "quickevent_event_id": event_id,
-                     "quickevent_album_id": album_id},
-                )
-            subfolders[subname] = subfolder["id"]
-        album_folders[album_id] = {"id": album_id_folder, **subfolders}
-    return {"root_id": root_id, "event_id": event_id_folder, "albums": album_folders}
-
-
-def create_or_update_json_file(service, name, parent_id, data, app_properties=None):
-    escaped_name = _escape_query_value(name)
-    query = f"'me' in owners and name='{escaped_name}' and '{_escape_query_value(parent_id)}' in parents and trashed=false"
-    if app_properties:
-        for key, value in app_properties.items():
-            query += (
-                f" and appProperties has {{ key='{_escape_query_value(key)}'"
-                f" and value='{_escape_query_value(str(value))}' }}"
-            )
-    result = service.files().list(
-        q=query,
-        fields="files(id)",
-        spaces="drive",
-        pageSize=10,
-    ).execute()
-    if result.get("files"):
-        return update_json_file(service, result["files"][0]["id"], data, app_properties)
-    return create_drive_file(
-        service, name, parent_id, json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8"),
-        "application/json", app_properties,
-    )
+    service = _service(get_credentials(uid))
+    service._qe_owner = uid
+    return service
 
 
 def create_drive_file(service, name, parent_id, content, mime_type, app_properties=None):
@@ -355,14 +230,21 @@ def create_drive_file(service, name, parent_id, content, mime_type, app_properti
 def update_json_file(service, file_id, data, app_properties=None):
     from googleapiclient.http import MediaInMemoryUpload
 
+    item = lookup(service, file_id)
+    props = item.get("appProperties", {})
+    if (not item.get("ownedByMe") or item.get("shared") is not False or item.get("trashed") is not False
+            or item.get("mimeType") != "application/json" or props.get("quickevent_type") != "media_manifest"
+            or props.get("quickevent_media_id") != data.get("media_id", data.get("id"))
+            or props.get("quickevent_event_id") != data.get("event_id")):
+        raise RuntimeError("Unexpected Drive manifest identity")
     payload = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
     media = MediaInMemoryUpload(payload, mimetype="application/json", resumable=False)
     body = {"appProperties": app_properties} if app_properties else None
-    return service.files().update(
+    return execute(service.files().update(
         fileId=file_id, body=body, media_body=media,
         fields="id,name,size,md5Checksum,parents,appProperties",
         supportsAllDrives=True,
-    ).execute()
+    ))
 
 
 def move_drive_file(service, file_id, new_parent_id, app_properties=None):
@@ -678,6 +560,7 @@ def google_callback():
         uid = user["permissionId"]
         if pending["owner_id"] and uid != pending["owner_id"]:
             return _oauth_error("Use the same Google account to reconnect. Log out to switch accounts.", 403)
+        service._qe_owner = uid
         ensure_root_folder(service)
         with connect() as db:
             save_account(db, user, credentials)

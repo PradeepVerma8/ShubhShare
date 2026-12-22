@@ -88,7 +88,7 @@ def edit(event_id):
             return jsonify(error="You already have an event with this name."), 409
     try:
         service = qe.get_service(event["owner_id"])
-        folders = qe.ensure_event_folders(service, event_id, fields["name"], [], metadata_only=True)
+        folders = qe.ensure_event_folders(service, event_id, fields["name"], [])
         metadata = {**fields, "id": event_id, "custom_details": details, "storage_provider": "google_drive",
                     "created_at": event["created_at"], "updated_at": qe._utc_now(),
                     "guest_download": bool(fields["guest_download"]), "guest_upload_enabled": False}
@@ -138,7 +138,7 @@ def cover(event_id):
         return jsonify(error="Choose a valid JPEG, PNG or WebP image up to 32 megapixels."), 400
     try:
         service = qe.get_service(uid)
-        folders = qe.ensure_event_folders(service, event_id, event["name"], [], metadata_only=True)
+        folders = qe.ensure_event_folders(service, event_id, event["name"], [])
         file = qe.create_drive_file(service, "cover.jpg", folders["event_id"], output.getvalue(),
                                     "image/jpeg", {"quickevent_event_id": event_id, "quickevent_type": "cover"})
     except Exception:
@@ -182,6 +182,7 @@ def delete_album(album_id):
         return jsonify(error="Confirm the album before removing it."), 400
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
+        db.execute("DELETE FROM qe_album_claims WHERE album_id=? AND event_id=?", (album_id, event["id"]))
         # Only remove records from the gallery. Never delete originals from Drive.
         db.execute("DELETE FROM albums WHERE id=? AND event_id=?", (album_id, event["id"]))
     return jsonify(success=True)

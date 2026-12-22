@@ -17,7 +17,7 @@
 {% endif %}
 {% endif %}
 {% if g.qe_expires and session.get('quickevent_csrf') and (request.endpoint in ['quickevent_dashboard', 'quickevent_admin', 'quickevent_home', 'support.inbox'] or managing) %}
-<script defer src="{{ url_for('static', filename='js/quickevent-session.js', v=1) }}"
+<script defer src="{{ url_for('static', filename='js/quickevent-session.js', v=2) }}"
         data-status="{{ url_for('quickevent_session') }}" data-timeout="{{ quickevent_idle_seconds }}"
         data-csrf="{{ session['quickevent_csrf'] }}"
         data-login="{{ url_for('quickevent_admin_login' if session.get('quickevent_admin') else 'quickevent_home', expired=1) }}"></script>

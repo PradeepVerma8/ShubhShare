@@ -470,6 +470,10 @@
     }
     if (!jobs.length) started = false;
     summary();
+    if (started && !running && jobs.every((job) => job.state === "completed")) {
+      if (uploadDialog.open) closeDialog();
+      else reset();
+    }
   }
 
   function enqueue(job) {

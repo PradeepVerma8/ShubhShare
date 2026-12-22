@@ -101,3 +101,6 @@ amplifyconfiguration*
 *.secret
 *.secrets.json
 *.tsbuildinfo
+
+.drive-audit/
+*.drive-audit.json

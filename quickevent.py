@@ -1,3 +1,6 @@
+import unicodedata
+import hmac
+from quickevent_drive_store import migrate as migrate_drive, resolve
 import hashlib
 import io
 import json
@@ -23,6 +26,7 @@ from support import restricted
 from cryptography.fernet import InvalidToken
 from PIL import Image, ImageOps, UnidentifiedImageError
 from flask import (
+    current_app,
     Response,
     abort,
     flash,
@@ -38,6 +42,7 @@ from werkzeug.utils import secure_filename
 from werkzeug.security import check_password_hash, generate_password_hash
 from google_drive import (
     create_drive_file,
+
     drive_thumbnail,
     ensure_event_folders,
     get_service,
@@ -77,6 +82,7 @@ def init_quickevent_db():
             init_postgres(conn)
         else:
             _init_sqlite(conn)
+        migrate_drive(conn)
         # Additive migrations preserve existing organizer data and original guest URLs.
         columns = {r["name"] for r in conn.execute("PRAGMA table_info(events)")} if not isinstance(conn, Postgres) else set()
         for key, spec in (("event_type", "TEXT NOT NULL DEFAULT 'Other'"),
@@ -429,7 +435,7 @@ def _valid_media_header(filename, content):
 
 def _event_options(form):
     names = [item.strip() for item in form.getlist("album_name") if item.strip()]
-    if len({name.casefold() for name in names}) != len(names):
+    if len({_normalized(name) for name in names}) != len(names):
         raise ValueError("Choose a different name for each album.")
     labels, values = form.getlist("detail_label"), form.getlist("detail_value")
     if len(labels) != len(values):
@@ -443,6 +449,41 @@ def _event_options(form):
             raise ValueError("Fill both parts of each detail or remove the unfinished row.")
         details.append({"label": label, "value": value})
     return names, details
+
+
+def _normalized(name):
+    return " ".join(unicodedata.normalize("NFKC", name).casefold().split())
+
+
+def _creation_key():
+    key = request.headers.get("Idempotency-Key") or request.form.get("idempotency_key", "")
+    if len(key) > 160:
+        abort(400)
+    return key
+
+
+def _request_id(conn, owner, scope, key, fingerprint, proposed):
+    if not key:
+        return proposed
+    conn.execute("""INSERT INTO qe_creation_requests VALUES (?,?,?,?,?,?)
+                    ON CONFLICT(owner_id,scope,request_key) DO NOTHING""",
+                 (owner, scope, key, fingerprint, proposed, int(time.time())))
+    row = conn.execute("""SELECT * FROM qe_creation_requests
+                          WHERE owner_id=? AND scope=? AND request_key=?""", (owner, scope, key)).fetchone()
+    if row["fingerprint"] != fingerprint:
+        abort(409, "This request key belongs to a different submission.")
+    return row["resource_id"]
+
+
+def _claim_name(conn, eid, name, aid):
+    normalized = _normalized(name)
+    for other in conn.execute("SELECT id,name FROM albums WHERE event_id=?", (eid,)):
+        if other["id"] != aid and _normalized(other["name"]) == normalized:
+            return False
+    conn.execute("""INSERT INTO qe_album_claims VALUES (?,?,?)
+                    ON CONFLICT(event_id,normalized) DO NOTHING""", (eid, normalized, aid))
+    return conn.execute("SELECT album_id FROM qe_album_claims WHERE event_id=? AND normalized=?",
+                        (eid, normalized)).fetchone()[0] == aid
 
 
 def _create_albums(conn, event_id, names):
@@ -637,7 +678,7 @@ def delete_event(event_id):
 def _write_album(event, album):
     service = get_service(event["owner_id"])
     folders = ensure_event_folders(
-        service, event["id"], event["name"], [(album["name"], album["id"])], metadata_only=True,
+        service, event["id"], event["name"], [(album["name"], album["id"])],
     )
     create_or_update_json_file(
         service, "album.json", folders["albums"][album["id"]]["Metadata"],
@@ -652,27 +693,52 @@ def create_album(event_id):
     event = _require_owner(event_id)
     _event_or_404(event_id)
     name = request.form.get("name", "").strip()
-    if not name:
+    if not _normalized(name):
         return jsonify(success=False, error="Album name is required"), 400
+    hidden = int(request.form.get("hidden") == "on")
+    fingerprint = hashlib.sha256(json.dumps([_normalized(name), hidden]).encode()).hexdigest()
+    key = _creation_key()
+    scope = "album:" + event_id
     with _connect() as conn:
-        position = conn.execute(
-            "SELECT COALESCE(MAX(sort_order), -1) + 1 FROM albums WHERE event_id=?", (event_id,)
-        ).fetchone()[0]
-    album = dict(id=secrets.token_urlsafe(10), event_id=event_id, name=name, sort_order=position,
-                 status="Upcoming", hidden=int(request.form.get("hidden") == "on"), created_at=_utc_now())
-    try:
-        _write_album(event, album)
-    except Exception:
-        return _quickevent_error("Album creation failed", "Check your Drive connection and try again.",
-                                 503, url_for("quickevent_dashboard"))
-    with _connect() as conn:
-        conn.execute(
-            "INSERT INTO albums(id,event_id,name,sort_order,status,hidden,created_at) "
-            "VALUES (?,?,?,?,?,?,?)",
-            (album["id"], album["event_id"], name, position, album["status"], album["hidden"], album["created_at"]),
-        )
+        conn.execute("BEGIN IMMEDIATE")
+        proposed = secrets.token_urlsafe(10)
+        claim = conn.execute("SELECT album_id FROM qe_album_claims WHERE event_id=? AND normalized=?",
+                             (event_id, _normalized(name))).fetchone()
+        if claim:
+            # A browser reload can lose the client key after a failed request.
+            # Only resume an unpublished reservation for the same owner and payload.
+            pending = conn.execute("""SELECT 1 FROM qe_creation_requests r
+                WHERE owner_id=? AND scope=? AND resource_id=? AND fingerprint=?
+                AND NOT EXISTS (SELECT 1 FROM albums WHERE id=r.resource_id)""",
+                (event["owner_id"], scope, claim[0], fingerprint)).fetchone()
+            if pending:
+                proposed = claim[0]
+        aid = _request_id(conn, event["owner_id"], scope, key or "legacy-" + proposed, fingerprint, proposed)
+        saved = conn.execute("SELECT * FROM albums WHERE id=? AND event_id=?", (aid, event_id)).fetchone()
+        if saved and not key:
+            return jsonify(error="Album name already exists."), 409
+        if not saved:
+            if (aid != proposed and not claim) or not _claim_name(conn, event_id, name, aid):
+                abort(409, "Album name already exists or creation is pending.")
+            position = conn.execute(
+                "SELECT COALESCE(MAX(sort_order), -1) + 1 FROM albums WHERE event_id=?", (event_id,)
+            ).fetchone()[0]
+    if not saved:
+        album = dict(id=aid, event_id=event_id, name=name, sort_order=position,
+                     status="Upcoming", hidden=hidden, created_at=_utc_now())
+        try:
+            _write_album(event, album)
+        except Exception:
+            return _quickevent_error("Album creation failed", "Check your Drive connection and try again.",
+                                     503, url_for("quickevent_dashboard"))
+        with _connect() as conn:
+            conn.execute(
+                "INSERT INTO albums(id,event_id,name,sort_order,status,hidden,created_at) "
+                "VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",
+                (aid, event_id, name, position, album["status"], hidden, album["created_at"]),
+            )
     if request.form.get("return_to") == "gallery":
-        return redirect(url_for("quickevent_gallery", event_id=event_id, album=album["id"]))
+        return redirect(url_for("quickevent_gallery", event_id=event_id, album=aid))
     return _saved()
 
 
@@ -692,12 +758,25 @@ def update_album(album_id):
     if status in {"Upcoming", "Live", "Completed", "Hidden"}:
         album["status"] = status
     album["hidden"] = int(request.form.get("hidden") == "on" or album["status"] == "Hidden")
+    changed = _normalized(album["name"]) != _normalized(row["name"])
+    if changed:
+        with _connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if not _claim_name(conn, event["id"], album["name"], album_id):
+                return jsonify(error="Album name already exists."), 409
     try:
         _write_album(event, album)
     except Exception:
+        if changed:
+            with _connect() as conn:
+                conn.execute("DELETE FROM qe_album_claims WHERE event_id=? AND album_id=? AND normalized=?",
+                             (event["id"], album_id, _normalized(album["name"])))
         return _quickevent_error("Album update failed", "Check your Drive connection and try again.",
                                  503, url_for("quickevent_dashboard"))
     with _connect() as conn:
+        if changed:
+            conn.execute("DELETE FROM qe_album_claims WHERE event_id=? AND album_id=? AND normalized=?",
+                         (event["id"], album_id, _normalized(row["name"])))
         conn.execute(
             "UPDATE albums SET name=?,status=?,hidden=? WHERE id=? AND event_id=?",
             (album["name"], album["status"], album["hidden"], album_id, event["id"]),
@@ -747,7 +826,7 @@ def create_event():
     try:
         album_names, details = _event_options(request.form)
         if request.form.get("default_albums") == "on" and fields["event_type"] in ("Wedding", "Engagement"):
-            album_names = list(WEDDING_ALBUMS) + [n for n in album_names if n.casefold() not in {a.casefold() for a in WEDDING_ALBUMS}]
+            album_names = list(WEDDING_ALBUMS) + [n for n in album_names if _normalized(n) not in {_normalized(a) for a in WEDDING_ALBUMS}]
     except ValueError as exc:
         return _quickevent_error("Check your event", str(exc), 400,
                                  return_url=url_for("quickevent_dashboard", _anchor="create-event"))
@@ -785,6 +864,17 @@ def create_event():
             "ORDER BY CASE WHEN drive_status='pending' THEN 1 ELSE 0 END, created_at LIMIT 1",
             (uid, fields["name"]),
         ).fetchone()
+        key = _creation_key()
+        proposed = existing["id"] if existing and existing["drive_status"] == "pending" else secrets.token_urlsafe(12)
+        if key:
+            payload = sorted((k, request.form.getlist(k)) for k in request.form if k not in ("csrf_token", "idempotency_key"))
+            fingerprint = hmac.new(str(current_app.secret_key).encode(), json.dumps(payload).encode(), "sha256").hexdigest()
+            reserved = _request_id(conn, uid, "event", key, fingerprint, proposed)
+            if reserved != proposed:
+                prior = conn.execute("SELECT drive_status FROM events WHERE owner_id=? AND id=?", (uid, reserved)).fetchone()
+                if prior and prior[0] == "ready":
+                    return _saved("quickevent_gallery", event_id=reserved)
+                abort(409)
         if existing and existing["drive_status"] != "pending":
             return _quickevent_error(
                 "Event already exists",
@@ -822,7 +912,7 @@ def create_event():
                  fields["ai_search"], fields["guest_upload"], event_id),
             )
         else:
-            event_id = secrets.token_urlsafe(12)
+            event_id = proposed
             conn.execute(
                 """INSERT INTO events
                    (owner_id, id, name, bride_name, groom_name, start_date, end_date, description, custom_details,
@@ -849,7 +939,7 @@ def create_event():
                 service,
                 event_id,
                 fields["name"],
-                [(row["name"], row["id"]) for row in conn_rows], metadata_only=True,
+                [(row["name"], row["id"]) for row in conn_rows],
             )
             create_or_update_json_file(
                 service,
@@ -1100,6 +1190,7 @@ def quickevent_upload_session(event_id):
             event_id,
             event["name"],
             [(album["name"], album["id"])],
+            required=("Photos" if media_type == "image" else "Videos", "Metadata", "Thumbnails"),
         )
         album_folders = folders["albums"][album["id"]]
         destination_folder = album_folders["Photos" if media_type == "image" else "Videos"]
@@ -1256,14 +1347,11 @@ def quickevent_upload_complete(event_id, media_id):
         if not album:
             return jsonify(success=False, error="The upload album is unavailable"), 404
         manifest["album_name"] = album["name"]
-        metadata_folder = pending.get("metadata_folder_id")
-        thumbnail_folder = pending.get("thumbnail_folder_id")
-        if not metadata_folder:
-            album_folders = ensure_event_folders(
-                service, event_id, event["name"], [(album["name"], pending["album_id"])],
-            )["albums"][pending["album_id"]]
-            metadata_folder = album_folders["Metadata"]
-            thumbnail_folder = album_folders["Thumbnails"]
+        album_folders = ensure_event_folders(
+            service, event_id, event["name"], [(album["name"], pending["album_id"])], required=("Metadata", "Thumbnails"),
+        )["albums"][pending["album_id"]]
+        metadata_folder = album_folders["Metadata"]
+        thumbnail_folder = album_folders["Thumbnails"]
         manifest_file = create_or_update_json_file(
             service,
             f"{media_id}.json",
@@ -1298,13 +1386,6 @@ def _save_drive_thumbnail(event, service, media, folder_id):
         "quickevent_media_id": media["id"], "quickevent_type": "thumbnail",
     }
     name = f"{media['id']}.jpg"
-    found = service.files().list(
-        q=f"'{folder_id}' in parents and name='{name}' and trashed=false",
-        fields="files(id)", pageSize=1,
-    ).execute().get("files", [])
-    if found:
-        return found[0]["id"]
-
     source_limit = 24 * 1024 * 1024
     original = None
     if media["media_type"] == "image" and media["size_bytes"] <= source_limit:
@@ -1312,7 +1393,7 @@ def _save_drive_thumbnail(event, service, media, folder_id):
             original = read_media_bytes(response, source_limit)
     thumbnail = _thumbnail_jpeg(original) or _thumbnail_jpeg(drive_thumbnail(event["owner_id"], service, media["drive_file_id"]))
     if thumbnail:
-        return create_drive_file(service, name, folder_id, thumbnail, "image/jpeg", properties)["id"]
+        return resolve(service, name, folder_id, properties, thumbnail, binary=True)["id"]
     return None
 
 
@@ -1545,11 +1626,10 @@ def _recover_drive_thumbnail(media, event, folder_id=None):
             or current["manifest_file_id"] != media["manifest_file_id"]):
         return
     service = get_service(event["owner_id"])
-    if not folder_id:
-        folders = ensure_event_folders(
-            service, event["id"], event["name"], [(media["album_name"], media["album_id"])],
-        )
-        folder_id = folders["albums"][media["album_id"]]["Thumbnails"]
+    folders = ensure_event_folders(
+        service, event["id"], event["name"], [(media["album_name"], media["album_id"])], required=("Thumbnails",),
+    )
+    folder_id = folders["albums"][media["album_id"]]["Thumbnails"]
     thumbnail_id = _save_drive_thumbnail(event, service, media, folder_id)
     if not thumbnail_id:
         return
@@ -1663,6 +1743,12 @@ def move_media(media_id):
                  "quickevent_album_id": album_id},
             )
         with _connect() as conn:
+            conn.execute(
+                """UPDATE qe_drive_objects SET parent_id=?, album_id=? WHERE owner_id=? AND drive_id=?""",
+                (album_folders["Thumbnails"], album_id, event["owner_id"], media["thumbnail_file_id"]),
+            )
+            conn.execute("UPDATE qe_drive_objects SET parent_id=? WHERE owner_id=? AND drive_id=?",
+                         (album_folders["Metadata"], event["owner_id"], new_manifest_id))
             conn.execute(
                 "UPDATE media SET album_id=?,drive_folder_id=? WHERE id=?",
                 (album_id, destination, media_id),

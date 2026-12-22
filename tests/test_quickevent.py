@@ -39,6 +39,8 @@ class DriveDouble:
         return self
 
     def get(self, fileId=None, **kw):
+        if fileId == "root":
+            return result({"id": self.uid + "-root"})
         if fileId:
             return result(self.items[fileId])
         return result({"user": {"permissionId": self.uid, "me": True,
@@ -63,11 +65,15 @@ class DriveDouble:
             matches.append(item)
         return result({"files": matches})
 
+    def generateIds(self, **kw):
+        import uuid
+        return result({"ids": [self.uid + uuid.uuid4().hex]})
+
     def create(self, body, media_body=None, **kw):
-        file_id = self.uid + str(len(self.items) + 1)
+        file_id = body.get("id") or self.generateIds().execute()["ids"][0]
         for parent in body.get("parents", []):
-            assert parent in self.items
-        self.items[file_id] = dict(body, id=file_id, ownedByMe=True, shared=False)
+            assert parent in self.items or parent == self.uid + "-root"
+        self.items[file_id] = dict(body, id=file_id, ownedByMe=True, shared=False, trashed=False)
         if media_body:
             self.data[file_id] = media_body.getbytes(0, media_body.size())
         return result(self.items[file_id])

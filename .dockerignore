@@ -26,3 +26,6 @@
 **/credentials*.json
 **/*token*.json
 **/client_secret*.json
+
+!scripts/audit_drive_duplicates.py
+!scripts/reconcile_drive_folders.py
