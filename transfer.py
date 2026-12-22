@@ -1,6 +1,8 @@
 """Temporary transfer v1. Only public identifiers, capabilities and opaque COSE objects."""
 from contextlib import contextmanager
 from hashlib import sha256
+import errno
+import os
 import logging
 import re
 import secrets
@@ -9,6 +11,7 @@ import time
 
 from flask import (Response, abort, current_app, jsonify, render_template,
                    request, session, url_for)
+from werkzeug.exceptions import HTTPException
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 from config.transfer import TRANSFER_LIMIT_BYTES, DEFAULT_MINUTES, EXPIRY_MINUTES, STORAGE_MB, transfer_origin
@@ -51,6 +54,20 @@ def object_size(root, path):
     return root.length(path.name) if hasattr(root, "retire") else path.stat().st_size
 
 
+class InsufficientStorage(HTTPException):
+    code = 507
+    description = "Storage full"
+
+
+def check_local_capacity(root, required):
+    if os.getenv("SHUBH_TRANSFER_FILES") != "local":
+        return
+    # Called under the store lock. Staged rows only record a stride.
+    used = sum(path.stat().st_size for path in root.iterdir() if path.is_file())
+    if used + required > MAX_STORAGE or shutil.disk_usage(root).free < DISK_RESERVE + required:
+        raise InsufficientStorage()
+
+
 def save_part(root, path, stream, size, index=0, stride=0):
     if hasattr(root, "retire"):
         data = stream.read(size + 1)
@@ -58,10 +75,15 @@ def save_part(root, path, stream, size, index=0, stride=0):
             abort(400)
         root.write(path.name, index, data)
         return
-    with path.open("ab" if index else "xb") as output:
-        shutil.copyfileobj(stream, output, length=128 * 1024)
-        if output.tell() != index * stride + size:
-            abort(400)
+    try:
+        with path.open("ab" if index else "xb") as output:
+            shutil.copyfileobj(stream, output, length=128 * 1024)
+            if output.tell() != index * stride + size:
+                abort(400)
+    except OSError as error:
+        if error.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", None)):
+            raise InsufficientStorage()
+        raise
 
 
 def remove_copy(path):
@@ -438,6 +460,7 @@ def register(app, folder):
                 path = root / row["disk"]
                 if object_size(root, path) != index * stride:
                     abort(409)
+            check_local_capacity(root, required)
             save_part(root, path, stream, size, index, stride)
             if last:
                 db.execute("UPDATE ss1_objects SET proof=? WHERE id=?", (proof, fid))
@@ -478,8 +501,9 @@ def register(app, folder):
             if room["sent"] or room["batch"] != batch:
                 abort(409)
             used = db.execute("SELECT COALESCE(SUM(size),0) AS total FROM ss1_objects WHERE disk IS NOT NULL").fetchone()["total"]
-            if used + sum(item[2] for item in items) > MAX_STORAGE:
-                abort(507)
+            check_local_capacity(root, sum(item[2] for item in items))
+            if os.getenv("SHUBH_TRANSFER_FILES") != "local" and used + sum(item[2] for item in items) > MAX_STORAGE:
+                raise InsufficientStorage()
             deadline = min(room["expires"], time.time() + int(minutes) * 60)
             paths = []
             try:

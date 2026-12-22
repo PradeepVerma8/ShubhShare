@@ -1,5 +1,6 @@
 **
 !Dockerfile
+!Dockerfile.ec2
 !requirements.txt
 !requirements-production.txt
 !requirements-aws.txt
@@ -9,6 +10,16 @@
 !templates/**/*.html
 !static/**
 **/.env*
+**/.ec2/**
+**/pgdata/**
+**/postgres-data/**
+**/*.crt
+**/*.p12
+**/*.pfx
+**/*.csr
+**/*.srl
+**/*.sqlite*
+**/*.dump
 **/*.key
 **/*.pem
 **/*.db

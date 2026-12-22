@@ -1,0 +1,94 @@
+name: shubhshare-ec2
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: {max-size: "5m", max-file: "3"}
+services:
+  db:
+    <<: *common
+    image: postgres:17-alpine
+    networks: [private]
+    mem_limit: 256m
+    cpus: 0.75
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?required}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=peer
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./.ec2/server.key:/tls/server.key:ro
+      - ./.ec2/server.crt:/tls/server.crt:ro
+      - ./.ec2/ca.crt:/tls/ca.crt:ro
+      - ./scripts/ec2-db.sh:/docker-entrypoint-initdb.d/10-role.sh:ro
+      - ./ec2-hba.conf:/etc/pg_hba.conf:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        cp /tls/server.key /tls/server.crt /var/run/postgresql/
+        chown postgres:postgres /var/run/postgresql/server.*
+        chmod 600 /var/run/postgresql/server.*
+        exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/var/run/postgresql/server.crt -c ssl_key_file=/var/run/postgresql/server.key -c hba_file=/etc/pg_hba.conf -c shared_buffers=32MB -c work_mem=1MB -c maintenance_work_mem=16MB -c max_connections=20 -c max_wal_size=128MB -c min_wal_size=32MB
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=$$APP_DB_PASSWORD PGSSLMODE=verify-full PGSSLROOTCERT=/tls/ca.crt psql -h db -U share -d share -Atqc 'SELECT 1' >/dev/null"]
+      interval: 15s
+      timeout: 8s
+      retries: 5
+      start_period: 40s
+  app:
+    <<: *common
+    build:
+      context: .
+      dockerfile: Dockerfile.ec2
+    image: shubhshare:ec2
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [private, outbound]
+    ports: ["127.0.0.1:8080:8080"]
+    mem_limit: 384m
+    cpus: 1.25
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=96m,mode=1777"]
+    volumes:
+      - uploads:/data
+      - ./.ec2/ca.crt:/tls/ca.crt:ro
+    environment:
+      APP_ENV: production
+      SHUBH_HTTPS_ONLY: "1"
+      PUBLIC_BASE_URL: &origin ${PUBLIC_BASE_URL:?required}
+      SITE_BASE_URL: *origin
+      QUICKSHARE_PUBLIC_URL: *origin
+      QUICKEVENT_PUBLIC_URL: *origin
+      GOOGLE_PUBLIC_REDIRECT_URI: ${PUBLIC_BASE_URL}/quickevent/google/callback
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?required}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?required}
+      QUICKEVENT_TOKEN_ENCRYPTION_KEY: ${QUICKEVENT_TOKEN_ENCRYPTION_KEY:?required}
+      QUICKEVENT_ADMIN_PASSWORD: ${QUICKEVENT_ADMIN_PASSWORD:?required}
+      FLASK_SECRET_KEY: ${FLASK_SECRET_KEY:?required}
+      SUPPORT_SECRET_KEY: ${SUPPORT_SECRET_KEY:?required}
+      QUICKEVENT_STORAGE_PROVIDER: google_drive
+      QUICKEVENT_STORAGE_MODE: cloud_only
+      QUICKEVENT_STORAGE_DIR: /data/private/events
+      SHUBH_TRANSFER_DIR: /data/private/uploads
+      SHUBH_TRANSFER_FILES: local
+      SHUBH_TRANSFER_BACKEND: postgres
+      SHUBH_SUPPORT_BACKEND: postgres
+      SHUBH_TRANSFER_LIMIT_MB: ${SHUBH_TRANSFER_LIMIT_MB:-10}
+      SHUBH_TRANSFER_STORAGE_MB: ${SHUBH_TRANSFER_STORAGE_MB:-128}
+      SHUBH_TRANSFER_MINUTES: ${SHUBH_TRANSFER_MINUTES:-5}
+      DATABASE_URL: postgresql://share:${APP_DB_PASSWORD:?required}@db/share?sslmode=verify-full
+      PGSSLROOTCERT: /tls/ca.crt
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz',timeout=5)"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 30s
+networks:
+  private: {internal: true}
+  outbound: {}
+volumes:
+  postgres: {}
+  uploads: {}

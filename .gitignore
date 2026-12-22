@@ -2,6 +2,15 @@
 .env
 .env.*
 !.env.example
+.env.ec2
+!.env.ec2.example
+.ec2/
+pgdata/
+postgres-data/
+*.p12
+*.pfx
+*.csr
+*.srl
 
 # Local Storage
 /local/

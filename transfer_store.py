@@ -69,6 +69,14 @@ def store(folder):
     """Serialize admission, revocation, cleanup and publication across workers."""
     driver = backend()
     if driver == "postgres":
+        if os.getenv("SHUBH_TRANSFER_FILES") == "local":
+            from aws_store import connection
+            root = Path(folder) / "sealed-v1" / "postgres"
+            root.mkdir(mode=0o700, parents=True, exist_ok=True)
+            with connection() as db:
+                db.execute("SELECT pg_advisory_xact_lock(48171524)")
+                yield db, root
+            return
         from aws_store import parts
         with parts() as objects:
             yield objects.db, objects
