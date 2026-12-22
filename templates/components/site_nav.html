@@ -9,14 +9,14 @@
       <a href="{{ url_for('home') }}" data-section="home" {% if is_home %}aria-current="page"{% endif %}>{{ icon('house',18) }}Home</a>
       <button id="tool-toggle" type="button" data-section="tools" aria-expanded="false" aria-controls="tool-menu"
               {% if not in_events and (tool_id or current_key or (request.endpoint or '').startswith('seo_tool_') or request.endpoint == 'seo_info_all_tools') %}aria-current="page"{% endif %}>{{ icon('grid',18) }}All Tools{{ icon('chevron-down',16) }}</button>
-      <a href="{{ url_for('quickevent_home') }}" data-section="organization" {% if in_events %}aria-current="page"{% endif %}>{{ icon('building',18) }}Event</a>
+      <a href="{{ url_for('quickevent_home') }}" data-section="organization" {% if in_events %}aria-current="page"{% endif %}>{{ icon('building',18) }}QuickEvent</a>
     </nav>
     <div id="tool-menu" hidden>
       <a class="qs-directory" href="{{ url_for('seo_info_all_tools') }}">{{ icon('grid',18) }}View all tools</a>
       {% macro tool_group(heading) %}
       {% set keys = tool_menu[heading] %}
-      <details{% if heading == 'QR tools' %} class="qs-qr-group"{% endif %}>
-        <summary>{{ 'Event' if heading == 'QuickEvent' else heading }}</summary>
+      <details data-family="{{ heading }}"{% if heading == 'QR tools' %} class="qs-qr-group"{% endif %}>
+        <summary>{{ heading }}</summary>
         <div{% if heading == 'QR tools' %} class="qs-qr-links"{% endif %}>
         {% for key in keys if key in registry %}
         {% set item = registry[key] %}

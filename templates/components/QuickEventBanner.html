@@ -14,10 +14,12 @@
         {{ t('Create Event', 'इवेंट बनाएँ') }} {{ icon('arrow', 23) }}
       </a>
       <a class="ss-qe-banner-secondary" href="{{ url_for('quickevent_home', _anchor='guest-help') }}">
-        {{ t('How it works', 'कैसे काम करता है') }}
+        {{ icon('help', 18) }} {{ t('How it works', 'कैसे काम करता है') }}
       </a>
     </div>
   </div>
-  <img class="ss-qe-banner-phone" src="{{ url_for('static', filename='images/quickevent-wedding-gallery.webp') }}"
-       width="1254" height="1254" alt="QuickEvent wedding gallery preview with QR code" fetchpriority="high">
+  <div class="event-art">
+    <img src="{{ url_for('static', filename='images/event-prints.webp') }}" width="920" height="460" loading="lazy" alt="">
+    <img src="{{ url_for('static', filename='images/event-info.png') }}" width="74" height="74" loading="lazy" alt="QuickEvent information QR code">
+  </div>
 </section>

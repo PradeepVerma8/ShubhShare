@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1030 284" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="slope" x1="0" y1="0" x2="1" y2=".3">
+      <stop stop-color="#311579" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1b0f4e"/>
+    </linearGradient>
+    <linearGradient id="rim">
+      <stop stop-color="#996eff" stop-opacity="0"/>
+      <stop offset=".8" stop-color="#c48aff"/>
+      <stop offset="1" stop-color="#9e59ff"/>
+    </linearGradient>
+    <filter id="light" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="12"/></filter>
+    <path id="curve" d="M395 310C683 175 777 284 1050 109"/>
+  </defs>
+  <use href="#curve" fill="none" stroke="url(#rim)" stroke-width="26" filter="url(#light)"/>
+  <path d="M395 310C683 175 777 284 1050 109V310Z" fill="url(#slope)"/>
+  <use href="#curve" fill="none" stroke="url(#rim)" opacity=".7"/>
+</svg>

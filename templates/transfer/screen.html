@@ -9,7 +9,7 @@
 {% include "components/seo_head.html" %}
 <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
 {% for file in ['style','site-footer','platform','workspace','receive','transfer'] %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=16 if file in ('transfer','platform') else 15 if file == 'site-footer' else 14 if file == 'receive' else 12) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=20 if file == 'platform' else 16 if file == 'transfer' else 15 if file == 'site-footer' else 14 if file == 'receive' else 12) }}">
 {% endfor %}
 <script defer src="{{ url_for('static',filename='js/transfer/crypto.js', v=6) }}"></script>
 <script defer src="{{ url_for('static',filename='js/transfer/pairing.js', v=2) }}"></script>

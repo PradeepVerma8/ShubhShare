@@ -1,6 +1,10 @@
 {% macro icon(name, size=20) -%}
 <svg class="qs-icon" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-{%- if name == 'logo' %}<path d="M12 2v20M4 7l8-5 8 5M4 17l8 5 8-5M5 12h14" stroke-width="2.1"/>
+{%- if name == 'logo' %}<path d="M5 2h4v12h3l-5 8-5-8h3zM15 22h4V10h3l-5-8-5 8h3z" fill="currentColor" stroke="none"/>
+{%- elif name == 'folder-upload' %}
+  <path d="M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v2H2Z" fill="#bda4ff" stroke="none"/>
+  <path d="M2 8h20v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z" fill="#8950ee" stroke="none"/>
+  <path d="M12 18v-7m-3 3 3-3 3 3" stroke="white" stroke-width="1.6"/>
 {%- elif name == 'building' %}<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h1m4 0h1m-6 4h1m4 0h1m-5 10v-6h4v6M3 21h18"/>
 {%- elif name == 'chevron-down' %}<path d="m6 9 6 6 6-6"/>
 {%- elif name == 'qr-url' %}<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>
@@ -69,6 +73,8 @@
 {%- elif name == 'plus' %}<path d="M4 12h16M12 4v16"/>
 {%- elif name == 'zoom-in' %}<path d="M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M7 10.5h7M10.5 7v7"/>
 {%- elif name == 'zoom-out' %}<path d="M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M7 10.5h7"/>
+{%- elif name == 'merge-pages' %}<path d="M6 17H3V3h10v3M8 7h8l5 5v9H8zM16 7v5h5M11 16h7"/>
+{%- elif name == 'exchange' %}<path d="M3 7h18l-4-4m4 4-4 4m4 6H3l4 4m-4-4 4-4"/>
 {%- elif name == 'merge' %}<path d="M5 21v-4q0-4 7-6 7 2 7 6v4M12 11V3m-4 4 4-4 4 4"/>
 {%- elif name == 'split' %}<path d="M12 21v-6L4 5m0 6V5h6m4 0h6v6m0-6-6 7"/>
 {%- elif name == 'shield' %}<path d="M12 2l9 4v6q-1 6-9 10-8-4-9-10V6zM8 12l3 3 5-6"/>

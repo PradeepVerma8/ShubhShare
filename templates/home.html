@@ -5,14 +5,14 @@
 <link rel="preload" href="{{ url_for('static', filename='quickevent/inter.woff2') }}" as="font" type="font/woff2" crossorigin>
 <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
 <script defer src="{{ url_for('static', filename='js/tool-search.js', v=3) }}"></script>
-<script defer src="{{ url_for('static', filename='js/home-classic.js', v=11) }}"></script>
+<script defer src="{{ url_for('static', filename='js/home-classic.js', v=13) }}"></script>
 {% for file in ['style','site-footer','platform'] %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=15 if file in ('site-footer','platform') else 8) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=20 if file == 'platform' else 15 if file == 'site-footer' else 8) }}">
 {% endfor %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home-classic.css', v=17) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home-classic.css', v=20) }}">
 {% set quickevent_banner_enabled = true %}
 {% if quickevent_banner_enabled %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent-banner.css', v=3) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent-banner.css', v=6) }}">
 {% endif %}
 </head>
 <body class="qs-home">
@@ -22,12 +22,15 @@
 {%- endmacro %}
 {% include "components/site_nav.html" %}
 <main id="primary-content" class="qs-main">
-  {% if quickevent_banner_enabled %}{% include "components/QuickEventBanner.html" %}{% endif %}
   <section class="ss-transfer-row" aria-labelledby="main-heading">
-    <h1 id="main-heading">{{ t('File Transfer','फ़ाइल ट्रांसफ़र') }}</h1>
+    <div class="transfer-art" aria-hidden="true">{{ icon("folder-upload", 112) }}</div>
+    <div class="transfer-copy">
+    <h1 id="main-heading">{{ t('Share files','फ़ाइलें') }} <em>{{ t('instantly.','तुरंत शेयर करें।') }}</em></h1>
+    <p>{{ t('Use a QR code or a 6-digit code.', 'QR कोड या 6 अंकों के कोड का इस्तेमाल करें।') }}</p>
     <div class="qs-actions">
       <a href="{{ tools.transfer.route }}">{{ icon('plane') }}{{ t('Send Files','फ़ाइल भेजें') }}</a>
       <a href="{{ tools.receive.route }}">{{ icon('download') }}{{ t('Receive Files','फ़ाइल लें') }}</a>
+    </div>
     </div>
   </section>
 
@@ -36,17 +39,12 @@
       <h2 id="qs-all">{{ icon("grid",23) }} {{ t('Popular tools','लोकप्रिय टूल') }}</h2>
       <div class="qs-search" role="search">
         {{ icon('search') }}
-        <input id="qs-query" type="search" placeholder="Search tools" aria-label="Search tools" aria-controls="ss-results" list="tool-hints" aria-keyshortcuts="/" autocomplete="off" spellcheck="false" maxlength="80">
+        <input id="qs-query" type="search" placeholder="Search tools..." aria-label="Search tools" aria-controls="ss-results" list="tool-hints" aria-keyshortcuts="/" autocomplete="off" spellcheck="false" maxlength="80">
         <datalist id="tool-hints">
           {% for item in tools.values() %}<option value="{{ item.name }}"></option>{% endfor %}
         </datalist>
         <button type="button" id="qs-clear" aria-label="Clear search" hidden>{{ icon('close',19) }}</button>
       </div>
-    </div>
-    <div class="qs-suggestions">
-      {% for key in ["pdf-merge","pdf-split","pdf-compress","qr-scan"] %}
-      {% set item=tools[key] %}<a href="{{ item.public_url }}">{{ icon(key.split('-')[-1] if key.startswith('pdf-') else item.icon,16) }}{{ t(item.name,item.hindi) }}</a>
-      {% endfor %}
     </div>
     <p id="qs-feedback" role="status" aria-live="polite"></p>
     <div class="qs-filters" id="ss-filters" role="group" aria-label="Filter tools by category" hidden>
@@ -66,6 +64,12 @@
       <h3>{{ t('No matching tools found.', 'कोई टूल नहीं मिला।') }}</h3>
       <p>{{ t('Try UPI, JPG to PDF, scan or passport.', 'PDF, QR या फ़ोटो खोजें।') }}</p>
       <button type="button">{{ icon('grid',18) }}{{ t('Show all shortcuts','सभी शॉर्टकट दिखाएँ') }}</button>
+    </div>
+  {% if quickevent_banner_enabled %}{% include "components/QuickEventBanner.html" %}{% endif %}
+    <div class="qs-suggestions">
+      {% for key in ["pdf-merge","pdf-split","pdf-compress","qr-scan"] %}
+      {% set item=tools[key] %}<a href="{{ item.public_url }}">{{ icon(key.split('-')[-1] if key.startswith('pdf-') else item.icon,16) }}{{ t(item.name,item.hindi) }}</a>
+      {% endfor %}
     </div>
     <div class="ss-explore">
       <a href="#tools" id="explore-tools">{{ icon("grid",18) }}{{ t('Tool shortcuts','टूल शॉर्टकट') }}</a>
@@ -188,6 +192,12 @@
     </div>
   </section>
 </main>
+<nav class="mobile-dock" aria-label="Quick navigation">
+  <a href="#primary-content" aria-current="location">{{ icon('house') }}{{ t('Home','होम') }}</a>
+  <a href="{{ url_for('seo_info_all_tools') }}">{{ icon('grid') }}{{ t('Tools','टूल') }}</a>
+  <a href="{{ tools['qr-scan'].route }}">{{ icon('qr-scan') }}{{ t('Scan','स्कैन') }}</a>
+  <button type="button" id="dock-stars" aria-controls="qs-shortcuts">{{ icon('star') }}{{ t('Favorites','पसंदीदा') }}</button>
+</nav>
 {% include "components/site_footer.html" %}
 </body>
 </html>

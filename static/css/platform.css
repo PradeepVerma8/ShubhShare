@@ -1,15 +1,15 @@
 /* Shared color, spacing and control styles for the public site. */
 :root {
-    --bg:#0a0a13; --bg-soft:#10101e; --surface:#141422; --surface-2:#1a1a2b; --surface-3:#212036;
-    --text:#f7f7ff; --muted:#afb0c7; --border:#2b2b41; --primary:#7043ea; --primary-2:#b69cff;
+    --bg:#090a16; --bg-soft:#10101e; --surface:#17192d; --surface-2:#1c1e35; --surface-3:#212036;
+    --text:#f7f7ff; --muted:#afb0c7; --border:#343650; --primary:#7c3aed; --primary-2:#b794ff;
     --danger:#ff8597; --shadow:0 8px 28px #00000017;
-    --wash:#936bff1a; --highlight:#b099ff; --purple:linear-gradient(112deg,#8051ef,#6032db);
+    --wash:#936bff1a; --highlight:#b099ff; --purple:linear-gradient(112deg,#9447fa,#7024ea);
     --gutter:clamp(16px,4.8vw,70px); --content:min(1180px, 100% - var(--gutter)*2);
     --nav-height:76px;
 }
 :root[data-theme=light] {
-    --bg:#f7f7fe; --bg-soft:#f1effb; --surface:#fff; --surface-2:#f8f7ff; --surface-3:#eeeafc;
-    --text:#19182d; --muted:#55566e; --border:#dbdaea; --primary:#6635da; --primary-2:#6332c7;
+    --bg:#f7f8fd; --bg-soft:#f1effb; --surface:#fff; --surface-2:#f8f7ff; --surface-3:#eeeafc;
+    --text:#19182d; --muted:#55566e; --border:#dbdaea; --primary:#7135e4; --primary-2:#6332c7;
     --danger:#b5183f; --success:#117a44; --shadow:0 6px 26px #3424770b;
     --wash:#703ee610; --highlight:#622cc6;
 }
@@ -126,7 +126,7 @@ summary { cursor:pointer; }
 
 
 .qs-top {
-    --nav-bg:#0b0b14; --nav-text:#f5f5ff; --nav-muted:#b8b8cc; --nav-accent:#a78bfa; --nav-line:#252535;
+    --nav-bg:#0b0b18; --nav-text:#f5f5ff; --nav-muted:#b8b8cc; --nav-accent:#a78bfa; --nav-line:#252535;
     position:sticky; top:0; z-index:35; flex:none;
     background:var(--nav-bg); color:var(--nav-text); border-bottom:1px solid var(--nav-line);
 }
@@ -137,7 +137,7 @@ summary { cursor:pointer; }
     display:flex; align-items:center;
 }
 .qs-nav-wrap {
-    width:92%; max-width:1440px; margin:auto; height:var(--nav-height);
+    width:92%; max-width:1280px; margin:auto; height:var(--nav-height);
     justify-content:space-between; gap:12px; white-space:nowrap;
 }
 .qs-top .brand { min-height:44px; font-size:19px; font-weight:750; letter-spacing:-.035em; color:inherit; gap:8px; }
@@ -162,7 +162,7 @@ summary { cursor:pointer; }
     justify-content:center; width:44px; height:44px; border-radius:11px; border:1px solid var(--nav-line);
 }
 .qs-nav-end button { display:grid; place-items:center; }
-.qs-login { gap:7px; width:auto; padding:0 18px; background:#6536d4; color:white; font-size:14px; font-weight:600; }
+.qs-login { gap:7px; width:auto; padding:0 18px; background:var(--purple); color:white; font-size:14px; font-weight:600; }
 .qs-top .qs-login:hover { background:#5526bd; color:white; }
 @keyframes qs-dropdown { from { opacity:0; translate:0 -6px; } }
 #tool-menu { animation:qs-dropdown .17s ease-out; }
@@ -231,3 +231,29 @@ summary { cursor:pointer; }
 
 .tool-links [hidden], .seo-directory [hidden] { display:none; }
 #directory-query { flex:1 1 160px; min-width:0; max-width:440px; padding:10px; min-height:44px; background:var(--surface); border:1px solid var(--border); border-radius:10px; font-size:16px; color:var(--text); }
+
+@media(min-width:920px) {
+    .qs-top .brand { font-size:clamp(23px,2.4vw,28px); font-weight:800; }
+    .qs-nav > [data-section] { font-size:16px; font-weight:550; }
+    .qs-top .brand-mark { width:46px; height:46px; }
+    .qs-top .brand-mark svg { width:30px; height:30px; }
+    .qs-nav-end { gap:20px; }
+    .qs-nav-end #qs-theme { border:0; }
+    .qs-nav-end #qs-theme svg { width:26px; height:26px; }
+    .qs-nav-end .qs-login { position:relative; font-size:16px; }
+    .qs-nav-end .qs-login::before { content:""; position:absolute; left:-12px; height:62%; border-left:1px solid var(--nav-muted); }
+}
+#tool-menu summary::before {
+    content:""; display:inline-block; width:9px; height:9px; border-radius:50%;
+    background:var(--family,var(--primary-2)); margin-right:8px;
+}
+[data-family="PDF tools"] { --family:#fb6174; }
+[data-family="Image tools"] { --family:#489afa; }
+[data-family="Passport tools"] { --family:#10bdce; }
+[data-family="QR tools"] { --family:#22bd70; }
+[data-family="QuickEvent"] { --family:linear-gradient(120deg,#965aff,#ff61ba); }
+.qs-tool :is(input,textarea,select):focus-visible { outline:2px solid var(--primary-2); outline-offset:2px; }
+.qs-footer .qs-footer-inner { max-width:1280px; }
+@media(prefers-reduced-motion:reduce) {
+    #tool-menu, .qs-nav, .qs-nav * { transition:none; animation:none; }
+}

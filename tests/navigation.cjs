@@ -1,7 +1,7 @@
 process.env.TEST_PUBLIC_PAGES = "1"
 require("./transfer_browser.cjs")(async ({openPage, evaluate, assert, size, send, key, shot, sleep, navigate}) => {
     const pages = {
-        "/":"Home", "/quickevent":"Event", "/send":"All Tools", "/receive":"All Tools",
+        "/":"Home", "/quickevent":"QuickEvent", "/send":"All Tools", "/receive":"All Tools",
         "/scanner":"All Tools", "/converter":"All Tools", "/passport":"All Tools", "/qr-generator":"All Tools",
         "/all-tools":"All Tools", "/guides":"", "/about":"", "/contact":"",
         "/privacy-policy":"", "/terms":"", "/help":""
@@ -26,7 +26,7 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, assert, size, send
                     if (mobile) menu.click()
                     const items = [...document.querySelectorAll("#qs-nav > [data-section]")]
                     const bad = []
-                    if (items.map(a=>a.textContent).join() !== "Home,All Tools,Event") bad.push("labels")
+                    if (items.map(a=>a.textContent).join() !== "Home,All Tools,QuickEvent") bad.push("labels")
                     if (find("#qs-language") || document.documentElement.dataset.theme !== theme) bad.push("preferences")
                     const boxes = [find(".qs-top .brand"),...items,...find(".qs-nav-end").children].filter(n=>n.offsetWidth).map(n=>n.getBoundingClientRect())
                     if (boxes.some((a,i)=>a.height<44 || a.left<0 || a.right>innerWidth || boxes.slice(i+1).some(b=>a.x<b.right-1 && b.x<a.right-1 && a.y<b.bottom-1 && b.y<a.bottom-1))) bad.push("bounds")
@@ -47,7 +47,7 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, assert, size, send
                     await key("ArrowDown")
                     assert(await evaluate("document.activeElement.matches('.qs-directory')"))
                     assert(await evaluate(() => {
-                        const group = [...document.querySelectorAll("#tool-menu summary")].find(s=>s.textContent==="Event")
+                        const group = [...document.querySelectorAll("#tool-menu summary")].find(s=>s.textContent==="QuickEvent")
                         const organization = document.querySelector("[data-section=organization]")
                         return organization.pathname==="/quickevent" && group?.parentElement.querySelector("a").pathname===organization.pathname &&
                             group.getBoundingClientRect().top < innerHeight &&

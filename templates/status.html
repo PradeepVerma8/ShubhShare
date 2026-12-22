@@ -7,7 +7,7 @@
   <title>{{ status }} · {{ heading }} | {{ site_name }}</title>
   <script src="{{ url_for('static', filename='js/theme.js', v=2) }}"></script>
   {% for file in ['style','site-footer','platform'] %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=15 if file in ('site-footer','platform') else 7) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=20 if file == 'platform' else 15 if file == 'site-footer' else 7) }}">
   {% endfor %}
 </head>
 <body>

@@ -22,12 +22,20 @@
         });
         let visible = [];
         let category = 'primary';
+        const compact = matchMedia('(max-width:759px)');
+        compact.addEventListener('change', update);
 
         function update() {
             const query = normalize(search.value);
             const searching = Boolean(search.value.trim());
             visible = searching ? (query ? ranked(tools, query) : []) : tools.filter(({card, group}) =>
                 category === 'primary' ? card.hasAttribute('data-primary') : category === 'all' || group.includes(category));
+            // The compact layout puts Create QR before Convert files. Keep tab order in sync.
+            if (!searching && category === 'primary' && compact.matches) {
+                const convert = visible.findIndex(tool => tool.card.dataset.key === 'convert');
+                const qr = visible.findIndex(tool => tool.card.dataset.key === 'qr');
+                if (convert >= 0 && qr > convert) visible.splice(convert, 0, visible.splice(qr, 1)[0]);
+            }
             const count = visible.length;
             const matches = new Set(visible);
             for (const tool of tools) tool.card.hidden = !matches.has(tool);
@@ -67,6 +75,13 @@
                 get('tools').scrollIntoView({block:'start'});
             }
         }
+        get('dock-stars').addEventListener('click', () => {
+            setPanel(get('qs-access'), true);
+            const panel = get('qs-shortcuts');
+            panel.tabIndex = -1;
+            panel.focus({preventScroll:true});
+            panel.scrollIntoView({block:'start'});
+        });
         function reset() {
             search.value = '';
             selectCategory('primary');

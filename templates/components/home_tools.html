@@ -2,12 +2,23 @@
 {% macro card(key, symbol, group, href, name, hindi, desc, detail, words='', primary=false) -%}
 <a class="qs-item tone-{{ symbol }}" href="{{ href }}" data-key="{{ key }}" data-name="{{ name }}"
    data-group="{{ group }}" data-words="{{ words }}" data-search="{{ tools[key].search_text }}" {% if primary %}data-primary{% else %}hidden{% endif %}>
-  <span class="qs-badge">{{ icon(symbol,32) }}</span>
+  <span class="qs-badge">{{ icon({'pdf-merge':'merge-pages','convert':'exchange'}.get(key,symbol),32) }}</span>
   <div><h3>{{ t(name,hindi) }}</h3><p>{{ t(desc,detail) }}</p></div>
+  <span class="card-next">{{ icon('chevron-down',18) }}</span>
 </a>
 {%- endmacro %}
 
-{% for item in tools.values() %}
-{{ card(item.key, item.icon, item.groups, item.public_url, item.name, item.hindi,
-        item.description, item.detail, item.keywords, item.primary) }}
+{% set featured = {
+ 'scan': ('Scan to PDF', 'Scan documents and save as a PDF.'),
+ 'pdf-merge': ('Merge PDF', 'Combine multiple PDF files into one.'),
+ 'convert': ('Convert files', 'Convert between popular file formats.'),
+ 'qr': ('Create QR', 'Generate a QR code for links, text, or files.'),
+ 'qr-scan': ('Scan QR', 'Scan any QR code instantly.'),
+ 'photo': ('Passport photos', 'Create passport-size photos with the right size.')
+} %}
+{% for key in featured|list + tools.keys()|reject('in', featured)|list %}
+{% set item = tools[key] %}
+{% set name, desc = featured.get(key, (item.name, item.description)) %}
+{{ card(key, 'merge' if key == 'pdf-merge' else item.icon, item.groups, item.public_url, name,
+        item.hindi, desc, item.detail, item.keywords, key in featured) }}
 {% endfor %}
