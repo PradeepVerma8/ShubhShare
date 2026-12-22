@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/site-footer.css', v=15) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=16) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+<link rel="stylesheet" href="/static/css/qr-studio.css">
 </head>
 {% set tool_id, tool_name, tool_desc, steps = "qr", "QuickQR", "Create a QR code for a link, text, Wi-Fi or other details.", ["Choose a QR type", "Enter your information", "Generate and save your code"] %}
 {% from 'components/ui.html' import icon as action_icon %}
@@ -18,6 +19,7 @@
     
 
     {% include "components/tool_intro.html" %}
+    {% include "components/qr_directory.html" %}
     <nav class="quickqr-tabs" aria-label="QuickQR modes">
         <button type="button" class="quickqr-tab active" data-tab="generate">{{ action_icon('qr',18) }}Generate QR</button>
         <button type="button" class="quickqr-tab" data-tab="scan">{{ action_icon('qr-scan',18) }}Scan QR</button>
@@ -49,8 +51,14 @@
                     <div id="dynamicForm" class="dynamic-form"></div>
                     <p class="field-warning" id="qrValidation" role="alert" hidden></p>
 
+                    <datalist id="callingCodes">{% for code in [91,1,44,61,971,92,977,880,94,81,49,33,65,27,55] %}<option value="+{{ code }}">{% endfor %}</datalist>
+                    <label><input type="checkbox" id="autoPreview"> Live preview while typing</label>
                     <details class="qs-options"><summary>Colors, style and logo</summary>
                     <section class="custom-section">
+                        <div class="studio">
+                        <label>Design template<select id="designPreset"><option value="">Custom</option></select></label>
+                        <div class="actions">{% for id,label,icon in [('saveDesign','Save style','star'),('loadDesign','Reuse style','clock'),('exportDesign','Download style','download')] %}<button class="btn secondary" id="{{ id }}" type="button">{{ action_icon(icon,17) }}{{ label }}</button>{% endfor %}</div>
+                        <output id="presetStatus"></output></div>
                         <h3>QR Code Color</h3>
                         <div class="color-presets" id="foregroundPresets">
                             <button type="button" class="color-preset active" data-color="#111827" style="--swatch:#111827" aria-label="Black"></button>
@@ -104,11 +112,24 @@
                 </div>
 
                 <aside class="quickqr-card quickqr-preview-card">
+                    <output class="studio" id="qrDetails"></output>
                     <div class="preview-wrap"><div id="qrPreview" class="qr-preview" aria-label="QR code preview"></div></div>
                     <div id="qrStatus" class="qr-status" role="status" hidden></div>
                     <button id="testQrBtn" type="button" class="btn secondary test-btn" disabled>{{ action_icon('qr',18) }}Test QR Code</button>
                     <p id="testResult" class="test-result" aria-live="polite"></p>
 
+                    <details class="studio">
+                        <summary>{{ action_icon('print') }} Poster and transparent PNG</summary>
+                        <div class="stack">
+                            <label>Shop name or heading<input id="posterTitle" maxlength="75"></label>
+                            <label>Caption or call to action<input id="posterCaption" maxlength="90" placeholder="Scan to pay"></label>
+                            <label>Frame<select id="posterFrame"><option>Brand</option><option>Black</option><option>None</option></select></label>
+                            <button disabled class="btn secondary" id="posterSave" type="button">{{ action_icon('download') }}Download framed PNG</button>
+                            <p>Transparent PNG requires a white background, solid dark dots and no logo. Use only on a light surface.</p>
+                            <button disabled class="btn secondary" id="alphaSave" type="button">{{ action_icon('image') }}Transparent PNG</button>
+                            <a href="/qr/doctor">{{ action_icon('diagnosis') }} Check a saved image with QR Doctor</a>
+                        </div>
+                    </details>
                     <div class="export-grid">
                         <button type="button" class="export-card" data-export="png" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M5 21h14"/></svg><span>Download PNG</span></button>
                         <button type="button" class="export-card" data-export="svg" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M5 21h14"/></svg><span>Download SVG</span></button>
@@ -164,6 +185,24 @@
                     <textarea id="bulkInput" rows="10" placeholder="https://example.com&#10;Hello from QuickQR&#10;Another value"></textarea>
                     <div class="bulk-meta"><span id="bulkCount">0 values</span><button id="importCsv" type="button" class="btn secondary">{{ action_icon('upload',18) }}Import CSV</button><input id="csvInput" type="file" accept=".csv,text/csv" hidden></div>
                     <div class="camera-buttons"><button id="generateBulk" type="button" class="btn">{{ action_icon('qr',18) }}Generate All</button><button id="clearBulk" type="button" class="btn secondary">{{ action_icon('close',18) }}Clear All</button></div>
+                    <div class="studio"><div class="actions">
+                    <button class="btn secondary" id="cancelBatch">{{ action_icon('close') }}Cancel</button>
+                    <button class="btn secondary" id="sampleBatch">{{ action_icon('file') }}CSV template</button>
+                    <button class="btn secondary" id="checkBatch">{{ action_icon('check') }}Check rows</button>
+                    <a href="/qr/print-studio">{{ action_icon('print') }}Label sheets</a></div>
+                    <details><summary>{{ action_icon('grid') }} Map CSV columns and edit rows</summary>
+                    <p>Use one record per line with a header. Select the value column and optionally a filename or label. Check the preview before applying.</p>
+                    <label>CSV with headings<input type="file" id="batchFile" accept=".csv,text/csv"></label>
+                    <div id="batchMapping" hidden>
+                    <div class="row">
+                    <label>Value<select id="valueColumn"></select></label>
+                    <label>Filename<select id="nameColumn"></select></label>
+                    <label>Label<select id="labelColumn"></select></label>
+                    </div>
+                    <div id="batchCells"></div>
+                    <button id="applyColumns" class="btn secondary">{{ action_icon('check') }}Apply rows</button>
+                    </div></details>
+                    <output id="batchReport"></output></div>
                     <div id="bulkProgress" class="bulk-progress" aria-live="polite"></div>
                 </div>
                 <aside class="quickqr-card bulk-settings">
@@ -190,7 +229,10 @@
 <script src="{{ url_for('static', filename='js/tool-libraries.js',v=2) }}"></script>
 <script src="{{ url_for('static', filename='js/transfer/handoff.js') }}"></script>
 <script src="{{ url_for('static', filename='js/tool-router.js', v=2) }}"></script>
-<script src="{{ url_for('static', filename='js/quickqr.js', v=17) }}" data-transfer-mb="{{ transfer_limit_mb|default(10) }}"></script>
+<script src="/static/js/qr-vcard.js"></script>
+<script src="{{ url_for('static', filename='js/quickqr.js', v=20) }}" data-transfer-mb="{{ transfer_limit_mb|default(10) }}"></script>
+<script src="/static/js/qr-design.js"></script>
+<script src="/static/js/qr-directory.js"></script>
 {% include "components/site_footer.html" %}
 </body>
 </html>

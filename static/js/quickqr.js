@@ -76,9 +76,7 @@
         return String(value).replace(/([\\;,])/g, "\\$1").replace(/\n/g, "\\n");
     }
 
-    function escapeVCard(value) {
-        return String(value).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
-    }
+
 
     function phoneDigits(value) {
         return String(value).replace(/[^\d]/g, "");
@@ -131,7 +129,7 @@
                 (document.getElementById("wifiHidden").checked ? "true" : "false") + ";;";
         }
         if (type === "whatsapp") {
-            const number = phoneDigits(get("whatsappCountry")) + phoneDigits(get("whatsappNumber"));
+            const number = internationalNumber(get("whatsappCountry"), get("whatsappNumber")).slice(1);
             if (number.length < 8) throw new Error("Enter a valid phone number.");
             const message = get("whatsappMessage");
             return "https://wa.me/" + number + (message ? "?text=" + encodeURIComponent(message) : "");
@@ -151,7 +149,11 @@
             return "mailto:" + recipient + (params.length ? "?" + params.join("&") : "");
         }
         if (type === "phone") {
-            return "tel:" + internationalNumber(get("phoneCountry"), get("phoneNumber"));
+            const input = get("phoneNumber").replace(/[\s()-]/g, "");
+            if (!/^\+?\d{5,15}$/.test(input) || !/[1-9]/.test(input)) {
+                throw new Error("Enter a valid phone number.");
+            }
+            return "tel:" + input;
         }
         if (type === "sms") {
             const number = internationalNumber(get("smsCountry"), get("smsNumber"));
@@ -164,19 +166,8 @@
             const phone = get("contactPhone"), email = get("contactEmail");
             if (!first && !last) throw new Error("Enter at least a contact name.");
             if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
-            const lines = [
-                "BEGIN:VCARD", "VERSION:3.0",
-                "N:" + escapeVCard(last) + ";" + escapeVCard(first) + ";;;",
-                "FN:" + escapeVCard((first + " " + last).trim())
-            ];
-            if (phone) lines.push("TEL:" + escapeVCard(phone));
-            if (email) lines.push("EMAIL:" + escapeVCard(email));
-            if (get("contactCompany")) lines.push("ORG:" + escapeVCard(get("contactCompany")));
-            if (get("contactTitle")) lines.push("TITLE:" + escapeVCard(get("contactTitle")));
-            if (get("contactWebsite")) lines.push("URL:" + escapeVCard(normalizeUrl(get("contactWebsite"))));
-            if (get("contactAddress")) lines.push("ADR;TYPE=HOME:;;" + escapeVCard(get("contactAddress")) + ";;;;");
-            lines.push("END:VCARD");
-            return lines.join("\r\n");
+            return window.buildQRCard({first,last,phone,email,company:get("contactCompany"),role:get("contactTitle"),
+                website:get("contactWebsite") && normalizeUrl(get("contactWebsite")),address:get("contactAddress")});
         }
         if (type === "location") {
             const lat = get("locationLat"), lng = get("locationLng");
@@ -231,6 +222,7 @@
                 params.set("am", numeric.toFixed(2));
             }
             if (get("upiNote")) params.set("tn", get("upiNote"));
+            if (get("upiReference")) params.set("tr", get("upiReference"));
             return "upi://pay?" + params.toString().replaceAll("+", "%20");
         }
         if (type === "social") {
@@ -244,7 +236,7 @@
                 linkedin: "https://linkedin.com/in/",
                 facebook: "https://facebook.com/",
                 telegram: "https://t.me/",
-                twitter: "https://x.com/"
+                github: "https://github.com/", pinterest: "https://www.pinterest.com/", snapchat: "https://www.snapchat.com/add/", whatsapp: "https://wa.me/", twitter: "https://x.com/"
             };
             if (!base[platform]) throw new Error("Choose a social media platform.");
             return base[platform] + entry.replace(/^@/, "");
@@ -271,7 +263,7 @@
         },
         whatsapp: {
             heading: "WhatsApp QR Code", description: "Create a WhatsApp click-to-chat link.",
-            html: '<div class="field-row"><label>Country code<input id="whatsappCountry" type="tel" value="+91"></label><label>Mobile number<input id="whatsappNumber" type="tel" placeholder="9876543210"></label></div><label>Optional message<textarea id="whatsappMessage" placeholder="Hello"></textarea></label>'
+            html: '<div class="field-row"><label>Country code<input list="callingCodes" id="whatsappCountry" type="tel" value="+91"></label><label>Mobile number<input id="whatsappNumber" type="tel" placeholder="9876543210"></label></div><label>Optional message<textarea id="whatsappMessage" placeholder="Hello"></textarea></label>'
         },
         email: {
             heading: "Email QR Code", description: "Open the device email app with prefilled fields.",
@@ -290,8 +282,8 @@
             html: '<label>UPI ID or number<input id="upiId" type="text" autocapitalize="none" placeholder="name@bank or 10-digit number"></label><div id="upiNumberFields" hidden><label>UPI handle<input id="upiHandle" type="text" autocapitalize="none" placeholder="@bank"></label><p class="privacy-warning">Use this only if your UPI ID starts with this number. Otherwise paste your full UPI ID above. Check the exact address in your payment app.</p><output id="upiAddress"></output></div><label>Payee name<input id="upiName" type="text" placeholder="Example"></label><label>Amount in INR (optional)<input id="upiAmount" type="number" min="0.01" step="0.01"></label><label>Payment note<input id="upiNote" type="text" placeholder="Payment note"></label><p class="privacy-warning">Do not enter UPI PIN, bank passwords, debit card details or sensitive credentials.</p>'
         },
         phone: {
-            heading: "Phone QR Code", description: "Generate a phone dialer link.",
-            html: '<div class="field-row"><label>Country code<input id="phoneCountry" type="tel" value="+91"></label><label>Phone number<input id="phoneNumber" type="tel" placeholder="9876543210"></label></div>'
+            heading: "Phone QR Code", description: "Scan to open the dialpad. No country code is added automatically.",
+            html: '<label>Phone number<input id="phoneNumber" type="tel" placeholder="9876543210"></label>'
         },
         sms: {
             heading: "SMS QR Code", description: "Generate an SMS payload without sending it automatically.",
@@ -299,7 +291,7 @@
         },
         social: {
             heading: "Social Media QR Code", description: "Create a profile or social page link.",
-            html: '<label>Platform<select id="socialPlatform"><option value="instagram">Instagram</option><option value="youtube">YouTube</option><option value="linkedin">LinkedIn</option><option value="facebook">Facebook</option><option value="telegram">Telegram</option><option value="twitter">X / Twitter</option></select></label><label>Username or profile URL<input id="socialProfile" type="text" placeholder="@username or https://..."></label>'
+            html: '<label>Platform<select id="socialPlatform"><option value="instagram">Instagram</option><option value="youtube">YouTube</option><option value="linkedin">LinkedIn</option><option value="facebook">Facebook</option><option value="telegram">Telegram</option><option value="twitter">X / Twitter</option><option value="github">GitHub</option><option value="pinterest">Pinterest</option><option value="snapchat">Snapchat</option><option value="whatsapp">WhatsApp</option><option value="web">Website (full URL)</option></select></label><label>Username or profile URL<input id="socialProfile" type="text" placeholder="@username or https://..."></label>'
         },
         quickshare: {
             heading: "File Transfer QR", description: "Scan this code to connect to the sender.",
@@ -358,6 +350,16 @@
         document.getElementById("payloadHeading").textContent = def.heading;
         document.getElementById("payloadDescription").textContent = def.description;
         document.getElementById("dynamicForm").innerHTML = def.html;
+        const extra = {
+            upi: '<label>Transaction reference (optional)<input id="upiReference" maxlength="35"></label><p>Confirm the recipient in your payment app. A QR code does not confirm payment. Never share a PIN or OTP.</p>',
+            whatsapp: '<label>Message template<select id="messagePreset"><option value="">Custom</option><option>I would like to place an order.</option><option>I need customer support.</option><option>Can I book an appointment?</option><option>Can you share product details?</option></select></label>',
+            social: '<a href="/qr/multi-action">Create a multi-link profile</a>',
+            contact: '<a href="/qr/digital-card">Publish a digital visiting card</a>'
+        };
+        if (extra[type]) document.getElementById("dynamicForm").insertAdjacentHTML("beforeend", extra[type]);
+        document.getElementById("messagePreset")?.addEventListener("input", e => {
+            document.getElementById("whatsappMessage").value = e.target.value;
+        });
         bindDynamicForm();
         if (type === "quickshare") pairingInvitation();
         debouncedPayloadUpdate();
@@ -425,7 +427,7 @@
         });
     }
 
-    const outputs = document.querySelectorAll("[data-export], #copyQrImage, #copyPayload, #sendQuickShare, #testQrBtn");
+    const outputs = document.querySelectorAll("[data-export], #copyQrImage, #copyPayload, #sendQuickShare, #testQrBtn, #posterSave, #alphaSave");
     let revision = 0, payloadTimer, live = false, logoTask = 0;
     function validation(message = "") {
         const label = document.getElementById("qrValidation");
@@ -434,6 +436,7 @@
         label.textContent = message;
     }
     function invalidate() {
+        document.getElementById("qrDetails")?.replaceChildren();
         validation();
         ++revision;
         clearTimeout(payloadTimer);
@@ -451,7 +454,7 @@
 
     function debouncedPayloadUpdate() {
         invalidate();
-        if (!live && !(state.type === "upi" && document.getElementById("upiName")?.value.trim() &&
+        if (!live && !document.getElementById("autoPreview")?.checked && !(state.type === "upi" && document.getElementById("upiName")?.value.trim() &&
             document.getElementById("upiId")?.value.trim())) return;
         const version = revision;
         payloadTimer = setTimeout(() => {
@@ -550,6 +553,18 @@
             state.qr = qr;
             state.payload = payload;
             live = true;
+            const details = document.getElementById("qrDetails");
+            if (details && ["whatsapp","location","upi"].includes(state.type)) {
+                details.textContent = payload;
+                if (state.type !== "upi" && isSafeUrl(payload)) {
+                    const link = document.createElement("a");
+                    link.href = payload;
+                    link.rel = "noopener noreferrer";
+                    link.target = "_blank";
+                    link.textContent = state.type === "location" ? "Open map" : "Open WhatsApp";
+                    details.append(document.createElement("br"), link);
+                }
+            }
             document.getElementById("qrStatus").textContent = "QR code generated";
             document.getElementById("qrStatus").hidden = false;
             outputs.forEach(button => button.disabled = false);
@@ -568,7 +583,7 @@
 
     function luminance(hex) {
         const rgb = hex.match(/[a-f\d]{2}/gi).map(value => parseInt(value, 16) / 255);
-        const linear = rgb.map(value => value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 12.95, 2.4));
+        const linear = rgb.map(value => value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4));
         return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
     }
 
@@ -609,6 +624,21 @@
         let blob;
         try {
             blob = await qr.getRawData(format);
+            // Some print renderers ignore clip paths. Paint solid layers as actual shapes.
+            if (format === "svg" && document.getElementById("gradientType").value === "solid") {
+                const doc = new DOMParser().parseFromString(await blob.text(), "image/svg+xml");
+                for (const rect of doc.querySelectorAll("svg > rect[clip-path]")) {
+                    const id = rect.getAttribute("clip-path").match(/#([\w-]+)/)?.[1];
+                    const clip = doc.getElementById(id);
+                    if (!clip) continue;
+                    const group = doc.createElementNS("http://www.w3.org/2000/svg", "g");
+                    group.setAttribute("fill",rect.getAttribute("fill"));
+                    group.append(...clip.children);
+                    clip.remove();
+                    rect.replaceWith(group);
+                }
+                blob = new Blob([new XMLSerializer().serializeToString(doc)], {type:"image/svg+xml"});
+            }
             if (!blob?.size) throw new Error();
         } catch {
             throw new Error("QR export failed. Try a lower resolution or another format.");
@@ -645,6 +675,56 @@
             URL.revokeObjectURL(link.href);
             link.remove();
         }, 1000);
+    }
+
+    async function extraPNG(transparent) {
+        const get = id => document.getElementById(id).value.trim();
+        const version = revision;
+        const expected = state.payload;
+        if (transparent && (state.logo || get("backgroundPicker").toLowerCase() !== "#ffffff" ||
+            get("gradientType") !== "solid" || !document.getElementById("contrastWarning").hidden)) {
+            throw Error("Choose white behind solid dark dots and remove the logo first.");
+        }
+        const image = await createImageBitmap(await rawBlob("png"));
+        const side = image.width;
+        const pad = transparent ? 0 : Math.round(side * .14);
+        const page = document.createElement("canvas");
+        page.width = side;
+        page.height = side + 2 * pad;
+        const ctx = page.getContext("2d");
+        ctx.fillStyle = "white";
+        ctx.fillRect(0,0,page.width,page.height);
+        ctx.drawImage(image,0,pad);
+        image.close();
+        if (!transparent) {
+            ctx.fillStyle = get("posterFrame")==="Brand" ? "#51309a" : "#151824";
+            ctx.textAlign = "center";
+            ctx.font = "bold "+Math.round(side*.056)+"px sans-serif";
+            ctx.fillText(get("posterTitle"),side/2,pad*.75,side*.90);
+            ctx.fillText(get("posterCaption"),side/2,side+pad*1.55,side*.90);
+            if (get("posterFrame")!=="None") {
+                ctx.strokeStyle = ctx.fillStyle;
+                ctx.lineWidth = side*.025;
+                ctx.strokeRect(0,0,side,page.height);
+            }
+        } else {
+            const pixels = ctx.getImageData(0,0,side,side);
+            const d = pixels.data;
+            for(let i=0;i<d.length;i+=4) if(d[i]===255 && d[i+1]===255 && d[i+2]===255)d[i+3]=0;
+            ctx.putImageData(pixels,0,0);
+        }
+        const result = await new Promise(resolve=>page.toBlob(resolve));
+        if(!result || version!==revision)throw Error("Settings changed or image export failed.");
+        const rendered = await createImageBitmap(result);
+        ctx.fillStyle = "white";
+        ctx.fillRect(0,0,page.width,page.height);
+        ctx.drawImage(rendered,0,0);
+        rendered.close();
+        if(version!==revision || decodeImage(page)?.data!==expected)throw Error("Could not verify this design. Choose a simpler style.");
+        downloadBlob(result,safeFilename()+(transparent?"_transparent.png":"_poster.png"));
+    }
+    for(const id of ["posterSave","alphaSave"]) {
+        document.getElementById(id)?.addEventListener("click",()=>extraPNG(id==="alphaSave").catch(showQRFailure));
     }
 
     async function pdfBlob(version) {
@@ -704,7 +784,7 @@
     // A large raster can defeat a decoder's thresholding. Retry the same pixels
     // at camera-like scales, never a regenerated or simplified QR.
     function decodeImage(image) {
-        const width = image.naturalWidth, height = image.naturalHeight;
+        const width = image.naturalWidth || image.width, height = image.naturalHeight || image.height;
         const canvas = document.createElement("canvas");
         const context = canvas.getContext("2d", { willReadFrequently: true });
         const largest = Math.max(width, height);
@@ -837,6 +917,8 @@
             document.getElementById("resolution").value = "1024";
             document.getElementById("qrMargin").value = "4";
             document.getElementById("qrFilename").value = "QuickQR_Code";
+            for (const id of ["posterTitle","posterCaption"]) document.getElementById(id).value = "";
+            document.getElementById("posterFrame").selectedIndex=0;
             ++logoTask;
             state.logo = null;
             document.getElementById("generateBtn").disabled = false;
@@ -968,6 +1050,17 @@
                 await navigator.clipboard.writeText(wifi.pass);
                 toast("Copied Successfully", "success");
             });
+        } else if (type === "Phone" && /^tel:\+?\d{5,15}$/i.test(payload)) {
+            const number = payload.slice(4);
+            state.scanResult = number;
+            const content = document.createElement("pre");
+            content.className = "scan-result-content";
+            content.textContent = number;
+            const link = document.createElement("a");
+            link.className = "btn secondary";
+            link.href = "tel:" + number;
+            resultAction(link, "qrOpenIcon", "Open dialpad");
+            body.append(content, link);
         } else if (type === "URL") {
             const content = document.createElement("pre");
             content.className = "scan-result-content";
@@ -1172,6 +1265,76 @@
         document.addEventListener("visibilitychange", () => { if (document.hidden) stopCamera(false); });
     }
 
+    document.getElementById("cancelBatch")?.addEventListener("click", () => {
+        clearBulkResults();
+        document.getElementById("bulkProgress").textContent = "Cancelled.";
+    });
+    let batchMetadata = [];
+    function bindColumnMapping(input) {
+        const file = document.getElementById("batchFile");
+        if (!file) return;
+        const mapping = document.getElementById("batchMapping");
+        const grid = document.getElementById("batchCells");
+        const selects = [...mapping.querySelectorAll("select")];
+        const status = document.getElementById("batchReport");
+        input.addEventListener("input", () => {
+            batchMetadata = [];
+            status.textContent = "";
+        });
+        file.onchange = async () => {
+            const source = file.files[0];
+            mapping.hidden = true;
+            if (!source || !validInputSize(source)) return;
+            try {
+                const lines = (await source.text()).trimEnd().split(/\r?\n/);
+                if (lines.length < 2 || lines.length > 101) throw Error("Use a header and 1–100 rows.");
+                const [headers,...rows] = lines.map((line,i) => {
+                    if (line.length > 12000 || !/^(?:"(?:[^"]|"")*"|[^",]*)(?:,(?:"(?:[^"]|"")*"|[^",]*))*$/.test(line)) {
+                        throw Error("Check CSV line " + (i+1));
+                    }
+                    return [...(","+line).matchAll(/,("(?:[^"]|"")*"|[^",]*)/g)].map(m =>
+                        m[1].startsWith('"') ? m[1].slice(1,-1).replaceAll('""','"') : m[1]);
+                });
+                if (headers.length > 40 || rows.some(r=>r.length!==headers.length)) throw Error("Use the same 1–40 columns on each line.");
+                function preview() {
+                    grid.replaceChildren();
+                    rows.forEach((row,i)=>{
+                        const line = document.createElement("div");
+                        line.className = "row";
+                        selects.forEach(select=>{
+                            const field = document.createElement("input");
+                            field.value = row[Number(select.value)] || "";
+                            field.setAttribute("aria-label","Row "+(i+1)+" "+select.parentElement.firstChild.textContent);
+                            line.append(field);
+                        });
+                        grid.append(line);
+                    });
+                }
+                selects.forEach((select,i)=>{
+                    select.replaceChildren();
+                    if(i) select.add(new Option("None","-1"));
+                    headers.forEach((name,n)=>select.add(new Option(name,String(n))));
+                    select.onchange = preview;
+                });
+                preview();
+                mapping.hidden = false;
+                status.textContent = "Review each row before applying.";
+            } catch(error) { status.textContent = error.message; }
+        };
+        document.getElementById("applyColumns").onclick = () => {
+            const rows = [...grid.children].map(row=>[...row.children].map(el=>el.value));
+            if(rows.some(r=>!r[0].trim())) { status.textContent="Each row needs a value."; return; }
+            input.value = rows.map(row=>row[0]).join("\n");
+            input.dispatchEvent(new Event("input"));
+            batchMetadata = rows.map(([,name,label])=>({name:name.replace(/[^\p{L}\p{N}_ -]/gu,"_").trim().slice(0,75),label}));
+            status.textContent="Rows applied. Editing the plain text resets custom labels and filenames.";
+        };
+        document.getElementById("clearBulk").addEventListener("click",()=>{
+            mapping.hidden=true;
+            grid.replaceChildren();
+            file.value="";
+        });
+    }
     let bulkVersion = 0;
     function clearBulkResults() {
         ++bulkVersion;
@@ -1207,6 +1370,7 @@
             const count = input.value.split(/\r?\n/).filter(value => value.trim()).length;
             document.getElementById("bulkCount").textContent = count + (count === 1 ? " value" : " values");
         });
+        bindColumnMapping(input);
         document.getElementById("importCsv").addEventListener("click", () => document.getElementById("csvInput").click());
         document.getElementById("csvInput").addEventListener("change", event => {
             const file = event.target.files[0];
@@ -1284,7 +1448,8 @@
             const preview = document.createElement("div");
             preview.className = "bulk-result-preview";
             const label = document.createElement("p");
-            label.textContent = payload;
+            const meta = batchMetadata[index];
+            label.textContent = meta?.label ? meta.label + " · " + payload : payload;
             const button = document.createElement("button");
             button.type = "button";
             button.className = "btn secondary";
@@ -1304,7 +1469,7 @@
                 progress.textContent = "Value " + (index + 1) + ". " + error.message;
                 return;
             }
-            const item = { blob, filename: safeFilename() + "_" + (index + 1) };
+            const item = { blob, filename: (meta?.name || safeFilename()) + "_" + (index + 1) };
             state.bulkItems.push(item);
             button.disabled = false;
             button.addEventListener("click", () => {

@@ -177,7 +177,11 @@ class Readiness(unittest.TestCase):
             root = ET.fromstring(sitemap.data)
             locations = [node.text for node in root.findall(".//{*}loc")]
             self.assertEqual(len(locations),len(set(locations)))
-            self.assertEqual(len(locations), 2 + len(self.site.mod.SEO_TOOL_PAGES) +
+            for path in self.site.mod.PUBLIC:
+                self.assertIn(self.origin + path, locations)
+            for path in ("/qr/access", "/qr/dashboard", "/qr/analytics"):
+                self.assertNotIn(self.origin + path, locations)
+            self.assertEqual(len(locations), 2 + len(self.site.mod.PUBLIC) + len(self.site.mod.SEO_TOOL_PAGES) +
                              len(self.site.mod.SEO_INFO_PAGES) + len(self.site.mod.SEO_GUIDES))
             titles, summaries = set(), set()
             for url in locations:

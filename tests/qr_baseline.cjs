@@ -1,0 +1,7 @@
+const fs = require("node:fs")
+const assert = require("node:assert/strict")
+const html = fs.readFileSync("templates/qr_generator.html","utf8")
+for (const mode of "generate scan bulk".split(" ")) assert(html.includes('data-tab="'+mode+'"'))
+for (const type of "url text wifi whatsapp contact email location phone sms social quickshare upi".split(" ")) assert(html.includes('data-type="'+type+'"'),type)
+for(const ext of ["png","jpeg","svg","pdf"]) assert(html.includes('data-export="'+ext+'"'),ext)
+console.log("15 entry points and export controls present")

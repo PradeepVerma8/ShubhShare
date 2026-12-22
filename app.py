@@ -59,6 +59,10 @@ from quickevent_workspace import dashboard, workspace_bp
 from security import WindowLimits
 from quickevent_accounts import check_login, login_status, IDLE_SECONDS
 from config.quickevent_urls import public_origin
+from qr_api import api as qr_api
+import qr_store
+from quickevent_accounts import csrf_token as qr_csrf
+from config.qr_tools import EXTRA, GROUPS, PUBLIC
 from config.tools import TOOLS, MENU, QR_PAGES, directory
 from config.transfer import TRANSFER_LIMIT_MB, DEFAULT_MINUTES, STORAGE_MB, transfer_origin
 
@@ -111,6 +115,8 @@ def _load_flask_secret():
 
 app.secret_key = _load_flask_secret()
 init_quickevent_db()
+qr_store.migrate()
+app.register_blueprint(qr_api)
 app.register_blueprint(google_drive_bp)
 app.register_blueprint(workspace_bp)
 app.register_blueprint(support.support)
@@ -239,7 +245,7 @@ PRIVATE_INDEX_PATHS = {
     "/qr-generator",
 }
 
-PRIVATE_INDEX_PREFIXES = ("/download/", "/transfer/")
+PRIVATE_INDEX_PREFIXES = ("/q/", "/qr/api/", "/qr/dashboard", "/qr/analytics", "/qr/access", "/download/", "/transfer/")
 
 
 def public_indexing():
@@ -523,7 +529,8 @@ def inject_seo_context():
             and not request.query_string and request.method in {"GET","HEAD"}) else "",
         "private_seo": private_page(),
         "seo_meta": _shared_seo_page(),
-        "registry": TOOLS, "tool_menu": MENU,
+        "registry": {k:v for k,v in TOOLS.items() if k != "analytics"} if request.endpoint in TRANSFER_ENDPOINTS else TOOLS,
+        "tool_menu": MENU,
         "current_key": next((k for k, t in TOOLS.items() if request.path in (t["route"], t["public_url"])), ""),
         "google_site_verification": os.environ.get("GOOGLE_SITE_VERIFICATION", "").strip(),
         "bing_site_verification": os.environ.get("BING_SITE_VERIFICATION", "").strip(),
@@ -665,7 +672,7 @@ def sitemap_xml():
     )
     base_url = get_site_base_url()
     if public_indexing() and base_url:
-        paths = ["/", "/quickevent"]
+        paths = ["/", "/quickevent", *PUBLIC]
         paths.extend("/" + slug for slug in SEO_TOOL_PAGES)
         ready = publishing.notice()["ready"]
         paths.extend(
@@ -712,6 +719,7 @@ def hosted_cleanup():
             _next_sweep = time.monotonic() + 60
             if (Path(UPLOAD_FOLDER) / "sealed-v1").is_dir():
                 cleanup()
+            qr_store.cleanup()
     except Exception:
         app.logger.warning("Temporary storage cleanup deferred")
     finally:
@@ -807,6 +815,43 @@ def home():
 @app.route("/scanner")
 def scanner():
     return render_template("scanner.html")
+
+
+app.jinja_env.globals.update(qr_groups=GROUPS, csrf_value=qr_csrf)
+
+
+QR_OCR_FILES = ("tesseract.min.js", "worker.min.js", "tesseract-core-simd-lstm.wasm.js", "eng.traineddata.gz")
+
+
+def qr_ocr_root():
+    directory = os.getenv("QR_OCR_DIR", "")
+    if directory and all((Path(directory) / name).is_file() for name in QR_OCR_FILES):
+        return Path(directory).resolve()
+    return None
+
+
+@app.get("/qr/ocr/<name>")
+def qr_ocr_asset(name):
+    from flask import send_from_directory
+    root = qr_ocr_root()
+    if not root or name not in QR_OCR_FILES:
+        abort(404)
+    return send_from_directory(root, name, max_age=604800)
+
+
+@app.get("/qr/<slug>")
+@app.get("/q/<slug>")
+def qr_page(slug):
+    public = request.path.startswith("/q/")
+    mode = "access" if public else slug
+    if mode not in EXTRA and mode != "access":
+        abort(404)
+    meta = TOOLS[mode]["seo"] if mode in EXTRA else dict(
+        kind="tool", category="QR Code Tools", h1="Shared QR", title="Shared QR | SHUBH SHARE",
+        description="Review a shared code before continuing.", related=[])
+    page = _decorate_seo_page(mode, meta, path=request.path)
+    return render_template("qr_studio.html", mode=mode, seo_page=page, ref=slug if public else "",
+                           local_ocr=mode == "smart-form" and bool(qr_ocr_root()))
 
 
 @app.route("/qr-generator")
@@ -987,7 +1032,7 @@ def security_headers(response):
         response.headers["Cache-Control"] = "private, no-store, no-transform"
     elif response.mimetype == "text/html" or not public_indexing():
         endpoint = request.endpoint or ""
-        public = (endpoint in {"home", "quickevent_home", "seo_guide", "converter", "passport"}
+        public = (path in PUBLIC or endpoint in {"home", "quickevent_home", "seo_guide", "converter", "passport"}
                   or endpoint.startswith(("seo_tool_", "seo_info_")))
         enabled = public and response.status_code == 200 and not unreviewed and public_indexing()
         response.headers["X-Robots-Tag"] = public_robots(enabled).replace(",", ", ")

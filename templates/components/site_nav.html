@@ -18,7 +18,7 @@
       <details{% if heading == 'QR tools' %} class="qs-qr-group"{% endif %}>
         <summary>{{ 'Event' if heading == 'QuickEvent' else heading }}</summary>
         <div{% if heading == 'QR tools' %} class="qs-qr-links"{% endif %}>
-        {% for key in keys %}
+        {% for key in keys if key in registry %}
         {% set item = registry[key] %}
         <a class="tone-{{ item.color }}" data-tool-id="{{ key }}" data-mode="{{ item.seo.mode }}" href="{{ item.public_url }}">{{ icon(item.icon,18) }}{{ item.name }}</a>
         {% endfor %}

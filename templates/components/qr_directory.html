@@ -1,0 +1,21 @@
+{% from 'components/ui.html' import icon %}
+{% set symbols = {'bulk-qr':'files'} %}
+<details class="quickqr-card studio" id="qrTools">
+<summary>{{ icon('grid') }} <span data-hi="क्यूआर टूल खोजें">Explore QR tools</span></summary>
+<div class="row">
+<label><span data-hi="खोजें">Search QR tools</span><input type="search" id="qrFilter"></label>
+<label><span data-hi="श्रेणी">Category</span><select id="qrGroup">
+{% for en,hi in [('All','सभी'),('Popular','लोकप्रिय'),('Smart','स्मार्ट'),('Business','व्यवसाय'),('More','अन्य'),('Favorites','पसंदीदा'),('Recent','हाल के')] %}
+<option value="{{ en }}" data-hi="{{ hi }}">{{ en }}</option>{% endfor %}</select></label>
+<button class="btn secondary" id="qrLang" type="button">{{ icon('book') }} हिंदी / EN</button>
+</div>
+<div class="tiles">
+{% for group,keys in qr_groups.items() %}{% for key in keys %}{% set t=registry[key] %}
+<div data-key="{{ key }}" data-group="{{ group }}">
+<a href="{{ t.route }}" title="{{ t.description }}">{{ icon(key if key.startswith("qr-") else symbols.get(key,t.icon)) }}<strong data-hi="{{ t.hindi }}">{{ t.name }}</strong><small data-hi="{{ t.detail }}">{{ t.description }}</small></a>
+<button class="fav" aria-label="Favorite {{ t.name }}" title="Favorite {{ t.name }}" type="button">{{ icon('star',17) }}</button>
+</div>
+{% endfor %}{% endfor %}
+</div>
+<p hidden role="status" data-hi="कोई टूल नहीं मिला">No matching tools</p>
+</details>

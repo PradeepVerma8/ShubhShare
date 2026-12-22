@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+{% include "components/seo_head.html" %}
+<script src="/static/js/theme.js?v=3"></script>
+{% for css in ['style','quickqr','seo-content','site-footer','platform','workspace','qr-studio'] %}<link rel="stylesheet" href="/static/css/{{ css }}.css">{% endfor %}
+<meta name="qr-csrf" content="{{ csrf_value() }}">
+</head>
+{% from 'components/ui.html' import icon %}
+<body class="page-enter">
+{% include "components/site_nav.html" %}
+<main class="quickqr-shell studio" id="primary-content" data-mode="{{ mode }}" data-ocr="{{ 1 if local_ocr else 0 }}" data-ref="{{ ref }}">
+<nav class="actions"><a href="/qr-generator#qrTools">{{ icon('back') }} Back to QR tools</a> / <a href="/qr/dashboard">{{ icon('grid') }} My QR</a></nav>
+<section class="quickqr-card studio">
+<h1>{{ icon(registry[mode].icon if mode in registry else 'qr',26) }} {{ seo_page.h1 }}</h1>
+<p>{{ seo_page.description }}</p>
+{% if mode in ['doctor','safety-scanner','print-studio'] %}
+<p class="notice">Images and codes stay in this browser. Check the decoded content before sharing.</p>
+{% elif mode != 'access' %}
+<p class="notice">Hosted codes depend on this site staying online. <a href="/quickevent">Sign in with QuickEvent</a> to manage records. Public pages are visible to anyone with the link. Keep personal secrets out of public fields.</p>
+{% endif %}
+<div id="panel" class="stack"></div>
+<progress id="busy" hidden aria-label="Working"></progress>
+<output role="status" id="message"></output>
+<div id="results" class="stack"></div>
+</section>
+{% if mode != 'access' %}{% include "components/qr_directory.html" %}{% endif %}
+</main>
+<template id="studioIcons">{% for k in ['arrow','check','copy','download','close','print','delete','plus','camera','search','upload','clock','file','settings','user','back','star','shield','qr'] %}<span data-icon="{{ k }}">{{ icon(k,18) }}</span>{% endfor %}</template>
+<script src="/static/vendor/qr-code-styling/qr-code-styling.js"></script>
+<script src="/static/js/tool-libraries.js?v=2"></script>
+{% if mode != 'access' %}<script src="/static/js/qr-directory.js"></script>{% endif %}
+<script src="/static/js/qr-vcard.js"></script>
+<script type="module" src="/static/js/qr-{{ 'local' if mode in ['doctor','safety-scanner','print-studio'] else 'hosted' }}.js"></script>
+{% include "components/site_footer.html" %}
+</body></html>

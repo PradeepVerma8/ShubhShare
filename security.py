@@ -113,6 +113,8 @@ def _script_policy(nonce):
         "passport": ["https://cdn.jsdelivr.net", "https://storage.googleapis.com"],
         "quickevent_gallery": ["https://cdn.jsdelivr.net", "https://unpkg.com"],
     }
+    if request.endpoint == "qr_page" and (request.view_args or {}).get("slug") == "smart-form":
+        script.append("'wasm-unsafe-eval'")
     if request.endpoint in supplemental:
         script += ["'wasm-unsafe-eval'"] + supplemental[request.endpoint]
         connect_to += supplemental[request.endpoint]
@@ -192,6 +194,12 @@ def install(app):
         binary = endpoint in {"quickevent_upload_chunk", "quickevent_upload_stream"}
         if endpoint == "upload":
             request.max_content_length = 96 * 1024**2
+        elif endpoint == "qr_api.save" and request.is_json:
+            request.max_content_length = 2900000
+        elif endpoint == "qr_api.upload":
+            request.max_content_length = 2097152
+            if request.mimetype != "application/octet-stream":
+                abort(415)
         elif binary:
             request.max_content_length = 8 * 1024**2 if endpoint.endswith("_chunk") else app.config["MAX_EVENT_BYTES"]
             if request.mimetype.startswith("multipart/") or request.mimetype == "application/x-www-form-urlencoded":

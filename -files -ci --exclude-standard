@@ -1,0 +1,270 @@
+ .dockerignore                                      |    17 [32m+[m
+ .env.example                                       |   110 [32m+[m
+ .github/workflows/image.yml                        |    37 [32m+[m
+ .gitignore                                         |    94 [32m+[m
+ AGENTS.md                                          |    12 [32m+[m
+ AWS_AMPLIFY_DEPLOYMENT.md                          |   203 [32m+[m
+ Dockerfile                                         |    14 [32m+[m
+ amplify.yml                                        |    31 [32m+[m
+ amplify/auth/resource.ts                           |    11 [32m+[m
+ amplify/backend.ts                                 |     5 [32m+[m
+ amplify/data/resource.ts                           |    53 [32m+[m
+ amplify/package.json                               |     3 [32m+[m
+ amplify/service.ts                                 |   105 [32m+[m
+ amplify/tsconfig.json                              |    17 [32m+[m
+ app.py                                             |  1033 [32m+[m
+ aws_server.py                                      |    70 [32m+[m
+ aws_store.py                                       |   108 [32m+[m
+ config/__init__.py                                 |     0
+ config/guides.py                                   |   804 [32m+[m
+ config/publishing.py                               |   189 [32m+[m
+ config/quickevent_urls.py                          |    44 [32m+[m
+ config/seo_config.py                               |   928 [32m+[m
+ config/tools.py                                    |   228 [32m+[m
+ config/transfer.py                                 |    37 [32m+[m
+ database.py                                        |   110 [32m+[m
+ docs/reports/AWS_AUDIT.md                          |   245 [32m+[m
+ google_drive.py                                    |   726 [32m+[m
+ package-lock.json                                  | 22226 [32m+++++++++++++++++++[m
+ package.json                                       |    29 [32m+[m
+ postgres.sql                                       |   148 [32m+[m
+ quickevent.py                                      |  1750 [32m++[m
+ quickevent_accounts.py                             |   240 [32m+[m
+ quickevent_workspace.py                            |   188 [32m+[m
+ requirements-aws.txt                               |     2 [32m+[m
+ requirements-production.txt                        |     3 [32m+[m
+ requirements.txt                                   |   Bin [31m0[m -> [32m1466[m bytes
+ scripts/build_release.py                           |    53 [32m+[m
+ scripts/check_google_login.py                      |   131 [32m+[m
+ scripts/check_publishing.py                        |    70 [32m+[m
+ scripts/check_quickevent.py                        |    86 [32m+[m
+ scripts/cleanup_transfers.py                       |    30 [32m+[m
+ scripts/import_quickevent_owner.py                 |    67 [32m+[m
+ scripts/migrate_quickevent_media.py                |   135 [32m+[m
+ scripts/preview_publishing.py                      |    53 [32m+[m
+ scripts/production_seo_adsense_audit.py            |   497 [32m+[m
+ scripts/start_quickevent_local.py                  |    23 [32m+[m
+ security.py                                        |   228 [32m+[m
+ static/css/dashboard.css                           |   154 [32m+[m
+ static/css/event-overview.css                      |    54 [32m+[m
+ static/css/event-welcome.css                       |   119 [32m+[m
+ static/css/home-classic.css                        |   512 [32m+[m
+ static/css/platform.css                            |   233 [32m+[m
+ static/css/public-info.css                         |   105 [32m+[m
+ static/css/quickconvert.css                        |   100 [32m+[m
+ static/css/quickevent-banner.css                   |   107 [32m+[m
+ static/css/quickevent-dashboard.css                |    55 [32m+[m
+ static/css/quickevent-gallery.css                  |   366 [32m+[m
+ static/css/quickevent-workspace.css                |   325 [32m+[m
+ static/css/quickevent.css                          |    49 [32m+[m
+ static/css/quickpassport.css                       |   189 [32m+[m
+ static/css/quickqr.css                             |   206 [32m+[m
+ static/css/receive.css                             |    24 [32m+[m
+ static/css/scanner.css                             |   100 [32m+[m
+ static/css/seo-content.css                         |    74 [32m+[m
+ static/css/site-footer.css                         |   285 [32m+[m
+ static/css/style.css                               |   311 [32m+[m
+ static/css/transfer.css                            |    89 [32m+[m
+ static/css/workspace.css                           |   135 [32m+[m
+ static/images/app-192.png                          |   Bin [31m0[m -> [32m5599[m bytes
+ static/images/app-512.png                          |   Bin [31m0[m -> [32m18989[m bytes
+ static/images/event-welcome-illustration.svg       |    36 [32m+[m
+ static/images/event-welcome-illustration.webp      |   Bin [31m0[m -> [32m91354[m bytes
+ static/images/favicon.svg                          |     4 [32m+[m
+ static/images/guides/bulk-labels.webp              |   Bin [31m0[m -> [32m12778[m bytes
+ static/images/guides/page-order.webp               |   Bin [31m0[m -> [32m9604[m bytes
+ static/images/guides/report-form.webp              |   Bin [31m0[m -> [32m35636[m bytes
+ static/images/guides/scan-result.webp              |   Bin [31m0[m -> [32m7454[m bytes
+ static/images/guides/test-qr.webp                  |   Bin [31m0[m -> [32m21136[m bytes
+ static/images/guides/transfer-selection.webp       |   Bin [31m0[m -> [32m14816[m bytes
+ static/images/guides/webp.webp                     |   Bin [31m0[m -> [32m4256[m bytes
+ static/images/quickevent-wedding-gallery.webp      |   Bin [31m0[m -> [32m200432[m bytes
+ static/images/quickshare-social.png                |   Bin [31m0[m -> [32m56149[m bytes
+ static/images/shubh-it-social.png                  |   Bin [31m0[m -> [32m354649[m bytes
+ static/images/shubh-share-social.png               |   Bin [31m0[m -> [32m355946[m bytes
+ static/js/connectivity.js                          |    33 [32m+[m
+ static/js/dashboard.js                             |   107 [32m+[m
+ static/js/event-config.js                          |    19 [32m+[m
+ static/js/event-welcome.js                         |   126 [32m+[m
+ static/js/guide-ad.js                              |    96 [32m+[m
+ static/js/hindi.js                                 |   167 [32m+[m
+ static/js/home-classic.js                          |   221 [32m+[m
+ static/js/navigation.js                            |   119 [32m+[m
+ static/js/passport-vision.js                       |    87 [32m+[m
+ static/js/pdf-compression.mjs                      |   133 [32m+[m
+ static/js/privacy-choices.js                       |    94 [32m+[m
+ static/js/public-info.js                           |   107 [32m+[m
+ static/js/quickconvert.js                          |  1709 [32m++[m
+ static/js/quickevent-create.js                     |    55 [32m+[m
+ static/js/quickevent-face-search.js                |   394 [32m+[m
+ static/js/quickevent-session.js                    |    98 [32m+[m
+ static/js/quickevent-upload.js                     |   529 [32m+[m
+ static/js/quickevent-workspace.js                  |   666 [32m+[m
+ static/js/quickevent.js                            |   413 [32m+[m
+ static/js/quickpassport.js                         |  2952 [32m+++[m
+ static/js/quickqr.js                               |  1369 [32m++[m
+ static/js/receive.js                               |   511 [32m+[m
+ static/js/scanner.js                               |  1071 [32m+[m
+ static/js/site-footer.js                           |    54 [32m+[m
+ static/js/theme.js                                 |    42 [32m+[m
+ static/js/tool-libraries.js                        |    29 [32m+[m
+ static/js/tool-router.js                           |    94 [32m+[m
+ static/js/tool-search.js                           |    97 [32m+[m
+ static/js/transfer/crypto.js                       |   159 [32m+[m
+ static/js/transfer/handoff.js                      |    42 [32m+[m
+ static/js/transfer/history.js                      |   106 [32m+[m
+ static/js/transfer/large-zip.js                    |   102 [32m+[m
+ static/js/transfer/pairing.js                      |    43 [32m+[m
+ static/js/transfer/scan.js                         |    64 [32m+[m
+ static/js/transfer/session.js                      |   958 [32m+[m
+ static/manifest.webmanifest                        |    21 [32m+[m
+ static/offline.html                                |    13 [32m+[m
+ static/quickevent/OFL.txt                          |    93 [32m+[m
+ static/quickevent/calendar.svg                     |     1 [32m+[m
+ static/quickevent/cover.jpg                        |   Bin [31m0[m -> [32m89593[m bytes
+ static/quickevent/inter.woff2                      |   Bin [31m0[m -> [32m48368[m bytes
+ static/quickevent/sources.txt                      |     6 [32m+[m
+ static/sw.js                                       |    30 [32m+[m
+ static/vendor/cropper/cropper.min.css              |     9 [32m+[m
+ static/vendor/cropper/cropper.min.js               |    10 [32m+[m
+ static/vendor/face-api/LICENSE                     |    21 [32m+[m
+ static/vendor/face-api/asset-parts.json            |   130 [32m+[m
+ static/vendor/face-api/face-api.js                 |  5009 [32m+++++[m
+ ...ce_landmark_68_tiny_model-weights_manifest.json |    39 [32m+[m
+ .../models/face_landmark_68_tiny_model.bin         |   Bin [31m0[m -> [32m77224[m bytes
+ .../face_recognition_model-weights_manifest.json   |     1 [32m+[m
+ .../face-api/models/face_recognition_model.bin     |   Bin [31m0[m -> [32m6444032[m bytes
+ .../tiny_face_detector_model-weights_manifest.json |    30 [32m+[m
+ .../face-api/models/tiny_face_detector_model.bin   |   Bin [31m0[m -> [32m193321[m bytes
+ static/vendor/face-api/parts/recognition-00.bin    |   Bin [31m0[m -> [32m262144[m bytes
+ static/vendor/face-api/parts/recognition-01.bin    |   Bin [31m0[m -> [32m262144[m bytes
+ static/vendor/face-api/parts/recognition-02.bin    |   Bin [31m0[m -> [32m262144[m bytes
+ static/vendor/face-api/parts/recognition-03.bin    |   Bin [31m0[m -> [32m262144[m bytes
+ static/vendor/face-api/parts/recognition-04.bin    |   Bin [31m0[m -> [32m262144[m bytes
+ static/vendor/face-api/parts/recognition-05.bin    |     2 [32m+[m
+ static/vendor/face-api/parts/recognition-06.bin    |     1 [32m+[m
+ static/vendor/face-api/parts/recognition-07.bin    |     1 [32m+[m
+ static/vendor/face-api/parts/recognition-08.bin    |     1 [32m+[m
+ static/vendor/face-api/parts/recognition-09.bin    |     1 [32m+[m
+ static/vendor/face-api/parts/recognition-10.bin    |     1 [32m+[m
+ static/vendor/face-api/parts/recognition-11.bin    |     1 [32m+[m
+ static/vendor/face-api/parts/recognition-12.bin    |     1 [32m+[m
+ static/vendor/face-api/parts/recognition-13.bin    |     2 [32m+[m
+ static/vendor/face-api/parts/recognition-14.bin    |     1 [32m+[m
+ static/vendor/face-api/parts/recognition-15.bin    |     2 [32m+[m
+ static/vendor/face-api/parts/recognition-16.bin    |     1 [32m+[m
+ static/vendor/face-api/parts/recognition-17.bin    |     3 [32m+[m
+ static/vendor/face-api/parts/recognition-18.bin    |     1 [32m+[m
+ static/vendor/face-api/parts/recognition-19.bin    |     2 [32m+[m
+ static/vendor/face-api/parts/recognition-20.bin    |     1 [32m+[m
+ static/vendor/face-api/parts/recognition-21.bin    |     1 [32m+[m
+ static/vendor/face-api/parts/recognition-22.bin    |     2 [32m+[m
+ static/vendor/face-api/parts/recognition-23.bin    |     1 [32m+[m
+ static/vendor/face-api/parts/recognition-24.bin    |     2 [32m+[m
+ static/vendor/face-api/parts/runtime-00.bin        |    25 [32m+[m
+ static/vendor/face-api/parts/runtime-01.bin        |    16 [32m+[m
+ static/vendor/face-api/parts/runtime-02.bin        |    16 [32m+[m
+ static/vendor/face-api/parts/runtime-03.bin        |  2929 [32m+++[m
+ static/vendor/face-api/parts/runtime-04.bin        |  2027 [32m++[m
+ static/vendor/face-api/parts/runtime-05.bin        |     1 [32m+[m
+ static/vendor/jspdf.umd.min.js                     |   398 [32m+[m
+ static/vendor/jsqr/jsQR.js                         | 10102 [32m+++++++++[m
+ static/vendor/jszip/jszip.min.js                   |    13 [32m+[m
+ static/vendor/passport-vision/LICENSE              |   202 [32m+[m
+ static/vendor/passport-vision/NOTICE.md            |     9 [32m+[m
+ static/vendor/passport-vision/face.tflite          |   Bin [31m0[m -> [32m229746[m bytes
+ static/vendor/passport-vision/index.js             |  3266 [32m+++[m
+ .../passport-vision/litert_wasm_compat_internal.js |  7926 [32m+++++++[m
+ .../litert_wasm_compat_internal.wasm               |   Bin [31m0[m -> [32m10948854[m bytes
+ static/vendor/passport-vision/selfie.tflite        |   Bin [31m0[m -> [32m249537[m bytes
+ static/vendor/passport-vision/utils.js             |    49 [32m+[m
+ static/vendor/pdf-lib/LICENSE.md                   |    21 [32m+[m
+ static/vendor/pdf-lib/pdf-lib.min.js               |    16 [32m+[m
+ static/vendor/pdfjs/pdf.min.mjs                    |    21 [32m+[m
+ static/vendor/pdfjs/pdf.worker.min.mjs             |    21 [32m+[m
+ static/vendor/qr-code-styling/qr-code-styling.js   |     2 [32m+[m
+ support.py                                         |   331 [32m+[m
+ templates/components/QuickEventBanner.html         |    23 [32m+[m
+ templates/components/available_files.html          |    38 [32m+[m
+ templates/components/breadcrumbs.html              |    19 [32m+[m
+ templates/components/event_welcome.html            |    27 [32m+[m
+ templates/components/guide_ad.html                 |     7 [32m+[m
+ templates/components/hero_art.html                 |    51 [32m+[m
+ templates/components/home_tools.html               |    13 [32m+[m
+ templates/components/policy_content.html           |   329 [32m+[m
+ templates/components/qe_details.html               |     7 [32m+[m
+ templates/components/qe_icons.html                 |    31 [32m+[m
+ templates/components/qe_upload.html                |    74 [32m+[m
+ templates/components/qe_upload_button.html         |     3 [32m+[m
+ templates/components/qe_workspace_icons.html       |    22 [32m+[m
+ templates/components/seo_head.html                 |    46 [32m+[m
+ templates/components/seo_tool_content.html         |    49 [32m+[m
+ templates/components/site_footer.html              |    80 [32m+[m
+ templates/components/site_nav.html                 |    60 [32m+[m
+ templates/components/support_form.html             |    49 [32m+[m
+ templates/components/tool_help.html                |    61 [32m+[m
+ templates/components/tool_intro.html               |    25 [32m+[m
+ templates/components/ui.html                       |    79 [32m+[m
+ templates/connect.html                             |    14 [32m+[m
+ templates/converter.html                           |   222 [32m+[m
+ templates/home.html                                |   193 [32m+[m
+ templates/index.html                               |    72 [32m+[m
+ templates/passport.html                            |   391 [32m+[m
+ templates/qr_generator.html                        |   196 [32m+[m
+ templates/quickevent.html                          |    86 [32m+[m
+ templates/quickevent_admin.html                    |    39 [32m+[m
+ templates/quickevent_admin_login.html              |    28 [32m+[m
+ templates/quickevent_dashboard.html                |   232 [32m+[m
+ templates/quickevent_drive_setup.html              |    25 [32m+[m
+ templates/quickevent_error.html                    |    27 [32m+[m
+ templates/quickevent_gallery.html                  |   164 [32m+[m
+ templates/quickevent_photographer.html             |    35 [32m+[m
+ templates/quickevent_photographer_login.html       |    20 [32m+[m
+ templates/quickevent_pin.html                      |    27 [32m+[m
+ templates/quickevent_workspace.html                |   151 [32m+[m
+ templates/receive.html                             |     9 [32m+[m
+ templates/scanner.html                             |   139 [32m+[m
+ templates/seo_landing.html                         |   226 [32m+[m
+ templates/status.html                              |    28 [32m+[m
+ templates/support_inbox.html                       |    52 [32m+[m
+ templates/transfer/screen.html                     |    81 [32m+[m
+ tests/aws-stack.ts                                 |    28 [32m+[m
+ tests/decode_qr.py                                 |    35 [32m+[m
+ tests/discovery.cjs                                |   101 [32m+[m
+ tests/gallery.cjs                                  |    53 [32m+[m
+ tests/gib_transfer.py                              |    60 [32m+[m
+ tests/guide_checks.cjs                             |   137 [32m+[m
+ tests/icons.cjs                                    |    62 [32m+[m
+ tests/image_outputs.cjs                            |   172 [32m+[m
+ tests/large_transfer.cjs                           |   136 [32m+[m
+ tests/local_tools.cjs                              |    74 [32m+[m
+ tests/measure.cjs                                  |    15 [32m+[m
+ tests/navigation.cjs                               |    89 [32m+[m
+ tests/ocr.cjs                                      |    57 [32m+[m
+ tests/offline.cjs                                  |    23 [32m+[m
+ tests/paired_transfer.cjs                          |   222 [32m+[m
+ tests/passport_vision.cjs                          |   121 [32m+[m
+ tests/pdf_compression.cjs                          |   120 [32m+[m
+ tests/privacy_choices.cjs                          |    88 [32m+[m
+ tests/public_browser.cjs                           |   218 [32m+[m
+ tests/qr_readiness.cjs                             |   159 [32m+[m
+ tests/qr_unicode.cjs                               |    84 [32m+[m
+ tests/receive.cjs                                  |   269 [32m+[m
+ tests/recovery.cjs                                 |   167 [32m+[m
+ tests/scanner.cjs                                  |   158 [32m+[m
+ tests/test_aws.py                                  |   154 [32m+[m
+ tests/test_publishing.py                           |   300 [32m+[m
+ tests/test_quickevent.py                           |   933 [32m+[m
+ tests/test_readiness.py                            |   261 [32m+[m
+ tests/test_release.py                              |    48 [32m+[m
+ tests/test_support.py                              |   163 [32m+[m
+ tests/test_transfer.py                             |   634 [32m+[m
+ tests/tool_presets.cjs                             |    40 [32m+[m
+ tests/transfer_browser.cjs                         |   353 [32m+[m
+ tests/transfer_crypto.cjs                          |   166 [32m+[m
+ tests/transfer_server.py                           |   139 [32m+[m
+ tests/workspace_flows.cjs                          |   139 [32m+[m
+ transfer.py                                        |   774 [32m+[m
+ transfer_store.py                                  |   101 [32m+[m
+ wsgi.py                                            |    47 [32m+[m
+ 269 files changed, 90973 insertions(+)

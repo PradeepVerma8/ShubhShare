@@ -1,4 +1,5 @@
 """Shared card labels and search aliases joined to registered working routes."""
+from .qr_tools import EXTRA
 from .seo_config import SEO_TOOL_PAGES
 from .transfer import TRANSFER_LIMIT_MB
 
@@ -197,6 +198,14 @@ def build_registry():
 
 
 TOOLS = build_registry()
+for slug, (icon, title, hindi, intro) in EXTRA.items():
+    route = "/qr/" + slug
+    meta = dict(kind="tool", category="QR Code Tools", h1=title, title=title + " | SHUBH SHARE",
+                description=intro, related=[])
+    TOOLS[slug] = dict(TOOLS["qr"], id=slug, key=slug, name=title, hindi=hindi, icon=icon,
+                       description=intro, detail=hindi, route=route, directory_url=route, primary=False,
+                       seo=meta, seo_title=title, meta_description=intro, keywords=title,
+                       search_text=" ".join((title, hindi, intro)))
 
 
 def directory():

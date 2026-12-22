@@ -43,8 +43,15 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, send, assert, slee
     for(const [i,text] of values.entries()){
         await generate("text",{plainText:text},"text"+i,text,i===9?["png","svg","jpeg","pdf"]:["png"])
     }
-    await generate("phone",{phoneCountry:"+1",phoneNumber:"2025550147"},"phone","tel:+12025550147")
-    await generate("phone",{phoneCountry:"+91",phoneNumber:"+91 98765-43210"},"india","tel:+919876543210")
+    await generate("phone",{phoneNumber:"9876543210"},"phone","tel:9876543210")
+    for (const [button,suffix] of [["posterSave","poster"],["alphaSave","transparent"]]){
+        await evaluate(id=>{posterTitle.value="Test";posterCaption.value="Scan to call";document.getElementById(id).click()},button)
+        const filename="phone_"+suffix+".png"
+        await downloaded(filename)
+        expected[filename]="tel:9876543210"
+    }
+    await generate("phone",{phoneNumber:"0987654321"},"leadingzero","tel:0987654321")
+    await generate("phone",{phoneNumber:"+91 98765-43210"},"india","tel:+919876543210")
     await generate("sms",{smsCountry:"+1",smsNumber:"2025550147",smsMessage:"Sample"},"sample","SMSTO:+12025550147:Sample")
     await generate("sms",{smsCountry:"+91",smsNumber:"1234567890",smsMessage:values[9]},"sms","SMSTO:+911234567890:"+values[9])
     await generate("email",{emailAddress:"audit@example.com",emailSubject:"Check"},"email","mailto:audit@example.com?subject=Check")

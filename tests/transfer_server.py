@@ -29,8 +29,21 @@ def run():
         target = "" if request.headers.get("X-Fixture-No-HTTPS") else local_https
         return {"transfer_origin": target}
 
+    if os.environ.get("TEST_QR_OWNER") == "1":
+        from database import connect
+        from quickevent_accounts import start_session
+        from flask import redirect
+        with connect() as db:
+            db.execute("INSERT INTO organizers VALUES(?,?,?,?,?)", ("fixture", "qr@local.invalid", "Fixture", "", 1))
+
+        @app.get("/fixture-qr")
+        def fixture_qr():
+            start_session("fixture")
+            return redirect("/qr/dashboard")
+
     local_https = ""
     if os.environ.get("TEST_LOCAL_OCR") == "1":
+        os.environ["QR_OCR_DIR"] = str(Path(app.root_path) / "local/cache/ocr-test-20261218")
         from flask import send_from_directory
         @app.get("/fixture-ocr/<name>")
         def fixture_ocr(name):
