@@ -810,10 +810,18 @@ def quickevent_forbidden(error):
 
 @app.route("/")
 def home():
+    return render_template("home.html", tools=TOOLS)
+
+
+@app.route("/how-it-works")
+def how_it_works():
+    page = dict(kind="info", title="How it works | SHUBH SHARE", h1="How it works",
+                description="Learn how to send and receive files, use the tools and share event photos.")
     featured = ("transfer-phone-to-laptop", "scans-to-pdf", "compress-image-to-target-size",
                 "generate-test-qr", "create-passport-photo-sheet", "share-event-photos-privately")
-    return render_template("home.html", tools=TOOLS, featured=[(slug, SEO_GUIDES[slug]) for slug in featured],
-                           home_faqs=SEO_INFO_PAGES["help"]["faqs"][:3])
+    return render_template("how_it_works.html", tools=TOOLS,
+                           seo_page=_decorate_seo_page("how-it-works", page, path=request.path),
+                           featured=[(slug, SEO_GUIDES[slug]) for slug in featured])
 
 
 @app.route("/scanner")

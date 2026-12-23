@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+{% include "components/seo_head.html" %}
+<link rel="preload" href="{{ url_for('static', filename='quickevent/inter.woff2') }}" as="font" type="font/woff2" crossorigin>
+<script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
+{% for file in ['style','site-footer','platform'] %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=20 if file == 'platform' else 15 if file == 'site-footer' else 8) }}">
+{% endfor %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home-classic.css', v=24) }}">
+{% include "components/mobile_styles.html" %}
+</head>
+<body class="qs-home">
+{% from "components/ui.html" import icon %}
+{% macro t(en, hi) -%}
+<span data-hi="{{ hi }}">{{ en }}</span>
+{%- endmacro %}
+{% include "components/site_nav.html" %}
+<main id="primary-content" class="qs-main">
+  <section id="how-it-works" class="qs-block" aria-labelledby="ss-how-title" tabindex="-1">
+    <h1 id="ss-how-title">{{ icon("play",23) }} {{ t('How it works','फ़ाइल कैसे साझा करें') }}</h1>
+    <p>{{ t('Send and receive files with a QR code or a 6-digit code.', 'QR कोड या 6 अंकों के कोड का इस्तेमाल करें।') }}</p>
+    <div class="ss-transfer-info">
+      <div>
+      <h3>{{ t('Share Files. Scan Documents.', 'फ़ाइल भेजें। दस्तावेज़ स्कैन करें।') }} <strong>{{ t('Convert Images & PDFs.', 'फ़ोटो और PDF बदलें।') }}</strong></h3>
+      <p>{{ t('Make a QR code, prepare a photo for print or share a private event gallery.', 'QR कोड बनाएँ, फ़ोटो प्रिंट के लिए तैयार करें या निजी इवेंट गैलरी शेयर करें।') }}</p>
+      <div class="ss-limits">
+        <span>{{ icon('files',17) }}{{ t('Up to 1,000 files','अधिकतम 1,000 फ़ाइलें') }}</span>
+        <span>{{ icon('shield',16) }}{{ t('Browser encryption','ब्राउज़र एन्क्रिप्शन') }}</span>
+      </div>
+    </div>
+    <div class="ss-folder-art" aria-hidden="true">
+      <span class="ss-orbit"></span>
+      <span class="ss-orbit ss-orbit-alt"></span>
+      <span class="ss-folder">
+        <span class="ss-sheet"></span>
+        <span class="ss-picture"></span>
+        <span class="ss-pocket">{{ icon('transfer') }}</span>
+      </span>
+      <span class="ss-float ss-plane">{{ icon('plane') }}</span>
+      <span class="ss-float ss-download">{{ icon('download') }}</span>
+    </div>
+    </div>
+    <div class="ss-instructions">
+      <article>
+        <h3>{{ icon('plane') }}{{ t('How to send a file','फ़ाइल कैसे भेजें') }}</h3>
+        <ol>
+          <li>{{ t('Select','पहले') }} <a href="{{ tools.transfer.route }}">{{ t('Send Files','फ़ाइल भेजें') }}</a> {{ t('and choose up to 1,000 files per upload. The total size depends on free space on the server and receiving device.', 'चुनें। एक बार में अधिकतम 1,000 फ़ाइलें भेजें। कुल साइज़ सर्वर और दूसरे डिवाइस की खाली जगह पर निर्भर है।') }}</li>
+          <li>{{ t('Share the private QR or one-time code with the receiver.', 'फ़ाइल पाने वाले को निजी QR या एक बार इस्तेमाल होने वाला कोड दें।') }}</li>
+          <li>{{ t('Once they connect, select Upload Files.', 'दूसरा डिवाइस जुड़ने पर अपलोड बटन (Upload Files) चुनें।') }}</li>
+        </ol>
+      </article>
+      <article>
+        <h3>{{ icon('download') }}{{ t('How to receive a file','फ़ाइल कैसे लें') }}</h3>
+        <ol>
+          <li>{{ t('Select','पहले') }} <a href="{{ tools.receive.route }}">{{ t('Receive Files','फ़ाइल लें') }}</a> {{ t('and enter the sender’s 6-digit code.', 'चुनें और भेजने वाले का 6 अंकों का कोड डालें।') }}</li>
+          <li>{{ t('Select Connect Device or scan the sender’s private QR. Keep both tabs open.', 'Connect Device चुनें या भेजने वाले का निजी QR स्कैन करें। दोनों टैब खुले रखें।') }}</li>
+          <li>Download your files and check the saved copies.</li>
+        </ol>
+      </article>
+    </div>
+    <details>
+      <summary>{{ t('How to use the tools','टूल कैसे इस्तेमाल करें') }}</summary>
+      <ol>
+        <li><a href="#tools">{{ t('Choose a tool','टूल चुनें') }}</a> {{ t('or search for what you want to do.', 'या अपनी ज़रूरत के हिसाब से खोजें।') }}</li>
+        <li>{{ t('Select a file, scan a page or enter your text.', 'फ़ाइल चुनें, पेज स्कैन करें या टेक्स्ट लिखें।') }}</li>
+        <li>{{ t('Preview your work, then download or share it.', 'नतीजा देखें, फिर डाउनलोड या साझा करें।') }}</li>
+      </ol>
+      <dl>
+        <dt>{{ t('File Transfer','फ़ाइल ट्रांसफ़र') }}</dt>
+        <dd>{{ t('Scan the private QR or enter the one-time six-digit code to connect.', 'निजी QR स्कैन करें या छह अंकों का कोड डालकर जुड़ें।') }}</dd>
+        <dt>QuickScan</dt>
+        <dd>{{ t('Scan documents with your camera or turn images into a single PDF.', 'कैमरे से दस्तावेज़ स्कैन करें या कई फ़ोटो को एक PDF में बदलें।') }}</dd>
+        <dt>QuickConvert</dt>
+        <dd>{{ t('Convert images and PDFs, resize photos or make files smaller.', 'फ़ोटो और PDF का फ़ॉर्मैट बदलें, फ़ोटो का आकार बदलें या फ़ाइल छोटी करें।') }}</dd>
+        <dt>QuickQR</dt>
+        <dd>{{ t('Create custom QR codes for links, text, Wi-Fi and more.', 'लिंक, टेक्स्ट और वाई-फ़ाई के लिए QR कोड बनाएँ।') }}</dd>
+        <dt>QuickPassport</dt>
+        <dd>{{ t('Make passport-size photos and arrange them on a printable sheet.', 'पासपोर्ट साइज़ की फ़ोटो बनाएँ और प्रिंट के लिए शीट पर लगाएँ।') }}</dd>
+        <dt>QuickEvent</dt>
+        <dd>{{ t('Create your own albums, upload event photos and videos, and share galleries by QR code.', 'अपने एल्बम बनाएँ, इवेंट की फ़ोटो और वीडियो अपलोड करें और QR कोड से गैलरी साझा करें।') }}
+          {{ t('Share event photos and videos in a private gallery.', 'इवेंट की फ़ोटो और वीडियो निजी गैलरी में शेयर करें।') }}
+          {{ t('Guests scan the QR code and enter a PIN.', 'मेहमान QR कोड स्कैन करके PIN डालें।') }}</dd>
+      </dl>
+    </details>
+    <details>
+      <summary>{{ t('Tool descriptions','टूल की जानकारी') }}</summary>
+      {% from "components/home_tools.html" import featured as shortcuts %}
+      <dl>
+        {% for key, item in tools.items() %}
+        {% set name, description = shortcuts.get(key, (item.name, item.description)) %}
+        <dt><a href="{{ item.public_url }}">{{ t(name, item.hindi) }}</a></dt>
+        <dd>{{ t(description, item.detail) }}</dd>
+        {% endfor %}
+      </dl>
+    </details>
+    <details>
+      <summary>{{ t('Before you send or share','भेजने या साझा करने से पहले') }}</summary>
+      <ul>
+        <li>Pair before uploading. The server removes its copy after download confirmation, cancellation or 30 minutes of inactivity.</li>
+        <li>{{ t('Open the download on the receiving device before removing your original.', 'मूल फ़ाइल हटाने से पहले दूसरे डिवाइस पर डाउनलोड की गई फ़ाइल खोलकर देखें।') }}</li>
+        <li>{{ t('Zoom in on small text and check page order before saving a scanned PDF.', 'स्कैन की गई PDF सहेजने से पहले छोटे अक्षर ज़ूम करके पढ़ें और पेजों का क्रम जाँचें।') }}</li>
+        <li>{{ t('Check both file size and pixel dimensions after compressing an image.', 'फ़ोटो कंप्रेस करने के बाद फ़ाइल का आकार और पिक्सेल में लंबाई व चौड़ाई जाँचें।') }}</li>
+        <li>{{ t('A QR image can reveal a Wi-Fi password or a private invitation. Share it carefully.', 'QR कोड में वाई-फ़ाई का पासवर्ड या निजी निमंत्रण हो सकता है। इसे सावधानी से साझा करें।') }}</li>
+        <li>{{ t('Preview the gallery before inviting guests. Hidden albums stay out of the guest view.', 'मेहमानों को बुलाने से पहले गैलरी देखें। छिपाए गए एल्बम मेहमानों को नहीं दिखते।') }}</li>
+      </ul>
+    </details>
+  </section>
+  <section class="qs-block ss-reading" aria-labelledby="ss-guides">
+    <h2 id="ss-guides">{{ icon("book",23) }} {{ t('Featured guides','चुनिंदा गाइड') }}</h2>
+    <p>{{ t('SHUBH SHARE brings six everyday tools together. Start with a task, then check the result before you send or print it.', 'SHUBH SHARE पर छह रोज़मर्रा के टूल मिलते हैं। भेजने या प्रिंट करने से पहले नतीजा जाँचें।') }}</p>
+    <div class="ss-reading-grid">
+      {% for slug, guide in featured %}
+      <a href="/guides/{{ slug }}"><span>{{ guide.category }}</span><strong>{{ guide.h1 }}</strong>{{ icon('arrow',18) }}</a>
+      {% endfor %}
+    </div>
+    <div class="ss-resources">
+      <a href="/guides">{{ t('View All Guides','सभी गाइड देखें') }}{{ icon('arrow',16) }}</a>
+      <a href="{{ url_for('seo_info_all_tools') }}">{{ icon('grid',17) }}{{ t('View all formats & tools','सभी फ़ॉर्मैट और टूल देखें') }}</a>
+    </div>
+  </section>
+</main>
+{% include "components/site_footer.html" %}
+</body>
+</html>

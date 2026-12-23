@@ -1,10 +1,4 @@
 /* This sheet is loaded only by the Classic homepage. */
-@font-face {
-    font-family:Inter;
-    src:url("../quickevent/inter.woff2") format("woff2");
-    font-weight:100 900;
-    font-display:optional;
-}
 .qs-home {
     font-family:Inter,"Nirmala UI","Segoe UI",system-ui,sans-serif;
     --content:min(1160px, 100% - 2 * clamp(10px, 2.4vw, 50px));
@@ -283,7 +277,7 @@
     color:color-mix(in srgb, var(--tone) 44%, white);
     background:color-mix(in srgb, var(--tone) 25%, var(--surface));
 }
-.qs-home .ss-explore, .qs-home .qs-filters, .qs-home .ss-resources, .qs-home #ss-favorites {
+.qs-home .ss-explore, .qs-home .ss-resources, .qs-home #ss-favorites {
     display:flex; flex-wrap:wrap; align-items:center; gap:8px;
 }
 .qs-home .ss-explore { margin-top:10px; }
@@ -291,10 +285,22 @@
     display:inline-flex; align-items:center; justify-content:center; min-height:44px;
     gap:7px; border-radius:10px; font-size:14px; font-weight:600; color:var(--muted); padding:0 12px;
 }
-.qs-home .ss-explore a { color:var(--primary-2); margin-right:auto; padding-left:0; }
+.qs-home #explore-tools { margin-right:auto; }
+.qs-home .ss-explore a { color:var(--primary-2); padding-left:0; }
 .qs-home :where(.qs-filters,#qs-shortcuts) { background:var(--hero-start); border:1px solid var(--hero-border); border-radius:14px; padding:14px; margin-top:8px; }
-.qs-home .qs-filters { margin:0 0 14px; }
-.qs-home .qs-filters button { padding:0 10px; }
+.qs-home .qs-filters {
+    display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:1fr;
+    gap:8px; margin:0 0 14px;
+}
+.qs-home .qs-filters[hidden] { display:none; }
+.qs-home .qs-filters svg { flex:none; }
+@media (max-width:1060px) {
+    .qs-home .qs-filters { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+.qs-home #how-it-works { margin-top:0; border:0; padding-top:20px; }
+.qs-home #ss-how-title { display:flex; align-items:center; gap:10px; font-size:clamp(23px,3vw,30px); }
+.qs-home #ss-how-title + p { color:var(--muted); margin-top:6px; }
+.qs-home .qs-filters button { min-width:0; padding:6px; font-size:13px; line-height:1.35; }
 .qs-home #qs-shortcuts h3 { display:flex; gap:7px; align-items:center; margin:8px 0; }
 .qs-home #qs-shortcuts :is(#qs-stars,#qs-recents) { display:flex; gap:8px; flex-wrap:wrap; color:var(--muted); font-size:14px; margin-bottom:16px; }
 .qs-home :where(.qs-filters,#ss-favorites) button, .qs-home #qs-shortcuts a { border:1px solid var(--border); background:var(--surface); }

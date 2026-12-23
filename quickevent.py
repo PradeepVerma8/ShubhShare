@@ -43,7 +43,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from google_drive import (
     create_drive_file as create_drive_file,
     drive_thumbnail,
-    ensure_event_folders, ensure_root_folder, drive_failure,
+    ensure_event_folders, ensure_root_folder, drive_failure, paused_status,
     get_service,
     is_connected,
     create_resumable_upload_session,
@@ -293,6 +293,9 @@ def _safe_next_url(candidate):
 
 def _drive_page_status(uid):
     configured = configuration_ready()
+    paused = paused_status(uid)
+    if paused:
+        return dict(paused, configured=configured)
     result = {
         "configured": configured,
         "linked": is_connected(uid),
@@ -1101,6 +1104,10 @@ def upload_media(event_id):
 
 
 def _require_upload_drive(event):
+    if paused_status(event["owner_id"]):
+        response = jsonify(success=False, error="Uploads are paused until the organizer verifies Google Drive.")
+        response.status_code = 409
+        abort(response)
     if not is_connected(event["owner_id"]):
         message = ("Reconnect your Google Drive to upload to this event." if _is_owner(event)
                    else "Uploads are paused until the organizer reconnects Google Drive.")

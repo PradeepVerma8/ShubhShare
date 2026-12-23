@@ -29,7 +29,9 @@ from config.quickevent_urls import (
 )
 from quickevent_accounts import (
     connect,
+    csrf_token,
     digest,
+    end_session,
     owner_id,
     require_organizer,
     start_session,
@@ -38,10 +40,18 @@ from quickevent_accounts import (
 from quickevent_drive_store import (
     IncompleteSearch,
     MappingConflict,
+    RootReviewRequired,
     UnsafeFolder,
+    commit_root,
+    drive_pause,
     ensure_root_folder,
     execute,
+    inspect_roots,
     lookup,
+    my_drive,
+    pause_drive,
+    replace_missing_root,
+    verify_root,
 )
 from quickevent_drive_store import (
     create_or_update_json_file as create_or_update_json_file,
@@ -184,13 +194,14 @@ def _account(service):
         fields="user(me,permissionId,displayName,emailAddress,photoLink),storageQuota"
     ).execute()
     user = info.get("user") or {}
-    if not user.get("permissionId") or not user.get("emailAddress") or user.get("me") is False:
+    if not user.get("permissionId") or not user.get("emailAddress") or user.get("me") is not True:
         raise RuntimeError("Unable to identify this Google Drive")
     return user, info.get("storageQuota", {})
 
 
 def save_account(db, user, credentials):
     uid = user["permissionId"]
+    db.execute("DELETE FROM qe_root_reviews WHERE owner_id=?", (uid,))
     now = int(time.time())
     photo = user.get("photoLink") or ""
     target = urlsplit(photo)
@@ -530,7 +541,9 @@ def drive_failure(stage, exc):
                    "set General access to Restricted and remove other viewers or editors before retrying.")
     elif isinstance(exc, MappingConflict):
         messages = {
-            "trashed": "The original QuickEvent folder is in Trash. Restore it in Drive and reconnect.",
+            "trashed": "QuickEvent found a folder in Google Drive Trash. Restore it in Google Drive, or reconnect with the same account and choose Create a new QuickEvent folder on your dashboard for new events.",
+            "paused": "Uploads are paused. Return to your dashboard and check your Google Drive folder again.",
+            "missing_root": "Google Drive cannot access the saved folder. Check the Trash and your account.",
             "duplicates": "Drive returned multiple QuickEvent folders. Leave them unchanged and ask support to review the folder IDs.",
             "missing_history": "Your events are saved, but Google did not return their original folder. Check the Google account and reconnect using the original app.",
             "untagged_root": "A folder named QuickEvent has no verified app identity. Ask support to review it before creating an event.",
@@ -579,9 +592,9 @@ def drive_failure(stage, exc):
     return message, status
 
 
-def _oauth_error(message, status):
+def _oauth_error(message, status, *, show_trash=False):
     return render_template(
-        "quickevent_error.html", title="Google connection", message=message,
+        "quickevent_error.html", title="Google connection", message=message, show_trash=show_trash,
         return_url=url_for("quickevent_home"), return_label="Back to QuickEvent",
     ), status
 
@@ -604,6 +617,10 @@ def google_connect():
         url, state, verifier = authorization_request(callback)
         now = int(time.time())
         with connect() as db:
+            previous = session.pop("qe_review", None)
+            if previous:
+                db.execute("DELETE FROM qe_root_reviews WHERE digest=?", (digest(previous),))
+            db.execute("DELETE FROM qe_root_reviews WHERE expires<=?", (now,))
             db.execute("DELETE FROM oauth_attempts WHERE expires<=?", (now,))
             db.execute("INSERT INTO oauth_attempts VALUES(?,?,?,?,?)",
                        (digest(state), verifier, callback, owner_id(), now + 600))
@@ -668,15 +685,64 @@ def google_callback():
             return _oauth_error("Use the same Google account to reconnect. Log out to switch accounts.", 403)
         service._qe_owner = uid
         stage = "root_validation"
-        ensure_root_folder(service, create=False)
+        issue = None
+        try:
+            verified_root = ensure_root_folder(service, create=False)
+            if not verified_root and drive_pause(uid):
+                issue = "missing"
+        except RootReviewRequired as conflict:
+            drive_failure(stage, conflict)
+            stage = "review_storage"
+            end_session()
+            ticket = secrets.token_urlsafe(32)
+            with connect() as db:
+                db.execute("BEGIN IMMEDIATE")
+                pause_drive(db, uid, "duplicates")
+                db.execute("INSERT INTO qe_root_reviews(digest,owner_id,grant_cipher,expires) VALUES(?,?,?,?)",
+                           (digest(ticket), uid, _pack(uid, credentials), int(time.time()) + 600))
+            session["qe_review"] = ticket
+            return redirect(url_for("quickevent_dashboard"), code=303)
+        except MappingConflict as conflict:
+            if conflict.reason not in ("trashed", "missing_history", "missing_root"):
+                raise
+            drive_failure(stage, conflict)
+            issue = "trashed" if conflict.reason == "trashed" else "missing"
         stage = "account_storage"
         with connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             save_account(db, user, credentials)
+            if issue:
+                pause_drive(db, uid, issue)
+            elif verified_root:
+                db.execute("DELETE FROM qe_drive_pauses WHERE owner_id=?", (uid,))
         stage = "session"
         start_session(uid)
     except Exception as exc:
-        return _oauth_error(*drive_failure(stage, exc))
+        return _oauth_error(*drive_failure(stage, exc),
+                            show_trash=isinstance(exc, MappingConflict) and exc.reason == "trashed")
     return redirect(url_for("quickevent_dashboard"))
+
+
+def paused_status(uid):
+    pause = drive_pause(uid)
+    if pause:
+        return dict(linked=is_connected(uid), connected=False, paused=pause["reason"],
+                    challenge=pause["challenge"], error="Uploads paused until your Drive folder is verified.")
+
+
+@google_drive_bp.post("/quickevent/google/new-folder")
+def new_drive_folder():
+    uid = require_organizer()
+    if not valid_csrf() or request.form.get("confirm") != "deleted":
+        abort(403)
+    try:
+        service = get_service(uid)
+        if _account(service)[0]["permissionId"] != uid:
+            return _oauth_error("Use your original Google account.", 403)
+        replace_missing_root(service, request.form.get("challenge"))
+    except Exception as exc:
+        return _oauth_error(*drive_failure("new_root", exc))
+    return redirect(url_for("quickevent_dashboard"), code=303)
 
 
 @google_drive_bp.route("/quickevent/google/status")
@@ -685,7 +751,7 @@ def google_status():
     try:
         if not is_connected(uid):
             return jsonify(connected=False)
-        return jsonify(storage_status(uid))
+        return jsonify(paused_status(uid) or storage_status(uid))
     except Exception as exc:
         message, status = drive_failure("status", exc)
         return jsonify(connected=False, error=message), status
@@ -700,6 +766,7 @@ def google_disconnect():
         db.execute("BEGIN IMMEDIATE")
         row = db.execute("SELECT encrypted_tokens FROM drive_connections WHERE owner_id=?", (uid,)).fetchone()
         db.execute("DELETE FROM drive_connections WHERE owner_id=?", (uid,))
+        db.execute("DELETE FROM qe_root_reviews WHERE owner_id=?", (uid,))
         db.execute("DELETE FROM oauth_attempts WHERE owner_id=?", (uid,))
         db.execute("DELETE FROM upload_sessions WHERE event_id IN (SELECT id FROM events WHERE owner_id=?)", (uid,))
         # Don't let an old upload invitation resume writing when the organizer reconnects.
@@ -717,3 +784,80 @@ def google_disconnect():
     if request.accept_mimetypes.best == "application/json":
         return jsonify(success=True, revoked=revoked)
     return redirect(url_for("quickevent_dashboard", revoke_warning=None if revoked else "1"))
+
+
+def _review_options(review, ticket):
+    # Opaque, per-session choices bound to the complete reviewed candidate set.
+    snapshot = json.dumps(sorted(
+        (fid, c.name, c.created, sorted(c.events), sorted(c.albums), c.photos)
+        for fid, c in review.candidates.items()))
+    return {digest(ticket + digest(snapshot) + fid): fid for fid in review.candidates}
+
+
+@google_drive_bp.route("/quickevent/google/recovery", methods=["GET", "POST"])
+def root_recovery():
+    ticket = session.get("qe_review")
+    expired = "Folder review expired. Sign in to QuickEvent again to continue."
+    if not ticket or owner_id() or session.get("qe_admin_sid"):
+        return _oauth_error(expired, 403)
+    if request.method == "POST" and (not valid_csrf() or request.form.get("confirm") != "yes"):
+        return _oauth_error("Confirm your choice on the folder review page.", 403)
+    stage = "review_session"
+    try:
+        key = digest(ticket)
+        with connect() as db:
+            row = db.execute("SELECT * FROM qe_root_reviews WHERE digest=? AND expires>?",
+                             (key, int(time.time()))).fetchone()
+        if not row:
+            session.pop("qe_review", None)
+            return _oauth_error(expired, 403)
+        uid = row["owner_id"]
+        credentials = _credentials(_unpack(uid, row["grant_cipher"]))
+        service = _service(credentials)
+        stage = "review_account"
+        user, _ = _account(service)
+        if user["permissionId"] != uid:
+            return _oauth_error("Sign in again with the original Google account.", 403)
+        service._qe_owner = uid
+        stage = "review_candidates"
+        review = inspect_roots(service, my_drive(service))
+        if not review.manual:
+            return _oauth_error("The folder list changed. Sign in again to verify your Drive.", 409)
+        options = _review_options(review, ticket)
+        if request.method == "GET":
+            with connect() as db:
+                events = db.execute("SELECT name FROM events WHERE owner_id=? ORDER BY created_at DESC",
+                                    (uid,)).fetchall()
+            return render_template("quickevent_recovery.html", csrf=csrf_token(), events=events,
+                                   options=[(token, review.candidates[fid]) for token, fid in options.items()])
+        chosen = options.get(request.form.get("choice"))
+        if not chosen:
+            return _oauth_error("That choice is no longer available. Review your folders again.", 409)
+        stage = "review_validation"
+        verified = verify_root(service, chosen, review.parent)
+        stage = "review_storage"
+        with connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            consumed = db.execute("DELETE FROM qe_root_reviews WHERE digest=? AND owner_id=? AND expires>?",
+                                  (key, uid, int(time.time())))
+            if consumed.rowcount != 1:
+                return _oauth_error(expired, 409)
+            commit_root(db, review, chosen, verified)
+            save_account(db, user, credentials)
+            db.execute("DELETE FROM qe_drive_pauses WHERE owner_id=?", (uid,))
+        logger.warning("drive_root verified=%d mapped=true manual=true resolved=true", len(options))
+        stage = "session"
+        start_session(uid)
+        return redirect(url_for("quickevent_dashboard"), code=303)
+    except Exception as exc:
+        return _oauth_error(*drive_failure(stage, exc),
+                            show_trash=isinstance(exc, MappingConflict) and exc.reason == "trashed")
+
+
+@google_drive_bp.after_request
+def _private_review(response):
+    if request.endpoint == "google_drive.root_recovery":
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response

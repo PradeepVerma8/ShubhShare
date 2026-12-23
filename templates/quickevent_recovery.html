@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  {% include "components/seo_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=20) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent-recovery.css') }}">
+  <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
+</head>
+<body>
+{% from "components/ui.html" import icon %}
+<main class="review card">
+  <strong>{{ icon('shield',20) }} QuickEvent &middot; Dashboard</strong>
+  <h1>Choose your QuickEvent folder</h1>
+  <p>We found multiple QuickEvent folders in your Google Drive. Your photos are safe. Please review your folders to continue.</p>
+  <details>
+    <summary>Review folders {{ icon('chevron-down',18) }}</summary>
+    <form method="post" action="{{ url_for('google_drive.root_recovery') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <fieldset>
+        <legend>Select one folder for new events</legend>
+        {% for token, folder in options %}
+        <label>
+          <input type="radio" name="choice" value="{{ token }}" required>
+          <span><bdi>{{ folder.name }}</bdi>
+            <small>Created {{ folder.created|replace('T',' ')|replace('Z',' UTC') if folder.created else 'date unavailable' }}</small>
+            <small>Linked events {{ folder.events|length }} &middot; Albums {{ folder.albums|length }} &middot; Photo records {{ folder.photos }}</small>
+          </span>
+        </label>
+        {% endfor %}
+      </fieldset>
+      <p>Counts reflect available QuickEvent records. If you cannot tell the folders apart, contact support before choosing.</p>
+      <label><input type="checkbox" name="confirm" value="yes" required>
+        <span>Use the selected folder for new events. Keep all existing folders and files in place.</span>
+      </label>
+      <button class="btn primary" type="submit">{{ icon('check',19) }} Confirm folder and sign in</button>
+    </form>
+  </details>
+  <h2>My events ({{ events|length }})</h2>
+  <p>Uploads are paused until you confirm your folder.</p>
+  {% if events %}<ul>{% for event in events %}<li>{{ event.name }}</li>{% endfor %}</ul>{% endif %}
+  <nav aria-label="Other options">
+    <a href="{{ url_for('google_drive.google_connect') }}">{{ icon('arrow',17) }} Try again</a>
+    <a href="/contact">{{ icon('mail',17) }} Contact support</a>
+    <a href="{{ url_for('quickevent_home') }}">{{ icon('house',17) }} Back to QuickEvent</a>
+  </nav>
+</main>
+</body>
+</html>

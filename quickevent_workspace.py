@@ -4,7 +4,7 @@ import json
 import secrets
 from collections import defaultdict
 
-from flask import Blueprint, abort, jsonify, render_template, request, url_for
+from flask import Blueprint, abort, jsonify, render_template, request, session, url_for
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 import quickevent as qe
@@ -52,6 +52,10 @@ def _catalog(uid):
 
 
 def dashboard():
+    if session.get("qe_review") and not current_organizer():
+        # A verified review ticket permits only this read-only dashboard.
+        from google_drive import root_recovery
+        return root_recovery()
     uid = require_organizer()
     organizer = current_organizer()
     parts = organizer["display_name"].split() or [organizer["email"].split("@")[0]]

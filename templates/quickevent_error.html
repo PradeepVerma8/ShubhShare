@@ -14,6 +14,11 @@
       <h1>{{ title }}</h1>
       <p>{{ message }}</p>
       <div class="qe-actions" style="justify-content:flex-start">
+        {% if show_trash %}
+        {% from "components/ui.html" import icon %}
+        <a class="btn qe-primary" href="https://drive.google.com/drive/trash" target="_blank" rel="noopener noreferrer">{{ icon('arrow',18) }} Open Google Drive Trash</a>
+        <a class="btn secondary" href="{{ url_for('google_drive.google_connect') }}">{{ icon('arrow',18) }} Try again</a>
+        {% endif %}
         <a class="btn qe-primary" href="{{ return_url }}">{{ return_label }}</a>
         <a class="btn secondary" href="/">Back to Home</a>
         <a class="btn secondary" href="/contact">Contact Support</a>

@@ -323,3 +323,18 @@
 @media(prefers-reduced-motion:reduce){
   .qew *{animation:none!important;transition:none!important}
 }
+
+/* Drive recovery remains visible when switching workspace sections. */
+.qew .drive-repair { max-width:1100px; margin:0 auto 24px; display:grid; gap:14px; border-color:var(--accent); }
+.drive-repair h2,.drive-repair label { display:flex; align-items:center; gap:10px; }
+.drive-repair label { align-items:flex-start; }
+.drive-repair input[type=checkbox] { width:19px; height:19px; flex:none; accent-color:var(--accent); }
+.drive-repair .actions { display:flex; flex-wrap:wrap; gap:10px; }
+.drive-repair summary { padding:12px 0; font-weight:600; }
+.drive-repair form { display:grid; gap:14px; justify-items:start; }
+.qew .drive-repair .button:not(.secondary),.qew .drive-repair button { background:var(--solid); color:var(--on-solid); }
+.qew .drive-repair :is(.button,button) { white-space:normal; min-height:44px; }
+@media(max-width:560px) {
+  .qew .drive-repair { padding:16px; }
+  .qew .drive-repair :is(.button,button) { width:100%; }
+}
