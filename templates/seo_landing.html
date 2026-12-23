@@ -4,7 +4,7 @@
     {% include "components/seo_head.html" %}
     <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/seo-content.css', v=3) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/seo-content.css', v=4) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/site-footer.css', v=15) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=20) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
@@ -12,6 +12,7 @@
 {% if request.endpoint in ('seo_info_help','seo_info_guides','seo_info_contact','seo_info_data_deletion','seo_info_report_abuse','seo_info_copyright') %}
 <script defer src="{{ url_for('static', filename='js/public-info.js', v=3) }}"></script>
 {% endif %}
+{% include "components/mobile_styles.html" %}
 </head>
 {% from 'components/ui.html' import icon, question as faq %}
 <body class="page-enter">
@@ -103,7 +104,7 @@
                     'Event Galleries': ('wedding','gallery')
                 }.get(group.label, ('transfer','book')) %}
                 <h3>{{ icon(symbol) }} {{ group.label }}</h3>
-                <div class="seo-related-grid">
+                <div class="seo-related-grid directory-cards">
                     {% for tool in group.pages %}
                     <a class="seo-related-card" href="{{ tool.url }}" data-name="{{ tool.tool.name if tool.tool else tool.h1 }}" data-words="{{ tool.tool.keywords if tool.tool else '' }}" data-search="{{ tool.tool.search_text if tool.tool else tool.h1 ~ ' ' ~ tool.description ~ ' ' ~ tool.category }}">
                         <div class="qs-badge tone-{{ tone }}">{{ icon(tool.tool.icon if tool.tool and tool.tool.icon != 'convert' else symbol,32) }}</div>

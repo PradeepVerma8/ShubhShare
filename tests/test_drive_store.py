@@ -52,6 +52,134 @@ class StoreTests(unittest.TestCase):
     create = fixture.QuickEventTest.create
     upload = fixture.QuickEventTest.upload
 
+    def test_login_read_only_and_private(self):
+        remote = self.services["alice"]
+        client = self.login("alice")
+        self.assertFalse(remote.items)
+        event, album = self.create(client)
+        media = self.upload(client, event, album, "alice")
+        before = dict(remote.data)
+        with patch.object(remote, "create", side_effect=AssertionError), patch.object(
+                remote, "update", side_effect=AssertionError):
+            self.login("alice", client=client)
+            manifest = next(item for item in remote.items.values() if item["name"] == "event.json")
+            recovered = store.create_or_update_json_file(
+                remote, "event.json", manifest["parents"][0], {"id": event}, manifest["appProperties"])
+            self.assertEqual(recovered["id"], manifest["id"])
+            self.assertEqual(client.get("/quickevent/media/" + media).status_code, 200)
+            root = next(item for item in remote.items.values() if item["name"] == "QuickEvent")
+            with patch.dict(root, shared=True), self.assertLogs("google_drive") as logs:
+                self.login("alice", client=client, status=403)
+            self.assertIn("unsafe_folder", str(logs.output))
+            self.assertNotIn("alice", str(logs.output))
+        self.assertEqual(before, remote.data)
+
+    def test_hidden_my_drive_root(self):
+        remote = self.services["alice"]
+        get, listing, create = remote.get, remote.list, remote.create
+        def scoped_get(fileId=None, **kw):
+            if fileId == "root":
+                raise http(404)
+            return get(fileId=fileId, **kw)
+        def scoped_create(body, **kw):
+            body.setdefault("parents", ["alice-root"])
+            return create(body, **kw)
+        remote.get = scoped_get
+        remote.create = scoped_create
+        remote.list = lambda q, **kw: listing(q.replace("'root' in parents", "'alice-root' in parents"), **kw)
+        client = self.login("alice")
+        self.assertFalse(remote.items)
+        self.create(client)
+        before = set(remote.items)
+        self.login("alice", client=client)
+        root = next(item for item in remote.items.values() if item["name"] == "QuickEvent")
+        with patch.dict(root, shared=True), self.assertRaises(store.UnsafeFolder):
+            store.ensure_root_folder(remote)
+        with patch.dict(root, parents=["other"]), self.assertRaises(store.MappingConflict):
+            store.ensure_root_folder(remote)
+        with patch.object(remote, "get", side_effect=http(404)), self.assertRaises(HttpError):
+            store.ensure_root_folder(remote)
+        self.assertEqual(set(remote.items), before)
+
+    def test_hidden_parent_requires_positive_membership(self):
+        remote = self.services["alice"]
+        remote._qe_owner = "alice"
+        props = dict(quickevent_type="root", quickevent_app="QuickShare")
+        item = dict(id="existing", name="QuickEvent", mimeType=store.FOLDER, appProperties=props,
+                    ownedByMe=True, shared=False, trashed=False)
+        remote.items["existing"] = item
+        original_get = remote.get
+        def scoped_get(fileId=None, **kw):
+            if fileId == "root":
+                raise http(404)
+            return original_get(fileId=fileId, **kw)
+        remote.get = scoped_get
+        remote.list = lambda q, **kw: fixture.result({"files": [item]})
+        with patch.object(remote, "create", side_effect=AssertionError):
+            self.login("alice")
+            self.assertEqual(store.ensure_root_folder(remote), "existing")
+            with connect() as db:
+                db.execute("UPDATE qe_drive_objects SET parent_id='alice-root' WHERE drive_id='existing'")
+            self.login("alice")
+            with connect() as db:
+                saved = db.execute("SELECT parent_id FROM qe_drive_objects WHERE drive_id='existing'").fetchone()
+                self.assertEqual(saved["parent_id"], "alice-root")
+            with patch.dict(item, parents=["different-root"]), self.assertRaises(store.MappingConflict):
+                store.ensure_root_folder(remote)
+            with patch.dict(item, shared=True), self.assertRaises(store.UnsafeFolder):
+                store.ensure_root_folder(remote)
+            with patch.dict(item, ownedByMe=False), self.assertRaises(store.UnsafeFolder):
+                store.ensure_root_folder(remote)
+            for results in ([], [dict(item, id="other")], [item, item]):
+                remote.list = lambda **kw: fixture.result({"files": results})
+                with self.assertRaises(store.MappingConflict):
+                    store.ensure_root_folder(remote)
+            with self.assertRaises(store.MappingConflict):
+                store.validate(item, "root", props, store.FOLDER)
+
+    def test_missing_scope_denied_before_folder_access(self):
+        from unittest.mock import PropertyMock
+        client = self.login("alice")
+        with patch.object(fixture.drive.Credentials, "granted_scopes", new_callable=PropertyMock,
+                          return_value=["unrelated"]), patch.object(fixture.drive, "ensure_root_folder") as root:
+            self.login("alice", client=client, status=403)
+            root.assert_not_called()
+
+    def test_expired_refresh_and_revocation(self):
+        drive = fixture.drive
+        self.login("alice")
+        with patch.object(drive.Credentials, "valid", False), patch.object(drive.Credentials, "refresh") as refresh:
+            drive.get_credentials("alice")
+            refresh.assert_called_once()
+            refresh.side_effect = drive.RefreshError("private")
+            with self.assertRaises(drive.RefreshError):
+                drive.get_credentials("alice")
+            self.assertEqual(drive.drive_failure("refresh", refresh.side_effect)[1], 401)
+
+    def test_provider_errors_and_origin(self):
+        from config.quickevent_urls import public_callback
+        from config.seo_config import get_site_base_url
+        from config.transfer import transfer_origin
+        origin = "https://shubhshare.online"
+        with patch.dict(os.environ, PUBLIC_BASE_URL=origin):
+            self.assertEqual(public_callback(), origin + "/quickevent/google/callback")
+            self.assertEqual(get_site_base_url(), origin)
+            self.assertEqual(transfer_origin(), origin)
+            self.login("alice", base_url=origin)
+        with self.assertLogs("google_drive") as logs:
+            for code in (401, 403, 404, 429, 503):
+                exc = HttpError(Response({"status": str(code)}), b'{"error":{"errors":[{"reason":"private"}]}}')
+                self.assertEqual(fixture.drive.drive_failure("root_validation", exc)[1], code)
+        self.assertNotIn("private", str(logs.output))
+
+    def test_unverified_legacy_root_never_replaced(self):
+        remote = self.services["alice"]
+        remote._qe_owner = "alice"
+        remote.items["old"] = dict(id="old", name="QuickEvent", parents=["alice-root"], mimeType=store.FOLDER)
+        with self.assertRaises(store.MappingConflict):
+            store.ensure_root_folder(remote)
+        self.assertEqual(list(remote.items), ["old"])
+
     def test_concurrent_cold_start_and_100_mixed_uploads(self):
         service = ConcurrentDrive("alice")
         barrier = threading.Barrier(100)
@@ -158,6 +286,9 @@ class StoreTests(unittest.TestCase):
         self.assertIn("hpy", [x["name"] for x in remote.items.values()])
 
     def test_parallel_album_posts(self):
+        # Use Drive's actual 404/409 semantics for simultaneous reads and creates.
+        # The basic fixture raises KeyError when a reserved ID is not visible yet.
+        self.services["alice"] = ConcurrentDrive("alice")
         client = self.login("alice")
         eid, _ = self.create(client)
         headers = self.csrf(client)

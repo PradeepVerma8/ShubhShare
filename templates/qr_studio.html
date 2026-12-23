@@ -5,6 +5,7 @@
 <script src="/static/js/theme.js?v=3"></script>
 {% for css in ['style','quickqr','seo-content','site-footer','platform','workspace','qr-studio'] %}<link rel="stylesheet" href="/static/css/{{ css }}.css">{% endfor %}
 <meta name="qr-csrf" content="{{ csrf_value() }}">
+{% include "components/mobile_styles.html" %}
 </head>
 {% from 'components/ui.html' import icon %}
 <body class="page-enter">

@@ -22,6 +22,7 @@
 <script defer src="{{ url_for('static',filename='js/transfer/large-zip.js', v=1) }}"></script>
 <script defer integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" src="{{ url_for('static',filename='vendor/jszip/jszip.min.js') }}"></script>
 {% endif %}
+{% include "components/mobile_styles.html" %}
 </head>
 {% set tool_id = "transfer" %}
 {% if sending %}

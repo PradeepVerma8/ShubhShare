@@ -127,7 +127,7 @@ app.jinja_env.globals["transfer_limit_mb"] = TRANSFER_LIMIT_MB
 app.jinja_env.globals["event_video_limit_gb"] = EVENT_VIDEO_LIMIT_GB
 app.jinja_env.globals["quickevent_idle_seconds"] = IDLE_SECONDS
 
-PUBLIC_URL = os.environ.get(
+PUBLIC_URL = public_origin() or os.environ.get(
     "QUICKSHARE_PUBLIC_URL", ""
 ).strip().rstrip("/")
 
@@ -207,7 +207,10 @@ def protect_quickevent_media_requests():
         limit = 60 if request.method == "GET" else 15
         if not auth_limits.allowed((request.endpoint, request.remote_addr), limit):
             abort(429)
-    if request.path.startswith("/quickevent/") and request.method in ("POST", "PUT", "PATCH", "DELETE"):
+    if request.endpoint == "support.inbox" and not auth_limits.allowed(("support", request.remote_addr), 60):
+        abort(429)
+    if (request.path.startswith("/quickevent/") or request.endpoint == "support.inbox") and request.method in (
+            "POST", "PUT", "PATCH", "DELETE"):
         # Reject cross-origin browser mutations, including requests from sibling subdomains.
         # The existing organizer form tokens and photographer bearer checks still apply.
         origin = request.headers.get("Origin")
@@ -257,7 +260,7 @@ def private_page():
     if request.endpoint == "static":
         return False
     path = request.path.rstrip("/") or "/"
-    return (path in PRIVATE_INDEX_PATHS or path.startswith(PRIVATE_INDEX_PREFIXES)
+    return (request.endpoint == "support.inbox" or path in PRIVATE_INDEX_PATHS or path.startswith(PRIVATE_INDEX_PREFIXES)
             or path.startswith("/quickevent/") or (path == "/quickevent" and bool(session.get("qe_sid")))
             or request.method not in {"GET", "HEAD"}
             or bool(request.query_string and not tracking_only()))
@@ -489,7 +492,7 @@ def _shared_seo_page():
             "structured_data": None,
         }
 
-    if path.startswith("/quickevent/"):
+    if path.startswith("/quickevent/") or request.endpoint == "support.inbox":
         label = {
             "quickevent_admin_login": "Administrator sign-in", "quickevent_admin": "Administration",
             "support.inbox": "Support tickets",

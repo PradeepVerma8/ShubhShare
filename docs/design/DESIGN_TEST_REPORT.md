@@ -17,7 +17,7 @@ The bundled jsQR decoder read https://shubhshare.duckdns.org/quickevent from the
 
 ## Visual review
 
-[Desktop, tablet and mobile comparison](reports/design/comparison.png) and [full screenshots](reports/design/screenshots.zip) are local outputs. The capture script recreates the individual PNGs under reports/design. The archive contains both themes at 320x568, 360x800, 375x812, 390x844, 412x915, 430x932, 768x1024, 1024x768, 1280x720, 1366x768, 1440x900 1920x1080 and two additional comparison sizes (1095x970 and 390x920), plus banner and footer views and the comparison sheet.
+[Desktop, tablet and mobile comparison](../../reports/design/comparison.png) and [full screenshots](../../reports/design/screenshots.zip) are local outputs. The capture script recreates the individual PNGs under reports/design. The archive contains both themes at 320x568, 360x800, 375x812, 390x844, 412x915, 430x932, 768x1024, 1024x768, 1280x720, 1366x768, 1440x900 1920x1080 and two additional comparison sizes (1095x970 and 390x920), plus banner and footer views and the comparison sheet.
 
 Reviewed desktop, tablet and phone samples in both themes. The desktop grid uses three columns and the phone grid uses two. Phone actions stack, and the search field comes before the heading. Reduced the mobile banner height, adjusted footer clearance and changed the promoted merge and conversion glyphs after review. The narrow banner can grow beyond 190px to keep the secondary action readable.
 

@@ -4,6 +4,28 @@
     const mobile = window.matchMedia("(max-width: 759px)");
     const controls = "a, button, input, select, textarea, label, summary, video, [role=button], .toast, .preview-modal";
     let pending = false;
+    const sheet = document.getElementById("policy-sheet");
+    const trigger = document.querySelector(".footer-policies");
+    if (sheet?.showModal && trigger && document.querySelector(".mobile-dock")) {
+        const links = sheet.nextElementSibling;
+        function layoutPolicies() {
+            if (mobile.matches) sheet.append(links);
+            else {
+                sheet.close();
+                sheet.after(links);
+            }
+            trigger.hidden = !mobile.matches;
+        }
+        trigger.onclick = () => sheet.showModal();
+        sheet.addEventListener("click", event => {
+            if (event.target.closest("a")) sheet.close();
+            if (event.target !== sheet) return;
+            const box = sheet.getBoundingClientRect();
+            if (event.clientY < box.top || event.clientX < box.left || event.clientX > box.right) sheet.close();
+        });
+        mobile.addEventListener("change", layoutPolicies);
+        layoutPolicies();
+    }
 
     // Keep the floating control out of the way of tool actions and notifications.
     function updatePosition() {

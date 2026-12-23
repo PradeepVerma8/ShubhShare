@@ -2,6 +2,8 @@
 
 [Readiness report](docs/reports/ADSENSE_COMPLIANCE_REPORT.md) · [Local tests](docs/reports/TEST_REPORT.md) · [PythonAnywhere setup](PYTHONANYWHERE_DEPLOYMENT.md) · [AdSense settings](ADSENSE_SETUP_GUIDE.md)
 
+[Design updates](docs/design/DESIGN_UPDATE_SUMMARY.md) | [Responsive redesign](docs/design/SHUBH-SHARE-Responsive-Redesign-Report.md) | [QR guide](docs/qr/QR_DEPLOYMENT_GUIDE.md) | [QR changes](docs/qr/QR_UPGRADE_SUMMARY.md)
+
 ## Website kaise chalayein
 
 - **Public website** ke liye [Home](https://xpradeepz.pythonanywhere.com/), [Send](https://xpradeepz.pythonanywhere.com/send) aur [Receive](https://xpradeepz.pythonanywhere.com/receive) ek hi host par kholein. Alag local tunnel ke liye `Start_Public_QuickShare.bat` use karein aur dono devices par wahi configured HTTPS address kholein. Tunnel ke liye PC aur internet chalu rakhein.

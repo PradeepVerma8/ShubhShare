@@ -72,3 +72,24 @@
 .guide-body .guide-check p {margin:0; line-height:1.7}
 .guide-picture img {max-width:100%; height:auto; border-radius:14px}
 .guide-picture figcaption {margin:.7rem auto; max-width:54ch; line-height:1.55; font-size:.94rem}
+
+/* Let incomplete rows share their available space, including search results. */
+.seo-directory .directory-cards { display:flex; flex-wrap:wrap; gap:12px; }
+.directory-cards .seo-related-card { flex:1 1 220px; overflow-wrap:anywhere; }
+.directory-cards .qs-badge { width:42px; height:42px; border-radius:12px; }
+.directory-cards .qs-badge svg { width:24px; height:24px; }
+.directory-cards strong { line-height:1.35; }
+@media (min-width:760px) {
+    .directory-cards .seo-related-card { flex-basis:calc((100% - 24px) / 3); }
+}
+@media (min-width:1090px) {
+    .directory-cards:has(> :nth-child(5):last-child) .seo-related-card {
+        flex-basis:calc((100% - 48px) / 5); padding:14px;
+    }
+}
+@media (max-width:759px) {
+    .directory-cards .seo-related-card {
+        display:grid; grid-template-columns:42px minmax(0,1fr); align-items:center; padding:14px;
+    }
+    .directory-cards .seo-related-card span { grid-column:1/-1; }
+}

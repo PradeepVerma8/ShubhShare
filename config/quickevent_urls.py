@@ -8,9 +8,11 @@ LOOPBACK = {"localhost", "127.0.0.1", "::1"}
 
 
 def public_origin():
-    for key in ("QUICKEVENT_PUBLIC_URL", "QUICKSHARE_PUBLIC_URL", "GOOGLE_PUBLIC_REDIRECT_URI"):
+    for key in ("PUBLIC_BASE_URL", "QUICKEVENT_PUBLIC_URL", "QUICKSHARE_PUBLIC_URL", "GOOGLE_PUBLIC_REDIRECT_URI"):
         value = os.getenv(key, "").strip().rstrip("/")
         if not value.startswith("https://"):
+            if key == "PUBLIC_BASE_URL" and value:
+                return ""
             continue
         try:
             url = urlsplit(value)
@@ -27,7 +29,7 @@ def public_origin():
 def public_callback():
     origin = public_origin()
     configured = os.getenv("GOOGLE_PUBLIC_REDIRECT_URI", "").strip()
-    if origin and (not configured or configured == origin + CALLBACK_PATH):
+    if origin and (os.getenv("PUBLIC_BASE_URL", "").strip() or not configured or configured == origin + CALLBACK_PATH):
         return origin + CALLBACK_PATH
     return ""
 

@@ -223,7 +223,7 @@ def check_login():
     navigation = request.method == "GET" and request.endpoint in {
         "quickevent_home", "quickevent_dashboard", "quickevent_admin", "quickevent_gallery", "support.inbox",
     } and request.headers.get("Sec-Fetch-Mode", "navigate") == "navigate"
-    action = (request.method in {"POST", "PUT"} and request.path.startswith("/quickevent/")
+    action = (request.method in {"POST", "PUT"} and (request.path.startswith("/quickevent/") or request.endpoint == "support.inbox")
               and request.endpoint != "quickevent_session" and not request.headers.get("X-QuickEvent-Token")
               and valid_csrf())
     if navigation or action:

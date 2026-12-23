@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/site-footer.css', v=15) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=20) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+{% include "components/mobile_styles.html" %}
 </head>
 {% set tool_id, tool_name, tool_desc, steps = "scan", "QuickScan", "Turn camera shots or saved images into a multi-page PDF.", ["Open the camera or import an image", "Crop and arrange your pages", "Generate a PDF and save it"] %}
 {% from 'components/ui.html' import icon as action_icon %}

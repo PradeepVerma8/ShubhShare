@@ -1,4 +1,4 @@
-{# The first nine links are always usable without JavaScript. Other modes appear on search. #}
+{# The nine featured links are always usable without JavaScript. Other modes appear on search. #}
 {% macro card(key, symbol, group, href, name, hindi, desc, detail, words='', primary=false) -%}
 <a class="qs-item tone-{{ symbol }}" href="{{ href }}" data-key="{{ key }}" data-name="{{ name }}"
    data-group="{{ group }} {{ tools[key].category.split()[0]|lower }}{% if key == 'scan' %} pdf{% endif %}" data-words="{{ words }}" data-search="{{ tools[key].search_text }}" {% if primary %}data-primary{% else %}hidden{% endif %}>
@@ -19,9 +19,13 @@
  'qr-scan': ('Scan QR', 'Scan any QR code instantly.'),
  'photo': ('Passport photos', 'Create passport-size photos with the right size.')
 } %}
-{% for key in featured|list + tools.keys()|reject('in', featured)|list %}
+{% macro cards(more=false) %}
+{% set extra = ['pdf-compress','convert','qr-scan'] %}
+{% set keys = extra if more else featured|reject('in', extra)|list + tools.keys()|reject('in', featured)|list %}
+{% for key in keys %}
 {% set item = tools[key] %}
 {% set name, desc = featured.get(key, (item.name, item.description)) %}
 {{ card(key, 'merge' if key == 'pdf-merge' else item.icon, item.groups, item.public_url, name,
         item.hindi, desc, item.detail, item.keywords, key in featured) }}
 {% endfor %}
+{% endmacro %}

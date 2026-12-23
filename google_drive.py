@@ -1,13 +1,10 @@
 import json
+import logging
 import os
 import secrets
 import time
 from datetime import datetime, timezone
-from config.quickevent_urls import CALLBACK_PATH, LOOPBACK, local_callback, public_callback
-from quickevent_accounts import (connect, digest, owner_id, require_organizer, start_session, valid_csrf)
 from urllib.parse import urlsplit
-
-from quickevent_drive_store import ensure_event_folders, ensure_root_folder, create_or_update_json_file, execute, lookup
 
 import requests
 from flask import (
@@ -20,6 +17,36 @@ from flask import (
     session,
     url_for,
 )
+from google.auth.exceptions import RefreshError, TransportError
+from googleapiclient.errors import HttpError
+from oauthlib.oauth2 import InvalidGrantError, TokenExpiredError
+
+from config.quickevent_urls import (
+    CALLBACK_PATH,
+    LOOPBACK,
+    local_callback,
+    public_callback,
+)
+from quickevent_accounts import (
+    connect,
+    digest,
+    owner_id,
+    require_organizer,
+    start_session,
+    valid_csrf,
+)
+from quickevent_drive_store import (
+    IncompleteSearch,
+    MappingConflict,
+    UnsafeFolder,
+    ensure_root_folder,
+    execute,
+    lookup,
+)
+from quickevent_drive_store import (
+    create_or_update_json_file as create_or_update_json_file,
+)
+from quickevent_drive_store import ensure_event_folders as ensure_event_folders
 
 try:
     from cryptography.fernet import Fernet, InvalidToken
@@ -30,6 +57,10 @@ try:
 except ImportError:
     Fernet = InvalidToken = Request = Credentials = Flow = build = None
 
+
+logger = logging.getLogger(__name__)
+# The client library can include request URLs and response details in warnings.
+logging.getLogger("googleapiclient.http").setLevel(logging.CRITICAL)
 
 google_drive_bp = Blueprint("google_drive", __name__)
 SCOPES = ["https://www.googleapis.com/auth/drive.file"]
@@ -485,6 +516,69 @@ def authorization_request(callback):
     return url, state, flow.code_verifier
 
 
+def drive_failure(stage, exc):
+    # Only constant labels may reach logs, including for malformed provider responses.
+    reason = "internal"
+    status = 503
+    message = "QuickEvent could not complete the Drive connection. Retry later or contact support."
+    if isinstance(exc, IncompleteSearch):
+        reason = "incomplete_search"
+        message = "Drive returned an incomplete folder search. Wait a moment and retry."
+    elif isinstance(exc, UnsafeFolder):
+        reason, status = "unsafe_folder", 403
+        message = ("Use the Google account that owns QuickEvent. In Drive, open Share on the folder, "
+                   "set General access to Restricted and remove other viewers or editors before retrying.")
+    elif isinstance(exc, MappingConflict):
+        messages = {
+            "trashed": "The original QuickEvent folder is in Trash. Restore it in Drive and reconnect.",
+            "duplicates": "Drive returned multiple QuickEvent folders. Leave them unchanged and ask support to review the folder IDs.",
+            "missing_history": "Your events are saved, but Google did not return their original folder. Check the Google account and reconnect using the original app.",
+            "untagged_root": "A folder named QuickEvent has no verified app identity. Ask support to review it before creating an event.",
+            "root_membership": "Google could not confirm that QuickEvent is directly in My Drive. Check the folder location and contact support.",
+            "parent_mismatch": "Drive returned inconsistent folder locations. Retry later or contact support.",
+        }
+        reason = exc.reason if exc.reason in messages else "identity_mismatch"
+        status = 409
+        message = messages.get(reason, "QuickEvent could not verify the original folder metadata. Contact support for a folder audit.")
+    elif isinstance(exc, HttpError):
+        code = exc.resp.status
+        try:
+            raw = json.loads(exc.content)["error"]["errors"][0]["reason"]
+        except (ValueError, TypeError, KeyError, IndexError):
+            raw = None
+        quota = ("rateLimitExceeded", "userRateLimitExceeded", "dailyLimitExceeded",
+                 "storageQuotaExceeded", "quotaExceeded")
+        reason = raw if raw in quota + ("notFound", "authError", "insufficientPermissions",
+                 "appNotAuthorizedToFile", "insufficientFilePermissions", "accessNotConfigured",
+                 "backendError", "forbidden") else "http_error"
+        if code == 429 or reason in quota:
+            status = 429
+            message = ("Drive storage is full. Free space before trying again." if reason == "storageQuotaExceeded"
+                       else "Google Drive quota reached. Wait before retrying.")
+        elif code == 404:
+            status, message = 404, "Drive cannot find or access the original folder. Check Trash and account access."
+        elif code == 403:
+            status = 403
+            message = ("Ask the site owner to enable the Google Drive API." if reason == "accessNotConfigured"
+                       else "Drive denied access. Check your account permissions and grant QuickEvent file access.")
+        elif code == 401:
+            status, message = 401, "Google access expired. Sign in again to reconnect Drive."
+        elif code >= 500:
+            message = "Google Drive is temporarily unavailable. Try again later."
+    elif isinstance(exc, (RefreshError, InvalidGrantError, TokenExpiredError)) and not getattr(exc, "retryable", False):
+        reason, status = "grant_invalid", 401
+        message = "Google authorization expired or was revoked. Start a new Google sign-in."
+    elif isinstance(exc, (OSError, TransportError, RefreshError)):
+        reason = "transport"
+        message = "Drive could not be reached. Check your connection and retry later."
+    elif isinstance(exc, InvalidToken):
+        reason = "token_decryption"
+        message = "The saved connection cannot be read. Contact the site owner before reconnecting."
+    logger.warning("drive_failure stage=%s reason=%s http=%s", stage, reason,
+                   exc.resp.status if isinstance(exc, HttpError) else "-")
+    return message, status
+
+
 def _oauth_error(message, status):
     return render_template(
         "quickevent_error.html", title="Google connection", message=message,
@@ -515,8 +609,8 @@ def google_connect():
                        (digest(state), verifier, callback, owner_id(), now + 600))
         session["qe_oauth_state"] = state
         return redirect(url)
-    except Exception:
-        return _oauth_error("Google sign-in could not start. Please try again later.", 503)
+    except Exception as exc:
+        return _oauth_error(*drive_failure("start", exc))
 
 
 @google_drive_bp.route(CALLBACK_PATH)
@@ -527,14 +621,21 @@ def google_callback():
     if not state or not state.isascii() or not secrets.compare_digest(state, session.get("qe_oauth_state", "")):
         return _oauth_error(failure, 400)
     session.pop("qe_oauth_state", None)
-    with connect() as db:
-        db.execute("BEGIN IMMEDIATE")
-        pending = db.execute("SELECT * FROM oauth_attempts WHERE digest=?", (digest(state),)).fetchone()
-        db.execute("DELETE FROM oauth_attempts WHERE digest=?", (digest(state),))
+    try:
+        with connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            pending = db.execute("SELECT * FROM oauth_attempts WHERE digest=?", (digest(state),)).fetchone()
+            db.execute("DELETE FROM oauth_attempts WHERE digest=?", (digest(state),))
+    except Exception as exc:
+        return _oauth_error(*drive_failure("state_storage", exc))
     if (not pending or pending["expires"] <= time.time() or pending["owner_id"] != owner_id()
             or pending["callback"] != request.base_url or pending["callback"] != _redirect_uri()):
         return _oauth_error(failure, 400)
     error = request.args.get("error")
+    if error:
+        logger.warning("drive_failure stage=consent reason=%s", error if error in (
+            "access_denied", "redirect_uri_mismatch", "invalid_request", "invalid_client",
+            "org_internal", "admin_policy_enforced") else "rejected")
     if error in {"redirect_uri_mismatch", "invalid_request", "invalid_client"}:
         return _oauth_error(
             "Google rejected the sign-in request. Ask the site owner to check the Web application's "
@@ -547,26 +648,34 @@ def google_callback():
         )
     if error or not request.args.get("code"):
         return _oauth_error("Google sign-in did not finish. Please try again.", 400)
+    stage = "exchange"
     try:
         flow = _oauth_flow(pending["callback"], state=state, code_verifier=pending["verifier"])
         flow.fetch_token(code=request.args["code"], timeout=30)
         credentials = flow.credentials
-        if set(credentials.granted_scopes or credentials.scopes or ()) != set(SCOPES):
+        granted = credentials.granted_scopes
+        if set(granted if granted is not None else (credentials.scopes or ())) != set(SCOPES):
+            logger.warning("drive_failure stage=exchange reason=scope")
             return _oauth_error("Allow QuickEvent to manage the Drive files it creates, then try again.", 403)
         if not credentials.refresh_token:
+            logger.warning("drive_failure stage=exchange reason=offline")
             return _oauth_error("Google did not grant offline access. Reconnect Google Drive.", 400)
+        stage = "account"
         service = _service(credentials)
         user, _ = _account(service)
         uid = user["permissionId"]
         if pending["owner_id"] and uid != pending["owner_id"]:
             return _oauth_error("Use the same Google account to reconnect. Log out to switch accounts.", 403)
         service._qe_owner = uid
-        ensure_root_folder(service)
+        stage = "root_validation"
+        ensure_root_folder(service, create=False)
+        stage = "account_storage"
         with connect() as db:
             save_account(db, user, credentials)
+        stage = "session"
         start_session(uid)
-    except Exception:
-        return _oauth_error("Could not connect your Drive. Check that the QuickEvent folder is private and try again.", 503)
+    except Exception as exc:
+        return _oauth_error(*drive_failure(stage, exc))
     return redirect(url_for("quickevent_dashboard"))
 
 
@@ -577,8 +686,9 @@ def google_status():
         if not is_connected(uid):
             return jsonify(connected=False)
         return jsonify(storage_status(uid))
-    except Exception:
-        return jsonify(connected=False, error="Drive is unavailable. Try reconnecting."), 503
+    except Exception as exc:
+        message, status = drive_failure("status", exc)
+        return jsonify(connected=False, error=message), status
 
 
 @google_drive_bp.route("/quickevent/google/disconnect", methods=["POST"])

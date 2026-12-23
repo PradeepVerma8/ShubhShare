@@ -30,7 +30,7 @@ REPORT = ("Copyright infringement", "Unauthorized file sharing", "Privacy violat
           "Misleading advertisement", "Account Deletion Request", "Technical Support", "Other concerns")
 FORMS = {"contact": CONTACT, "report-abuse": REPORT, "copyright": REPORT[:1],
          "data-deletion": ("Account Deletion Request", "Privacy Request")}
-STATUSES = ("Pending", "Under Review", "Resolved", "Rejected")
+STATUSES = ("Pending", "Read", "Under Review", "Resolved", "Rejected")
 CODE = re.compile(r"(?:EV|FT)-[A-F0-9]{20}")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS tickets(
@@ -294,38 +294,62 @@ def update_ticket(db):
     db.execute("INSERT INTO reviews VALUES (?,?,?)",(ref,action+" / "+status,now))
 
 
-@support.route("/quickevent/admin/support",methods=["GET","POST"])
+@support.route("/quickevent/admin/support", methods=["GET", "POST"])
+@support.route("/admin/support", methods=["GET", "POST"])
 def inbox():
-    if not session.get("quickevent_admin") or not session.get("qe_admin_sid"):
+    if session.get("quickevent_admin") != "admin" or not session.get("qe_admin_sid") or session.get("qe_sid"):
         abort(403)
     if request.method == "POST" and not valid_csrf():
         abort(403)
     try:
         with queue() as db:
-            if request.method == "POST":
+            if request.method == "POST" and request.form.get("action") != "search":
                 update_ticket(db)
                 return redirect(url_for("support.inbox"),303)
-            page = max(1,request.args.get("page",1,type=int))
+            filters = request.form if request.method == "POST" else request.args
+            query = request.form.get("q", "").strip()
+            if len(query) > 120:
+                abort(400)
+            page = max(1,filters.get("page",1,type=int))
             if page>1000000:
                 abort(400)
-            selected = request.args.get("status", "")
+            selected = filters.get("status", "")
             if selected and selected not in STATUSES:
                 abort(400)
             # SQLite has a built-in rowid. PostgreSQL uses the unique ticket reference.
             tie_breaker = "t.ref" if os.getenv("SHUBH_SUPPORT_BACKEND") == "postgres" else "t.rowid"
-            rows = db.execute(f"""SELECT t.*, r.code FROM tickets t LEFT JOIN restrictions r
+            unread = db.execute("SELECT COUNT(*) FROM tickets WHERE status='Pending'").fetchone()[0]
+            sql = f"""SELECT t.*, r.code FROM tickets t LEFT JOIN restrictions r
                 ON r.ticket=t.ref WHERE (?='' OR t.status=?)
-                ORDER BY t.created DESC, {tie_breaker} DESC LIMIT 21 OFFSET ?""",
-                (selected, selected, (page-1)*20)).fetchall()
+                ORDER BY t.created DESC, {tie_breaker} DESC LIMIT ? OFFSET ?"""
+            # Search encrypted fields in bounded batches. Never put correspondence in URLs.
+            offset = 0 if query else (page-1)*20
+            skip = (page-1)*20 if query else 0
+            batch = 100 if query else 21
             cases = []
-            for row in rows[:20]:
-                fields = json.loads(cipher().decrypt(row["payload"])) if row["payload"] else {}
-                if row["code"]:
-                    fields["reference"] = row["code"]
-                cases.append(dict(ref=row["ref"],kind=row["kind"],status=row["status"],fields=fields,
-                                  created=datetime.fromtimestamp(row["created"],timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
-                                  blocked=bool(row["code"]), can_restrict=CODE.fullmatch(fields.get("reference",""))))
+            while len(cases) < 21:
+                rows = db.execute(sql, (selected, selected, batch, offset)).fetchall()
+                for row in rows:
+                    fields = json.loads(cipher().decrypt(row["payload"])) if row["payload"] else {}
+                    if query and not any(query.casefold() in str(value).casefold()
+                                         for value in (row["ref"], row["kind"], *fields.values())):
+                        continue
+                    if skip:
+                        skip -= 1
+                        continue
+                    if row["code"]:
+                        fields["reference"] = row["code"]
+                    ist = timezone(timedelta(hours=5, minutes=30))
+                    cases.append(dict(ref=row["ref"], kind=row["kind"], status=row["status"], fields=fields,
+                                      created=datetime.fromtimestamp(row["created"], ist).strftime("%Y-%m-%d %H:%M IST"),
+                                      blocked=bool(row["code"]), can_restrict=CODE.fullmatch(fields.get("reference",""))))
+                    if len(cases) == 21:
+                        break
+                if len(rows) < batch or not query:
+                    break
+                offset += batch
     except (InvalidToken, OSError, sqlite3.Error):
         abort(503)
-    return render_template("support_inbox.html", cases=cases, page_number=page, more=len(rows)>20,
+    return render_template("support_inbox.html", cases=cases[:20], page_number=page, more=len(cases)>20,
+                           unread=unread, query=query, labels={"Pending": "New", "Under Review": "In Progress"},
                            statuses=STATUSES, selected=selected, csrf_token=csrf_token())

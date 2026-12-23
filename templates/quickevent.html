@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=20) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/event-overview.css', v=3) }}">
+{% include "components/mobile_styles.html" %}
 </head>
 {% set tool_id, tool_name, tool_desc, steps = "wedding", "QuickEvent", "Open an event gallery with your invitation link or QR code.", ["Scan the event QR code", "Enter the event PIN", "Browse albums and photos"] %}
 {% from 'components/ui.html' import icon as action_icon %}

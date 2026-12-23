@@ -1,5 +1,4 @@
 import io
-import os
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor

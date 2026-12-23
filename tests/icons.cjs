@@ -41,7 +41,11 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, size, assert, send
                 for (const mode of ["dark","light"]) {
                     window.setQuickShareTheme(mode)
                     if (document.documentElement.scrollWidth > innerWidth + 1) bad.push("overflow")
-                    for (const selector of ["#qs-nav > a","#qs-theme",".qs-footer-tools a",...selectors.split(", ")]) {
+                    const footer = document.querySelector(".qs-footer")
+                    if (!footer || footer.querySelector("svg") || footer.querySelectorAll(".qs-footer-tools a").length !== 6 ||
+                        [...footer.querySelectorAll(".qs-footer-grid a")].some(a => !visible(a) || !a.innerText.trim()))
+                        bad.push(mode+" footer text links")
+                    for (const selector of ["#qs-nav > a","#qs-theme",...selectors.split(", ")]) {
                         const nodes = document.querySelectorAll(selector)
                         if (!nodes.length) bad.push("missing "+selector)
                         for (const node of nodes) {

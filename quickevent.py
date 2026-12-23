@@ -41,10 +41,9 @@ from flask import (
 from werkzeug.utils import secure_filename
 from werkzeug.security import check_password_hash, generate_password_hash
 from google_drive import (
-    create_drive_file,
-
+    create_drive_file as create_drive_file,
     drive_thumbnail,
-    ensure_event_folders,
+    ensure_event_folders, ensure_root_folder, drive_failure,
     get_service,
     is_connected,
     create_resumable_upload_session,
@@ -675,7 +674,7 @@ def delete_event(event_id):
     return redirect(url_for("quickevent_dashboard", _anchor="my-events"), code=303)
 
 
-def _write_album(event, album):
+def _write_album(event, album, *, overwrite=False):
     service = get_service(event["owner_id"])
     folders = ensure_event_folders(
         service, event["id"], event["name"], [(album["name"], album["id"])],
@@ -685,7 +684,7 @@ def _write_album(event, album):
         {**album, "hidden": bool(album["hidden"]), "storage_provider": "google_drive",
          "updated_at": _utc_now()},
         {"quickevent_app": "QuickShare", "quickevent_event_id": event["id"],
-         "quickevent_album_id": album["id"], "quickevent_type": "album_metadata"},
+         "quickevent_album_id": album["id"], "quickevent_type": "album_metadata"}, overwrite=overwrite,
     )
 
 
@@ -765,7 +764,7 @@ def update_album(album_id):
             if not _claim_name(conn, event["id"], album["name"], album_id):
                 return jsonify(error="Album name already exists."), 409
     try:
-        _write_album(event, album)
+        _write_album(event, album, overwrite=True)
     except Exception:
         if changed:
             with _connect() as conn:
@@ -848,11 +847,13 @@ def create_event():
             )
         # get_service refreshes an expired access token where the refresh token is still valid.
         service = get_service(uid)
-    except Exception:
+        # Reserve before inserting the first pending event so history checks stay strict.
+        ensure_root_folder(service)
+    except Exception as exc:
+        message, status = drive_failure("event_root", exc)
         return _quickevent_error(
-            "Reconnect Google Drive",
-            "QuickEvent could not connect to your Drive. Please reconnect.",
-            503, return_url=url_for("quickevent_dashboard") + "#google-drive",
+            "Google Drive connection", message,
+            status, return_url=url_for("quickevent_dashboard") + "#google-drive",
             return_label="Reconnect Google Drive",
         )
 

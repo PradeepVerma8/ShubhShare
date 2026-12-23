@@ -34,7 +34,7 @@ python3 scripts/init_ec2.py
 nano .env.ec2
 ```
 
-Run initialization once only. It refuses existing .env.ec2 or .ec2 paths. Keep the generated passwords as hex and the Fernet key in its original format. Set PUBLIC_BASE_URL to your exact lowercase HTTPS origin without trailing slash or port. Replace both Google placeholders with your Google web application credentials. Register the origin and the exact redirect URI `https://share.example.com/quickevent/google/callback` with your hostname and enable Google Drive API. Keep secrets out of terminal output, logs and version control. Use only Compose config -q. Securely back up .env.ec2 and .ec2 separately from the database. The database certificate uses DNS db and expires after 825 days. Monitor expiry and reissue with the same CA ahead of time, then recreate db and app. Never mount the CA signing key in either service.
+Run initialization once only. It refuses existing .env.ec2 or .ec2 paths. Keep the generated passwords as hex and the Fernet key in its original format. Set PUBLIC_BASE_URL to your exact lowercase HTTPS origin without trailing slash or port. Replace both Google placeholders with your Google web application credentials. Register the origin and the exact redirect URI `https://shubhshare.online/quickevent/google/callback` with your hostname and enable Google Drive API. Keep secrets out of terminal output, logs and version control. Use only Compose config -q. Securely back up .env.ec2 and .ec2 separately from the database. The database certificate uses DNS db and expires after 825 days. Monitor expiry and reissue with the same CA ahead of time, then recreate db and app. Never mount the CA signing key in either service.
 
 ## Start and initialize
 
@@ -83,9 +83,9 @@ Expect healthy containers, ssl true, loopback only for 8080 and no published 543
 On a dedicated host with the default Nginx web root /var/www/html serving port 80, replace the example domain below. Confirm DNS first. If another site owns this hostname, reconcile its server block before enabling this one.
 
 ```bash
-DOMAIN=share.example.com
+DOMAIN=shubhshare.online
 sudo certbot certonly --webroot -w /var/www/html -d "$DOMAIN"
-sed "s/share\.example\.com/$DOMAIN/g" nginx.ec2.conf | sudo tee /etc/nginx/sites-available/shubhshare >/dev/null
+sed "s/shubhshare\.online/$DOMAIN/g" nginx.ec2.conf | sudo tee /etc/nginx/sites-available/shubhshare >/dev/null
 sudo ln -s /etc/nginx/sites-available/shubhshare /etc/nginx/sites-enabled/shubhshare
 sudo nginx -t && sudo systemctl reload nginx
 sudo install -d /etc/letsencrypt/renewal-hooks/deploy

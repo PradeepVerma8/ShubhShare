@@ -341,7 +341,7 @@ def audit(site, mode, browser, report):
 def run():
     report = dict(time=datetime.now().isoformat(), qr=hashlib.sha256(QR.read_bytes()).hexdigest(),
                   localhost=sample("http://127.0.0.1:5000/"),
-                  tunnel=sample("https://unranked-snowman-humility.ngrok-free.dev/"))
+                  tunnel=sample(os.getenv("PUBLIC_BASE_URL", "https://shubhshare.online").rstrip("/") + "/"))
     site = PublicSite()
     try:
         site.setUp()

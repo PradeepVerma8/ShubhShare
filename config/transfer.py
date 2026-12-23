@@ -22,7 +22,7 @@ if DEFAULT_MINUTES not in EXPIRY_MINUTES:
 
 def transfer_origin():
     # Only operator-configured public DNS names. Never use Host or forwarded headers.
-    for name in ("QUICKSHARE_PUBLIC_URL", "SITE_BASE_URL"):
+    for name in ("PUBLIC_BASE_URL", "QUICKSHARE_PUBLIC_URL", "SITE_BASE_URL"):
         try:
             url = urlsplit(os.getenv(name, "").strip().rstrip("/"))
             host = url.hostname or ""

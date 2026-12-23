@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=20) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
 <link rel="stylesheet" href="/static/css/qr-studio.css">
+{% include "components/mobile_styles.html" %}
 </head>
 {% set tool_id, tool_name, tool_desc, steps = "qr", "QuickQR", "Create a QR code for a link, text, Wi-Fi or other details.", ["Choose a QR type", "Enter your information", "Generate and save your code"] %}
 {% from 'components/ui.html' import icon as action_icon %}

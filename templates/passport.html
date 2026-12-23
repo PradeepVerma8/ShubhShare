@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/site-footer.css', v=15) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=20) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+{% include "components/mobile_styles.html" %}
 </head>
 {% set tool_id, tool_name, tool_desc, steps = "photo", "QuickPassport", "Crop a portrait to size or make a printable sheet of photos.", ["Choose a portrait", "Set the size and adjust the crop", "Save a photo or print a sheet"] %}
 {% from 'components/ui.html' import icon as action_icon %}

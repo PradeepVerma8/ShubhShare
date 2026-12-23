@@ -1,6 +1,7 @@
 // Loaded on demand. Only translate interface text, never field values or decoded content.
 (() => {
     const labels = new Map(Object.entries({
+        "Legal & privacy":"कानूनी जानकारी और गोपनीयता",
         "Organizer Sign In":"आयोजक के रूप में साइन इन करें","Generate new code":"नया कोड बनाएँ",
         "Checking QR code…":"क्यूआर कोड की जाँच हो रही है…","Preparing a pairing code…":"पेयरिंग कोड बन रहा है…",
         "Keep original dimensions":"मूल माप रखें","Allow smaller dimensions":"माप घटाने दें",

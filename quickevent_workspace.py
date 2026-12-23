@@ -95,7 +95,7 @@ def edit(event_id):
         metadata["ai_search_enabled"] = bool(metadata.pop("ai_search"))
         qe.create_or_update_json_file(service, "event.json", folders["event_id"], metadata,
                                       {"quickevent_app": "QuickShare", "quickevent_event_id": event_id,
-                                       "quickevent_type": "event_metadata"})
+                                       "quickevent_type": "event_metadata"}, overwrite=True)
     except Exception:
         return jsonify(error="Could not save event details to your Drive. Check your connection."), 503
     with connect() as db:

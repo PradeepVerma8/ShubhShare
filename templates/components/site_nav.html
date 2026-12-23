@@ -57,4 +57,15 @@
     </div>
   </div>
 </header>
+{% macro dock_label(en, hi) %}<span data-hi="{{ hi }}">{{ en }}</span>{% endmacro %}
+<nav class="mobile-dock" aria-label="Quick navigation">
+  <a href="{{ '#primary-content' if is_home else url_for('home') }}"{% if is_home %} aria-current="location"{% endif %}>{{ icon('house') }}{{ dock_label('Home','होम') }}</a>
+  <a href="{{ url_for('seo_info_all_tools') }}"{% if request.endpoint == 'seo_info_all_tools' %} aria-current="page"{% endif %}>{{ icon('grid') }}{{ dock_label('Tools','टूल') }}</a>
+  <a href="{{ registry['qr-scan'].public_url }}"{% if current_key == 'qr-scan' %} aria-current="page"{% endif %}>{{ icon('qr-scan') }}{{ dock_label('Scan','स्कैन') }}</a>
+  {% if is_home %}
+  <button type="button" id="dock-stars" aria-controls="qs-shortcuts">{{ icon('star') }}{{ dock_label('Favorites','पसंदीदा') }}</button>
+  {% else %}
+  <a href="{{ url_for('home', _anchor='qs-shortcuts') }}">{{ icon('star') }}{{ dock_label('Favorites','पसंदीदा') }}</a>
+  {% endif %}
+</nav>
 <script src="{{ url_for('static', filename='js/navigation.js', v=7) }}" defer></script>

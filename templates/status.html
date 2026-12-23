@@ -9,6 +9,7 @@
   {% for file in ['style','site-footer','platform'] %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=20 if file == 'platform' else 15 if file == 'site-footer' else 7) }}">
   {% endfor %}
+{% include "components/mobile_styles.html" %}
 </head>
 <body>
   {% include 'components/site_nav.html' %}

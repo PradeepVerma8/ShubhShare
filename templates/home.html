@@ -5,28 +5,52 @@
 <link rel="preload" href="{{ url_for('static', filename='quickevent/inter.woff2') }}" as="font" type="font/woff2" crossorigin>
 <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
 <script defer src="{{ url_for('static', filename='js/tool-search.js', v=3) }}"></script>
-<script defer src="{{ url_for('static', filename='js/home-classic.js', v=13) }}"></script>
+<script defer src="{{ url_for('static', filename='js/home-classic.js', v=15) }}"></script>
 {% for file in ['style','site-footer','platform'] %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=20 if file == 'platform' else 15 if file == 'site-footer' else 8) }}">
 {% endfor %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home-classic.css', v=20) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home-classic.css', v=23) }}">
 {% set quickevent_banner_enabled = true %}
 {% if quickevent_banner_enabled %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent-banner.css', v=6) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent-banner.css', v=7) }}">
 {% endif %}
+{% include "components/mobile_styles.html" %}
 </head>
 <body class="qs-home">
-{% from "components/ui.html" import icon, question as faq %}
+{% from "components/ui.html" import icon %}
 {% macro t(en, hi) -%}
 <span data-hi="{{ hi }}">{{ en }}</span>
 {%- endmacro %}
 {% include "components/site_nav.html" %}
 <main id="primary-content" class="qs-main">
   <section class="ss-transfer-row" aria-labelledby="main-heading">
-    <div class="transfer-art" aria-hidden="true">{{ icon("folder-upload", 112) }}</div>
+    <div class="transfer-art" aria-hidden="true"><svg class="flight" viewBox="0 0 480 240" fill="none" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="fold" x1="0" y1="0" x2="0.6" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#bda4ff"/>
+    </linearGradient>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#f1efff" stop-opacity=".38"/><stop offset="1" stop-color="#bda4ff" stop-opacity=".04"/>
+    </linearGradient>
+    <path id="cloud" d="M16 49a16 16 0 1 1 4-31A28 28 0 0 1 74 22a15 15 0 0 1 23 6 11 11 0 1 1 6 21Z"/>
+  </defs>
+  <g fill="url(#mist)">
+    <use href="#cloud" transform="translate(54 32) scale(.94)"/>
+    <use href="#cloud" transform="translate(342 135) scale(1.17)"/>
+    <use href="#cloud" transform="translate(170 185) scale(.67)"/>
+  </g>
+  <path d="M48 168C91 203 168 171 144 134S82 168 166 164Q201 162 246 125" stroke="#e3bdff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="3 9"/>
+  <path fill="#8950ee" d="M231 110 251 174 401 29Z"/>
+  <path fill="#bda4ff" d="m251 174 16-52 54-7Z"/>
+  <path fill="url(#fold)" d="M153 83 401 29 231 110Z"/>
+  <path fill="url(#fold)" d="M254 118 401 29 327 167Z"/>
+  <path stroke="#fff" stroke-width="2" d="M154 83 401 29 254 118"/>
+  <path fill="#e3bdff" d="m196 31 3 9 9 3-9 3-3 9-3-9-9-3 9-3Zm215 63 2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM66 98l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>
+</svg>
+      {{ icon("folder-upload", 44) }}</div>
     <div class="transfer-copy">
     <h1 id="main-heading">{{ t('Share files','फ़ाइलें') }} <em>{{ t('instantly.','तुरंत शेयर करें।') }}</em></h1>
-    <p>{{ t('Use a QR code or a 6-digit code.', 'QR कोड या 6 अंकों के कोड का इस्तेमाल करें।') }}</p>
+    <p>{{ t('Send and receive files with a QR code or a 6-digit code.', 'QR कोड या 6 अंकों के कोड का इस्तेमाल करें।') }}</p>
     <div class="qs-actions">
       <a href="{{ tools.transfer.route }}">{{ icon('plane') }}{{ t('Send Files','फ़ाइल भेजें') }}</a>
       <a href="{{ tools.receive.route }}">{{ icon('download') }}{{ t('Receive Files','फ़ाइल लें') }}</a>
@@ -36,7 +60,7 @@
 
   <section id="tools" aria-labelledby="qs-all">
     <div class="qs-board-head">
-      <h2 id="qs-all">{{ icon("grid",23) }} {{ t('Popular tools','लोकप्रिय टूल') }}</h2>
+      <h2 id="qs-all" tabindex="-1">{{ icon("grid",23) }} {{ t('Popular tools','लोकप्रिय टूल') }}</h2>
       <div class="qs-search" role="search">
         {{ icon('search') }}
         <input id="qs-query" type="search" placeholder="Search tools..." aria-label="Search tools" aria-controls="ss-results" list="tool-hints" aria-keyshortcuts="/" autocomplete="off" spellcheck="false" maxlength="80">
@@ -47,36 +71,22 @@
       </div>
     </div>
     <p id="qs-feedback" role="status" aria-live="polite"></p>
-    <div class="qs-filters" id="ss-filters" role="group" aria-label="Filter tools by category">
-      {% for key, symbol, title, hindi in [
-        ('primary','grid','Popular','लोकप्रिय'), ('all','grid','All Tools','सभी टूल'),
-        ('sharing','transfer','File Transfer','फ़ाइल ट्रांसफ़र'), ('pdf','file','PDF Tools','PDF टूल'),
-        ('image','image','Image Tools','इमेज टूल'), ('qr','qr','QR Code Tools','क्यूआर टूल'),
-        ('passport','photo','Passport Photo','पासपोर्ट फ़ोटो'), ('events','wedding','QuickEvent','QuickEvent'),
-        ('favorites','star','Favorites','पसंदीदा'), ('documents','file','Documents','दस्तावेज़'),
-        ('utilities','bolt','Utilities','उपयोगी टूल'), ('photography','image','Photography','फ़ोटोग्राफ़ी')
-      ] %}
-      <button type="button" data-category="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ icon(symbol,16) }}{{ t(title,hindi) }}</button>
-      {% endfor %}
-    </div>
+    {% from "components/home_tools.html" import cards with context %}
     <div class="qs-grid" id="ss-results">
-      {% include 'components/home_tools.html' %}
+      {{ cards() }}
     </div>
     <div id="qs-no-results" hidden>
       <h3>{{ t('No matching tools found.', 'कोई टूल नहीं मिला।') }}</h3>
       <p>{{ t('Try UPI, JPG to PDF, scan or passport.', 'PDF, QR या फ़ोटो खोजें।') }}</p>
       <button type="button">{{ icon('grid',18) }}{{ t('Show all shortcuts','सभी शॉर्टकट दिखाएँ') }}</button>
     </div>
-  {% if quickevent_banner_enabled %}{% include "components/QuickEventBanner.html" %}{% endif %}
-    <div class="qs-suggestions">
-      {% for key in ["pdf-merge","pdf-split","pdf-compress","qr-scan"] %}
-      {% set item=tools[key] %}<a href="{{ item.public_url }}">{{ icon(key.split('-')[-1] if key.startswith('pdf-') else item.icon,16) }}{{ t(item.name,item.hindi) }}</a>
-      {% endfor %}
+    <div class="view-tools">
+      <a href="{{ url_for('seo_info_all_tools') }}">{{ icon('grid',17) }}{{ t('View all tools','सभी टूल') }}{{ icon('arrow',16) }}</a>
     </div>
+  {% if quickevent_banner_enabled %}{% include "components/QuickEventBanner.html" %}{% endif %}
     <div class="ss-explore">
       <a href="#tools" id="explore-tools">{{ icon("grid",18) }}{{ t('Tool shortcuts','टूल शॉर्टकट') }}</a>
       <button id="install-app" type="button" hidden>{{ icon("download",18) }}Install app</button>
-      <a href="{{ url_for('seo_info_all_tools') }}">{{ icon('grid',17) }}{{ t('All tools','सभी टूल') }}{{ icon('arrow',16) }}</a>
       <button type="button" id="ss-categories" aria-expanded="true" aria-controls="ss-filters">{{ icon('file',17) }}{{ t('Categories','श्रेणियाँ') }}</button>
       <button type="button" id="qs-access" aria-expanded="false" aria-controls="qs-shortcuts">{{ icon('bolt',17) }}{{ t('Quick access','त्वरित पहुँच') }}</button>
     </div>
@@ -91,6 +101,24 @@
         <div id="ss-favorites"></div>
       </details>
     </aside>
+    <div class="qs-filters" id="ss-filters" role="group" aria-label="Filter tools by category">
+      {% for key, symbol, title, hindi in [
+        ('primary','grid','Popular','लोकप्रिय'), ('all','grid','All Tools','सभी टूल'),
+        ('sharing','transfer','File Transfer','फ़ाइल ट्रांसफ़र'), ('pdf','file','PDF Tools','PDF टूल'),
+        ('image','image','Image Tools','इमेज टूल'), ('qr','qr','QR Code Tools','क्यूआर टूल'),
+        ('passport','photo','Passport Photo','पासपोर्ट फ़ोटो'), ('events','wedding','QuickEvent','QuickEvent'),
+        ('favorites','star','Favorites','पसंदीदा'), ('documents','file','Documents','दस्तावेज़'),
+        ('utilities','bolt','Utilities','उपयोगी टूल'), ('photography','image','Photography','फ़ोटोग्राफ़ी')
+      ] %}
+      <button type="button" data-category="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ icon(symbol,16) }}{{ t(title,hindi) }}</button>
+      {% endfor %}
+    </div>
+    <div class="qs-grid" id="ss-more">{{ cards(true) }}</div>
+    <div class="qs-suggestions">
+      {% for key in ["pdf-merge","pdf-split","pdf-compress","qr-scan"] %}
+      {% set item=tools[key] %}<a href="{{ item.public_url }}">{{ icon(key.split('-')[-1] if key.startswith('pdf-') else item.icon,16) }}{{ t(item.name,item.hindi) }}</a>
+      {% endfor %}
+    </div>
   </section>
 
   <section id="how-it-works" class="qs-block" aria-labelledby="ss-how-title" tabindex="-1">
@@ -178,28 +206,10 @@
     </div>
     <div class="ss-resources">
       <a href="/guides">{{ t('View All Guides','सभी गाइड देखें') }}{{ icon('arrow',16) }}</a>
-    </div>
-  </section>
-  <section class="qs-block ss-reading" aria-labelledby="ss-faq">
-    <h2 id="ss-faq">{{ icon("help",23) }} {{ t('Frequently asked questions','आम सवाल') }}</h2>
-    {% for question, answer in home_faqs %}
-    {{ faq(question, answer) }}
-    {% endfor %}
-    {% call faq('Where do my files go?') %}
-      <p>Scan, convert and edit on your device. Upload Files sends an encrypted copy to temporary storage. QuickEvent uses the organizer’s connected Drive. <a href="/privacy-policy">See how data is handled</a>.</p>
-    {% endcall %}
-    <div class="ss-resources">
       <a href="{{ url_for('seo_info_all_tools') }}">{{ icon('grid',17) }}{{ t('View all formats & tools','सभी फ़ॉर्मैट और टूल देखें') }}</a>
-      <a href="{{ url_for('seo_info_help') }}">{{ icon('help',17) }}{{ t('Help and FAQs','मदद और आम सवाल') }}</a>
     </div>
   </section>
 </main>
-<nav class="mobile-dock" aria-label="Quick navigation">
-  <a href="#primary-content" aria-current="location">{{ icon('house') }}{{ t('Home','होम') }}</a>
-  <a href="{{ url_for('seo_info_all_tools') }}">{{ icon('grid') }}{{ t('Tools','टूल') }}</a>
-  <a href="{{ tools['qr-scan'].public_url }}">{{ icon('qr-scan') }}{{ t('Scan','स्कैन') }}</a>
-  <button type="button" id="dock-stars" aria-controls="qs-shortcuts">{{ icon('star') }}{{ t('Favorites','पसंदीदा') }}</button>
-</nav>
 {% include "components/site_footer.html" %}
 </body>
 </html>

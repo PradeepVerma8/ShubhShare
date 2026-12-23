@@ -10,6 +10,10 @@
             ...indexCard(card), title:card.querySelector('h3 span')
         }));
         const categories = get('ss-categories');
+        const more = get('ss-more');
+        const secondaryCards = more ? [...more.children] : [];
+        const grid = get('ss-results');
+        const filterPanel = get('ss-filters');
         get('explore-tools').addEventListener('click', event => {
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
@@ -18,6 +22,7 @@
             search.value = '';
             selectCategory('all');
             setPanel(categories, true);
+            get('tools').scrollIntoView({block:'start'});
             remember();
         });
         let visible = [];
@@ -32,9 +37,17 @@
             const count = visible.length;
             const matches = new Set(visible);
             for (const tool of tools) tool.card.hidden = !matches.has(tool);
-            const grid = get('ss-results');
+            // Keep each shortcut in the search index once, even across the two rows.
+            const popular = !searching && category === 'primary';
+            const before = category === 'primary' ? more : grid;
+            if (more && filterPanel.nextElementSibling !== before) before.before(filterPanel);
+            if (more && popular === more.hidden) {
+                (popular ? more : grid).append(...secondaryCards);
+                more.hidden = !popular;
+            }
             let next = grid.querySelector('.qs-item:not([hidden])');
             for (const {card} of visible) {
+                if (card.parentElement === more) continue;
                 if (card !== next) grid.insertBefore(card, next);
                 next = card.nextElementSibling;
                 while (next?.hidden) next = next.nextElementSibling;
@@ -65,16 +78,20 @@
             toggle.setAttribute('aria-expanded', String(open));
             if (open && toggle === categories) {
                 (panel.querySelector('[aria-pressed=true]') || filters[0]).focus({preventScroll:true});
-                get('tools').scrollIntoView({block:'start'});
+                panel.scrollIntoView({block:'nearest'});
             }
         }
-        get('dock-stars').addEventListener('click', () => {
+        function showFavorites() {
             setPanel(get('qs-access'), true);
             const panel = get('qs-shortcuts');
             panel.tabIndex = -1;
             panel.focus({preventScroll:true});
             panel.scrollIntoView({block:'start'});
-        });
+        }
+        get('dock-stars').addEventListener('click', showFavorites);
+        if (location.hash === '#qs-shortcuts' && !history.state?.homeTools) {
+            window.addEventListener('pageshow', showFavorites, {once:true});
+        }
         function reset() {
             search.value = '';
             selectCategory('primary');
@@ -84,6 +101,8 @@
         filters.forEach(button => button.addEventListener('click', () => {
             search.value = '';
             selectCategory(button.dataset.category);
+            get('qs-all').focus({preventScroll:true});
+            get('tools').scrollIntoView({block:'start'});
         }));
         search.addEventListener('input', () => {
 

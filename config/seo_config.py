@@ -69,7 +69,7 @@ SEO_TOOL_PAGES = {
         "/send",
         ["Open Send files over HTTPS. Pair with the private QR or enter the one-time code on the receiving device.", "Select Browse Files, choose a file and press Upload Files.", "Start the download. Keep the original until the copy opens."],
         ["Live upload and download progress.", "Large files upload in encrypted parts while space is available.", "Works across networks when both devices can access the same HTTPS address."],
-        f"A transfer requires both devices to reach the same configured service. Large files travel in encrypted parts while space is available.",
+        "A transfer requires both devices to reach the same configured service. Large files travel in encrypted parts while space is available.",
         [("Can I send files without a USB cable?", "Yes. Connect both devices to the same site using a QR code or a one-time six-digit code. Both devices need network access."), ("How long are uploaded files available?", "The server removes its copy after download confirmation, cancellation or 30 minutes of inactivity.")],
         ["mobile-to-laptop-file-transfer", "laptop-to-mobile-file-transfer", "qr-code-file-transfer", "document-scanner", "transfer-phone-to-laptop"],
         privacy="The browser encrypts each file before upload. The private sender QR includes the key. A pairing code by itself cannot unlock the file.",
@@ -83,8 +83,8 @@ SEO_TOOL_PAGES = {
         "/send",
         ["Open File Transfer on your phone and choose Send files.", "On the laptop open Receive files, enter the six digits and select Connect Device. Keep both tabs open.", "On the phone choose Browse Files and Upload Files. Download on the laptop."],
         ["Works with supported mobile and desktop browsers.", "Shows upload and download progress.", "The server removes its copy after download confirmation, cancellation or 30 minutes of inactivity."],
-        f"This is a network-based transfer, not an offline transfer. Large files are sent in parts.",
-        [("Can I transfer several photos at once?", f"Yes. Select multiple files in the sender dashboard."), ("Do the devices need to be on the same Wi-Fi?", "No. Both devices need the same reachable HTTPS address.")],
+        "This is a network-based transfer, not an offline transfer. Large files are sent in parts.",
+        [("Can I transfer several photos at once?", "Yes. Select multiple files in the sender dashboard."), ("Do the devices need to be on the same Wi-Fi?", "No. Both devices need the same reachable HTTPS address.")],
         ["file-transfer", "laptop-to-mobile-file-transfer", "qr-code-file-transfer"],
         privacy="The browser encrypts each file before upload. The private sender QR includes the key. A pairing code by itself cannot unlock the file.",
     ),
@@ -97,7 +97,7 @@ SEO_TOOL_PAGES = {
         "/send",
         ["Choose files in the laptop's Send Files dashboard.", "Scan the private QR or enter the six digits on Receive files and select Connect Device.", "Press Upload Files on the laptop and download on the phone."],
         ["Live transfer progress.", "The server removes its copy automatically after download confirmation.", "No account sign-in is required by the current transfer flow."],
-        f"Both devices need network access to the same site. The server removes its copy after download confirmation, cancellation or 30 minutes of inactivity.",
+        "Both devices need network access to the same site. The server removes its copy after download confirmation, cancellation or 30 minutes of inactivity.",
         [("Can I download files on a phone?", "Yes. Use a mobile browser to connect and download files; browser download behavior may vary by device."), ("Are transferred files kept permanently?", "No. Pending transfers expire after 30 minutes of inactivity.")],
         ["file-transfer", "mobile-to-laptop-file-transfer", "qr-code-file-transfer"],
         privacy="The browser encrypts each file before upload. The private sender QR includes the key. A pairing code by itself cannot unlock the file.",
@@ -111,7 +111,7 @@ SEO_TOOL_PAGES = {
         "/send",
         ["Open Send Files on the sending device.", "Scan the session QR code from the receiving device.", "Choose Browse Files, then Upload Files. Download each file."],
         ["Scan a private QR or enter the one-time code to connect.", "Upload and download progress is shown.", "The server removes its copy after download confirmation, cancellation or 30 minutes of inactivity."],
-        f"The QR code grants access to the temporary transfer session; share it only with the intended receiver. Large files are sent in encrypted parts.",
+        "The QR code grants access to the temporary transfer session; share it only with the intended receiver. Large files are sent in encrypted parts.",
         [("Can I use a six-digit code instead of scanning?", "Enter the one-time code and select Connect Device. Keep both tabs open."), ("How long does the QR connection last?", "New devices can usually join for five minutes. Pairing ends independently of file availability.")],
         ["file-transfer", "mobile-to-laptop-file-transfer", "laptop-to-mobile-file-transfer"],
         privacy="The browser encrypts each file before upload. The private sender QR includes the key. A pairing code by itself cannot unlock the file.",
@@ -773,7 +773,7 @@ TEMPORARY_HOSTS = (".ngrok-free.dev", ".ngrok-free.app", ".ngrok.io", ".ngrok.ap
 
 
 def get_site_base_url():
-    value = os.environ.get("SITE_BASE_URL", "").strip().rstrip("/")
+    value = (os.getenv("PUBLIC_BASE_URL") or os.environ.get("SITE_BASE_URL", "")).strip().rstrip("/")
     if not value:
         return ""
     try:

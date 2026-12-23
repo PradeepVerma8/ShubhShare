@@ -116,6 +116,49 @@ class Tickets(unittest.TestCase):
         self.client=self.app.test_client()
         self.assertNotEqual(first,submit())
 
+    def test_search_pagination(self):
+        fixture = test_quickevent.QuickEventTest()
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        admin = fixture.super_admin()
+        with self.app.app_context(), support.queue() as db:
+            payload = support.cipher().encrypt(b'{"subject":"Sample","message":"Synthetic message","email":"demo@example.org"}')
+            for i in range(25):
+                db.execute("INSERT INTO tickets VALUES (?,?,?,?,?,?,?,?)",
+                           (f"ticket-{i:02}", i, i, "contact", "Pending", payload, str(i), str(i)))
+        def page(n):
+            return admin.post("/admin/support", headers=fixture.csrf(admin),
+                              data=dict(action="search", q="synthetic", page=n)).text
+        self.assertNotIn("ticket-04", page(1))
+        self.assertIn("ticket-04", page(2))
+        self.assertNotIn("ticket-05", page(2))
+
+    def test_owner_search_and_status(self):
+        fixture = test_quickevent.QuickEventTest()
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        url = "/admin/support"
+        self.assertEqual(self.client.get(url).status_code, 403)
+        saved = self.client.post("/contact", data=self.form(), follow_redirects=True)
+        ref = re.search(r"SS-[A-F0-9]{16}", saved.text)[0]
+        admin = fixture.super_admin()
+        page = admin.get(url)
+        self.assertIn("1 unread", page.text)
+        self.assertIn("IST", page.text)
+        self.assertIn("mailto:demo%40example.org", page.text)
+        self.assertIn("no-store", page.headers["Cache-Control"])
+        self.assertEqual(admin.post(url, data=dict(action="search")).status_code, 403)
+        def submit(**data):
+            return admin.post(url, data=data, headers=fixture.csrf(admin))
+        self.assertNotIn(ref, submit(action="search", q="absent").text)
+        self.assertIn(ref, submit(action="search", q="SAMPLE USER").text)
+        for status in ("Read", "Under Review", "Resolved"):
+            self.assertEqual(submit(ticket=ref, status=status).status_code, 303)
+            self.assertIn(ref, submit(action="search", status=status).text)
+        self.assertIn("0 unread", admin.get(url).text)
+        with support.ticket_connection() as db:
+            self.assertEqual(db.execute("SELECT status FROM tickets WHERE ref=?", (ref,)).fetchone()[0], "Resolved")
+
     def test_review_and_reversible_guest_restrictions(self):
         fixture=test_quickevent.QuickEventTest()
         self.addCleanup(fixture.doCleanups)
