@@ -25,10 +25,10 @@
           <span class="qe-kicker">{{ icon('wedding',18) }} QuickEvent</span>
           <h1>Every moment. <em>One QR code.</em></h1>
           <p>Share photos and videos in a private gallery. Guests can open it with a link or QR code.</p>
-          <a class="btn secondary" href="#guest-help">{{ icon('qr',18) }}Guest instructions</a>
+          <a class="btn secondary" href="#guest-help">{{ icon('qr',18) }}Guest Instructions</a>
         </div>
         <section class="event-account" aria-labelledby="organizer-login">
-          <h2 id="organizer-login" tabindex="-1">{{ action_icon('user') }} {{ 'Your events' if organizer else 'Organizer sign-in' }}</h2>
+          <h2 id="organizer-login" tabindex="-1">{{ action_icon('user') }} {{ 'Your events' if organizer else 'Organizer Sign In' }}</h2>
           {% if request.args.get('expired') == '1' and not organizer %}
           <p role="status">Your session ended. Sign in with Google again to access your events.</p>
           {% endif %}
@@ -58,7 +58,7 @@
     <div class="event-grid">
       {% for guest, symbol, title, instructions in [
           (false, 'gallery', 'Host your event', ['Connect your Google Drive', 'Create an event and add photos', 'Share the QR code and PIN separately']),
-          (true, 'qr', 'Joining as a guest?', steps)] %}
+          (true, 'qr', 'How to Join an Event', steps)] %}
       <section class="event-card" {% if guest %}id="guest-help" tabindex="-1"{% endif %}>
         <h2>{{ action_icon(symbol) }}{{ title }}</h2>
         <ol>

@@ -118,19 +118,30 @@ function scanner(){
         video.srcObject=null;video.hidden=true
     }
     window.addEventListener("pagehide",stop)
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()})
+    file.addEventListener("change",stop)
     button(actions,"Review",()=>{stop();safety(input.value)},"shield",true)
     button(actions,"Camera",async()=>{
         stop()
         const id=version
+        if(!navigator.mediaDevices?.getUserMedia)throw Error("Camera unavailable. Use HTTPS or upload a QR image.")
         const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})
         if(id!==version){stream.getTracks().forEach(t=>t.stop());return}
+        const track=stream.getVideoTracks()[0]
+        track?.addEventListener("ended",()=>{if(id===version)stop()},{once:true})
         video.srcObject=stream;video.hidden=false
-        try{await video.play();await toolLibrary("jsQR")}catch(e){stop();throw e}
+        try{
+            await video.play()
+            if(id!==version)return
+            if(track?.readyState!=="live"||!video.videoWidth)throw Error("Camera unavailable. Upload a QR image.")
+            await toolLibrary("jsQR")
+        }catch(e){if(id!==version)return;stop();throw e}
         async function scan(){
             if(id!==version)return
             const c=canvas(640,Math.round(640*video.videoHeight/video.videoWidth))
             c.getContext("2d").drawImage(video,0,0,c.width,c.height)
             const value=await decode(c)
+            if(id!==version)return
             if(value){stop();safety(value.data)}
             else timer=setTimeout(scan,400)
         }

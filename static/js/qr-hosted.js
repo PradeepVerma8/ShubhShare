@@ -179,6 +179,19 @@ function editor(existing){
         if(actions)result.actions=[...actions.children].map(c=>c.read())
         return result
     }
+    if(mode==="one-time")button(form,"Preview",()=>{
+        const minutes=Number(inputs.minutes.value), cap=Number(inputs.cap.value)
+        out.replaceChildren()
+        if(!Number.isInteger(minutes)||minutes<1||minutes>1440||!Number.isInteger(cap)||cap<1||cap>20){
+            out.append(node("p","Choose 1–1440 minutes and 1–20 reveals."))
+            return
+        }
+        const hi=document.documentElement.lang==="hi"
+        out.append(node("p",hi
+            ? "बनाने के बाद अवधि: "+minutes+" मिनट · पिन: "+(inputs.pin.value?"हाँ":"नहीं")+" · पढ़ने की सीमा: "+cap
+            : "Expires "+minutes+(minutes===1?" minute":" minutes")+" after creation · PIN: "+
+              (inputs.pin.value?"enabled":"off")+" · Permitted reveals: "+cap))
+    },"search")
     if(actions||mode==="dynamic")button(form,"Preview",()=>{
         out.replaceChildren()
         if(actions)card(out,read(),true)

@@ -45,7 +45,7 @@ require("./transfer_browser.cjs")(async ({openPage,evaluate,assert,size,send,sle
     await wait("document.getElementById('qs-feedback').textContent === '2 शॉर्टकट'")
     assert(await evaluate(() => ["#explore-tools","#qs-all","[data-category=all]"].every(selector => {
         const item = document.querySelector(selector)
-        return item.innerText.includes("शॉर्टकट") && item.querySelector("svg").getBoundingClientRect().width >= 14
+        return item.innerText.includes(selector === "[data-category=all]" ? "सभी टूल" : "शॉर्टकट") && item.querySelector("svg").getBoundingClientRect().width >= 14
     })))
     await evaluate("window.qsTranslate(false)")
     assert.equal(await evaluate("document.getElementById('qs-feedback').textContent"),"2 shortcuts")

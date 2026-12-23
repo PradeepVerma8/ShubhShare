@@ -133,3 +133,96 @@ body .seo-shell { padding-top:18px; }
     html body :is(.tool-card,.qr-type-card) { font-size:11px; }
     .qs-state .status-chip { padding-inline:5px; }
 }
+
+:is(.converter-shell,.passport-shell,.quickqr-shell) .qs-tool { padding-top:12px; margin-bottom:10px; }
+:is(.converter-shell,.passport-shell,.quickqr-shell) .qs-steps { margin-top:12px; padding-block:9px; }
+body :is(.upload-dropzone,.passport-upload) { min-height:0; padding-block:12px; }
+body .quickqr-tabs { margin:10px 0; }
+body :is(.tool-grid,.qr-type-grid) { gap:7px; margin-bottom:10px; }
+@media(min-width:1100px) {
+    body :is(.tool-grid,.qr-type-grid) { grid-template-columns:repeat(6,minmax(0,1fr)); }
+}
+@media(min-width:540px) and (max-width:800px) {
+    html body :is(.tool-grid,.qr-type-grid) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+body #resultPlaceholder {
+    background:var(--surface); color:var(--text); border-radius:8px;
+    padding:8px 12px; margin:8px; font-size:14px; line-height:1.4; text-align:center; overflow-wrap:anywhere;
+}
+body .quickqr-card :is(output,p,pre,.scan-detail) { overflow-wrap:anywhere; min-width:0; }
+body .quickqr-form-card .generate-btn { margin:10px 0; }
+body :is(.converter-shell,.quickqr-shell,.passport-shell) :is(button,input,summary,select,textarea):focus-visible {
+    outline:2px solid var(--primary-2); outline-offset:2px;
+}
+.conversion-actions #conversionProgress:empty { display:none; }
+.workflow-steps summary { cursor:pointer; color:var(--primary-2); padding-block:10px; font-size:14px; }
+.workflow-steps summary svg { vertical-align:middle; }
+.workflow-steps:not([open]) + .tool-links { margin-top:0; }
+@media(min-width:380px) {
+    .qs-tool:has(.workflow-steps:not([open])) {
+        display:flex; flex-wrap:wrap; column-gap:20px; align-items:center;
+    }
+    .qs-tool:has(.workflow-steps) .qs-tool-heading { width:100%; }
+}
+body .quickqr-form-card .section-heading { margin-bottom:8px; }
+body .quickqr-form-card .section-heading p { margin-block:4px; }
+body .quickqr-form-card #generateBtn { margin-top:6px; }
+body #qrTools:not([open]) { padding-block:10px; margin-block:8px; }
+body #qrTools summary { overflow-wrap:anywhere; }
+body .quickqr-card :is(input,textarea)::placeholder { color:var(--muted); opacity:1; }
+body .passport-controls #passportError { scroll-margin-block:86px; }
+.conversion-actions #convertNow { margin-top:8px; scroll-margin-bottom:12px; }
+.conversion-actions #conversionProgress { color:var(--primary-2); }
+.conversion-actions #conversionProgress[role=alert] { color:var(--danger); }
+@media(min-width:961px) {
+    .passport-tool-panel[data-panel=passport] { gap:10px; }
+}
+@media(min-width:380px) and (max-width:539px) {
+    html body :is(.tool-grid,.qr-type-grid) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    html body :is(.tool-card,.qr-type-card) { overflow-wrap:anywhere; gap:4px; }
+}
+body:has(.converter-shell,.quickqr-shell) .toast-region {
+    pointer-events:none; top:calc(var(--nav-height) + 6px); bottom:auto;
+}
+
+/* Leave room for the fixed mobile photo controls when tabbing or jumping. */
+@media(max-width:960px) {
+    html:has(.portrait-actions:not([hidden])) {
+        scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom));
+    }
+    .passport-controls .passport-upload .btn { min-height:44px; }
+    .passport-controls .passport-tool-panel[data-panel=passport] { gap:10px; }
+    #mobilePhotoPreview #resultPlaceholder { padding:6px; margin:4px; }
+}
+body .converter-card .upload-dropzone p { margin-bottom:8px; }
+body .converter-card .supported-format { margin-top:6px; }
+body .converter-card .upload-icon { margin-bottom:4px; }
+body :is(#conversionProgress,#qrValidation,#qrDetails) { overflow-wrap:anywhere; }
+body #qrValidation { scroll-margin-block:12px; }
+body .quickqr-form-card [aria-invalid=true] { border-color:var(--danger); }
+body :is(.quickqr-card,.converter-card,.passport-card) summary { cursor:pointer; }
+@media(max-width:539px) {
+    body .qs-tool:has(.workflow-steps:not([open])) { column-gap:8px; margin-bottom:6px; }
+    body .qs-tool:has(.workflow-steps) .tool-links { gap:6px; font-size:13px; }
+    body .qs-tool:has(.workflow-steps) .tool-links :is(a,button) { gap:4px; }
+    body .workflow-steps summary .qs-icon { margin-inline-end:2px; }
+    body .tool-links #share-feedback:empty { display:none; }
+    body .quickqr-tabs { margin-block:6px; grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr)); }
+    body .quickqr-tabs .quickqr-tab { min-width:0; overflow-wrap:anywhere; }
+    body .quickqr-tabs .qs-icon { margin-inline-end:2px; }
+    body #qrTools:not([open]) { margin-block:4px; padding-block:6px; }
+    body .quickqr-form-card { padding-block:10px; }
+    body .quickqr-form-card .section-heading { margin-bottom:4px; }
+    body .quickqr-form-card .section-heading p { margin-block:2px; }
+    html body :is(.tool-grid,.qr-type-grid) { row-gap:5px; }
+}
+
+@media(min-width:700px) and (max-width:960px) {
+    .passport-controls [data-panel=passport]:not([hidden]) {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        padding-top:10px;
+    }
+    .passport-controls [data-panel=passport] > :not(.panel-title,#createPassportPhoto) { grid-column:1/-1; }
+    .passport-controls #createPassportPhoto { align-self:center; margin-top:0; }
+}

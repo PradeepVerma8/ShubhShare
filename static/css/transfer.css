@@ -35,7 +35,24 @@
 #selected { overflow-wrap:anywhere; max-height:180px; overflow:auto; }
 
 #pairVideo { display:block; width:min(100%,28rem); max-height:48dvh; border-radius:14px; margin:1rem auto; background:#101224; }
-#pairPanel h2 { margin:1rem auto .6rem; }
+#pairPanel { margin:10px auto 16px; padding:16px; }
+#pairPanel h2 { margin:10px auto 6px; font-size:21px; }
+#pairPanel h2:first-child { margin-top:0; }
+#pairPanel > p { margin:0; line-height:1.45; }
+#pairPanel #secureError { margin:0 0 8px; color:var(--danger); scroll-margin-block:12px; }
+#pairPanel .code-input { height:52px; margin:8px 0; }
+#pairPanel .pair-auto { margin:0 0 8px; min-height:40px; }
+.secure-transfer .qs-switch a { display:flex; justify-content:center; align-items:center; gap:6px; white-space:nowrap; min-height:44px; }
+.secure-transfer .qs-switch { flex-basis:300px; max-width:100%; }
+.secure-transfer .qs-switch svg { flex:none; }
+@media(max-width:380px) {
+  .secure-transfer .qs-switch a { padding-inline:3px; gap:4px; font-size:13px; }
+}
+[data-direction=receive] .qs-tool { padding-top:10px; margin-bottom:6px; }
+[data-direction=receive] .qs-steps { margin-top:10px; padding:8px 12px; }
+[data-direction=receive] .status-row { margin:6px 0; }
+[data-direction=receive] #workspace:has(#pairPanel:not([hidden])) { display:flex; flex-direction:column; }
+[data-direction=receive] #workspace > .instructions { order:1; margin:6px 0; overflow-wrap:anywhere; }
 #scanPairStatus, #transferSummary { margin:.8rem auto; overflow-wrap:anywhere; }
 #transferDone { border-inline-start:4px solid var(--primary-2); margin:1rem 0; }
 #connection[data-state="offline"] { color:var(--danger); }
@@ -87,3 +104,13 @@
   .secure-transfer .upload-stat-value { font-size:clamp(13px,3.6vw,16px); }
 }
 
+
+[data-direction=receive] #pairPanel { margin-block:6px 12px; padding-block:12px; }
+[data-direction=receive] #pairPanel #secureError { scroll-margin-top:90px; }
+[data-direction=receive] #pairPanel .code-input { scroll-margin-bottom:72px; }
+[data-direction=receive] .qs-tool-heading { row-gap:8px; }
+@media(max-width:540px) {
+    [data-direction=receive] .qs-steps { row-gap:4px; margin-top:6px; }
+    [data-direction=receive] .tool-links { margin-top:2px; }
+    [data-direction=receive] #pairPanel { margin-top:2px; }
+}

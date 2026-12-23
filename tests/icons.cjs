@@ -18,7 +18,7 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, size, assert, send
     const issues = []
     for (const path of Object.keys(pages)) {
         await openPage(path)
-        if (path === "/") await evaluate("document.getElementById('ss-categories').click();document.querySelector('[data-category=all]').click()")
+        if (path === "/") await evaluate("if(document.getElementById('ss-filters').hidden)document.getElementById('ss-categories').click();document.querySelector('[data-category=all]').click()")
         if (!["/", "/all-tools", "/security-policy", "/help"].includes(path)) {
             assert(await evaluate(() => {
                 const panels = document.querySelectorAll("details.qs-task-help")

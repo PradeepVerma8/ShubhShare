@@ -273,8 +273,13 @@
         return;
       }
       preview.srcObject = stream;
+      const track = stream.getVideoTracks()[0];
+      track?.addEventListener("ended", () => {
+        if (requestId === cameraRequest) closeCamera();
+      }, {once:true});
       await preview.play();
       if (requestId !== cameraRequest) return;
+      if (track?.readyState !== "live" || !preview.videoWidth) throw new Error();
       status.textContent = "";
       capture.disabled = false;
       capture.focus();

@@ -16,6 +16,8 @@
 <p>{{ seo_page.description }}</p>
 {% if mode in ['doctor','safety-scanner','print-studio'] %}
 <p class="notice">Images and codes stay in this browser. Check the decoded content before sharing.</p>
+{% elif sign_in_required %}
+<a class="btn primary" href="/quickevent#organizer-login">{{ icon('user',18) }} <span data-hi="आयोजक के रूप में साइन इन करें">Organizer Sign In</span></a>
 {% elif mode != 'access' %}
 <p class="notice">Hosted codes depend on this site staying online. <a href="/quickevent">Sign in with QuickEvent</a> to manage records. Public pages are visible to anyone with the link. Keep personal secrets out of public fields.</p>
 {% endif %}
@@ -27,10 +29,12 @@
 {% if mode != 'access' %}{% include "components/qr_directory.html" %}{% endif %}
 </main>
 <template id="studioIcons">{% for k in ['arrow','check','copy','download','close','print','delete','plus','camera','search','upload','clock','file','settings','user','back','star','shield','qr'] %}<span data-icon="{{ k }}">{{ icon(k,18) }}</span>{% endfor %}</template>
+{% if mode != 'access' %}<script src="/static/js/hindi.js"></script><script src="/static/js/qr-directory.js"></script>{% endif %}
+{% if not sign_in_required %}
 <script src="/static/vendor/qr-code-styling/qr-code-styling.js"></script>
 <script src="/static/js/tool-libraries.js?v=2"></script>
-{% if mode != 'access' %}<script src="/static/js/qr-directory.js"></script>{% endif %}
 <script src="/static/js/qr-vcard.js"></script>
 <script type="module" src="/static/js/qr-{{ 'local' if mode in ['doctor','safety-scanner','print-studio'] else 'hosted' }}.js"></script>
+{% endif %}
 {% include "components/site_footer.html" %}
 </body></html>

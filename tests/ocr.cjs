@@ -29,11 +29,15 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, assert, sleep, err
             canvas.width = 960
             canvas.height = 360
             const ctx = canvas.getContext("2d")
-            ctx.fillStyle = "white"
+            const dark = text.startsWith("FRIDAY")
+            ctx.fillStyle = dark ? "black" : "white"
             ctx.fillRect(0,0,960,360)
-            ctx.fillStyle = "black"
+            ctx.fillStyle = dark ? "white" : "black"
             ctx.font = "bold 78px Arial"
             ctx.fillText(text,100,180)
+            ctx.font = "26px Arial"
+            ctx.fillText("Please bring the printed document.",100,250)
+            ctx.fillText("The meeting starts on time.",100,290)
             const blob = await new Promise(r=>canvas.toBlob(r))
             files.items.add(new File([blob],"sample.png",{type:blob.type}))
         }
@@ -47,7 +51,7 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, assert, sleep, err
     await evaluate("ocrAllBtn.click()")
     await wait("!ocrAllBtn.disabled")
     const result = await evaluate("ocrText.value")
-    assert.match(result,/Page 1\s+MONDAY 0930\s+Page 2\s+FRIDAY 1545/)
+    assert.match(result,/Page 1\s+MONDAY 0930[\s\S]*printed document[\s\S]*Page 2\s+FRIDAY 1545[\s\S]*printed document/i)
     await evaluate(() => {
         window.confirm = () => true
         clearPagesBtn.click()

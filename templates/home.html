@@ -47,12 +47,14 @@
       </div>
     </div>
     <p id="qs-feedback" role="status" aria-live="polite"></p>
-    <div class="qs-filters" id="ss-filters" role="group" aria-label="Filter tools by category" hidden>
+    <div class="qs-filters" id="ss-filters" role="group" aria-label="Filter tools by category">
       {% for key, symbol, title, hindi in [
-        ('primary','grid','Popular','लोकप्रिय'), ('all','grid','All shortcuts','सभी शॉर्टकट'),
-        ('sharing','transfer','File sharing','फ़ाइल साझा करें'), ('documents','file','Documents','दस्तावेज़'),
-        ('utilities','bolt','Utilities','उपयोगी टूल'), ('photography','image','Photography','फ़ोटोग्राफ़ी'),
-        ('events','wedding','Events','इवेंट')
+        ('primary','grid','Popular','लोकप्रिय'), ('all','grid','All Tools','सभी टूल'),
+        ('sharing','transfer','File Transfer','फ़ाइल ट्रांसफ़र'), ('pdf','file','PDF Tools','PDF टूल'),
+        ('image','image','Image Tools','इमेज टूल'), ('qr','qr','QR Code Tools','क्यूआर टूल'),
+        ('passport','photo','Passport Photo','पासपोर्ट फ़ोटो'), ('events','wedding','QuickEvent','QuickEvent'),
+        ('favorites','star','Favorites','पसंदीदा'), ('documents','file','Documents','दस्तावेज़'),
+        ('utilities','bolt','Utilities','उपयोगी टूल'), ('photography','image','Photography','फ़ोटोग्राफ़ी')
       ] %}
       <button type="button" data-category="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ icon(symbol,16) }}{{ t(title,hindi) }}</button>
       {% endfor %}
@@ -75,7 +77,7 @@
       <a href="#tools" id="explore-tools">{{ icon("grid",18) }}{{ t('Tool shortcuts','टूल शॉर्टकट') }}</a>
       <button id="install-app" type="button" hidden>{{ icon("download",18) }}Install app</button>
       <a href="{{ url_for('seo_info_all_tools') }}">{{ icon('grid',17) }}{{ t('All tools','सभी टूल') }}{{ icon('arrow',16) }}</a>
-      <button type="button" id="ss-categories" aria-expanded="false" aria-controls="ss-filters">{{ icon('file',17) }}{{ t('Categories','श्रेणियाँ') }}</button>
+      <button type="button" id="ss-categories" aria-expanded="true" aria-controls="ss-filters">{{ icon('file',17) }}{{ t('Categories','श्रेणियाँ') }}</button>
       <button type="button" id="qs-access" aria-expanded="false" aria-controls="qs-shortcuts">{{ icon('bolt',17) }}{{ t('Quick access','त्वरित पहुँच') }}</button>
     </div>
     <aside id="qs-shortcuts" aria-label="Quick access" hidden>
@@ -195,7 +197,7 @@
 <nav class="mobile-dock" aria-label="Quick navigation">
   <a href="#primary-content" aria-current="location">{{ icon('house') }}{{ t('Home','होम') }}</a>
   <a href="{{ url_for('seo_info_all_tools') }}">{{ icon('grid') }}{{ t('Tools','टूल') }}</a>
-  <a href="{{ tools['qr-scan'].route }}">{{ icon('qr-scan') }}{{ t('Scan','स्कैन') }}</a>
+  <a href="{{ tools['qr-scan'].public_url }}">{{ icon('qr-scan') }}{{ t('Scan','स्कैन') }}</a>
   <button type="button" id="dock-stars" aria-controls="qs-shortcuts">{{ icon('star') }}{{ t('Favorites','पसंदीदा') }}</button>
 </nav>
 {% include "components/site_footer.html" %}

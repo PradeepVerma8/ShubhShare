@@ -60,11 +60,18 @@ class InsufficientStorage(HTTPException):
 
 
 def check_local_capacity(root, required):
-    if os.getenv("SHUBH_TRANSFER_FILES") != "local":
+    if hasattr(root, "retire"):
         return
-    # Called under the store lock. Staged rows only record a stride.
-    used = sum(path.stat().st_size for path in root.iterdir() if path.is_file())
-    if used + required > MAX_STORAGE or shutil.disk_usage(root).free < DISK_RESERVE + required:
+    # Staged rows store a stride, not the number of bytes on disk.
+    if os.getenv("SHUBH_TRANSFER_FILES") == "local":
+        used = sum(path.stat().st_size for path in root.iterdir()
+                   if path.suffix in (".parts", ".cose") and path.is_file())
+        if used + required > MAX_STORAGE:
+            logging.warning("Transfer quota exceeded: used=%d required=%d limit=%d", used, required, MAX_STORAGE)
+            raise InsufficientStorage()
+    free = shutil.disk_usage(root).free
+    if free < DISK_RESERVE + required:
+        logging.warning("Transfer disk reserve reached: free=%d required=%d reserve=%d", free, required, DISK_RESERVE)
         raise InsufficientStorage()
 
 
@@ -82,6 +89,7 @@ def save_part(root, path, stream, size, index=0, stride=0):
                 abort(400)
     except OSError as error:
         if error.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", None)):
+            logging.warning("Transfer filesystem full: errno=%d", error.errno)
             raise InsufficientStorage()
         raise
 
@@ -432,14 +440,15 @@ def register(app, folder):
             room = check_upload(db)
             # Reject files that cannot fit before uploading the rest. Check
             # again on each part because concurrent transfers share this volume.
+            failure_key = "upload:" + digest(tid + batch)
+            if not position and not index:
+                db.execute("DELETE FROM ss1_limits WHERE bucket=?", (failure_key,))
             required = remaining + ((remaining + PART_BYTES - 1) // PART_BYTES) * OVERHEAD
-            if not hasattr(root, "retire") and shutil.disk_usage(root).free < DISK_RESERVE + required:
-                return jsonify(error="Storage full"), 507
             # Negative ordinals are private staging rows. A fresh attempt supersedes
             # the previous partial batch without touching published transfers.
             if not position and not index:
                 db.execute("UPDATE ss1_objects SET deadline=0 WHERE room=? AND ordinal<0", (tid,))
-                purge(db, root)
+                purge(db, root, sweep=True)
             row = db.execute("""SELECT * FROM ss1_objects WHERE room=? AND batch=? AND ordinal<0
                                 ORDER BY ordinal LIMIT 1""", (tid, batch)).fetchone()
             if not index:
@@ -460,8 +469,24 @@ def register(app, folder):
                 path = root / row["disk"]
                 if object_size(root, path) != index * stride:
                     abort(409)
-            check_local_capacity(root, required)
-            save_part(root, path, stream, size, index, stride)
+            try:
+                check_local_capacity(root, required)
+                save_part(root, path, stream, size, index, stride)
+            except (OSError, HTTPException) as exc:
+                # Commit revocation under the publication lock. Rolling back
+                # would resurrect staging rows whose files were unlinked.
+                if hasattr(root, "retire"):
+                    raise
+                db.execute("UPDATE ss1_objects SET deadline=0 WHERE room=? AND ordinal<0", (tid,))
+                purge(db, root)
+                status_marker(db, failure_key, 507 if isinstance(exc, InsufficientStorage) else 500,
+                              SESSION_LIFETIME)
+                if isinstance(exc, InsufficientStorage):
+                    return jsonify(error="Storage full"), 507
+                if isinstance(exc, HTTPException):
+                    return exc
+                logging.error("Transfer staging failed: errno=%s", exc.errno)
+                return jsonify(error="Upload failed"), 500
             if last:
                 db.execute("UPDATE ss1_objects SET proof=? WHERE id=?", (proof, fid))
             deadline = keep_active(db, room)
@@ -534,6 +559,7 @@ def register(app, folder):
             room = authorized(db)
             if room["batch"] != batch:
                 abort(409)
+            db.execute("DELETE FROM ss1_limits WHERE bucket=?", ("upload:" + digest(room["id"] + batch),))
             if "uploadNumber" in data:
                 if type(number) is not int or not 1 <= number <= MAX_UPLOAD_NUMBER:
                     abort(400)
@@ -642,7 +668,9 @@ def register(app, folder):
                     (tid, batch, now - 12)).fetchone()
                 if row:
                     access["pending"] = dict(id=row["request_id"], publicKey=row["public_key"])
-            return jsonify(**access, reportCode=report_code("FT", tid), files=files, completed=completed,
+            failure = db.execute("SELECT hits FROM ss1_limits WHERE bucket=? AND until_time>?",
+                                 ("upload:" + digest(tid + batch), now)).fetchone() if batch else None
+            return jsonify(**access, uploadError=failure["hits"] if failure else None, reportCode=report_code("FT", tid), files=files, completed=completed,
                            cancelled=cancelled, batch=batch,
                            uploadNumber=room["sent"] if batch == room["batch"] else None,
                            sent=bool(files or completed or cancelled), connected=bool(online),

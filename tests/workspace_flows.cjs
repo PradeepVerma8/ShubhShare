@@ -82,6 +82,13 @@ require("./transfer_browser.cjs")(async ({size,openPage,evaluate,send,navigate,s
                 return [...document.querySelectorAll(".qs-item,.seo-directory .seo-related-card")].filter(a=>a.offsetWidth).map(a=>a.getAttribute("href"))
             },term)
             console.log(url,term,results.join(" "))
+            // Passport search also offers the editor, resizer and print tools.
+            // Keep the main task first, as required by discovery.cjs.
+            if (term === "Passport Photo") {
+                assert.equal(results[0],"/passport-size-photo-maker")
+                assert(results.length >= 8 && results.includes("/passport-photo-resizer"))
+                continue
+            }
             assert(results.length===1&& (results[0].includes(expected[index])||term==="File Transfer"&&results[0]==="/send"||term==="Bulk QR"&&results[0].includes("tab=bulk")),term)
         }
     }

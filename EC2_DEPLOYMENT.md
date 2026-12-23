@@ -113,3 +113,48 @@ ec2compose start app
 ```
 
 After backup and review, update the checkout and run `ec2compose config -q && ec2compose up -d --build --wait`. Keep the same project name and volumes. Never use down -v or volume pruning. To roll back stop writes, reconcile any newer records, restore the matching release and backups in isolation and verify before switching DNS. The original AWS Dockerfile, Amplify files and AWS entry point remain available. The ECR workflow now requires manual dispatch on main. Switching traffic alone cannot synchronize databases or temporary files.
+## Investigating transfer HTTP 507
+
+Run these read-only checks from the installed Compose directory, using the same
+environment file and project as the running service. No secret values or file
+names are needed.
+
+```sh
+dc() { sudo docker compose --env-file .env.ec2 -f compose.ec2.yml "$@"; }
+df -hT /
+df -i /
+lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS
+sudo docker system df
+sudo docker inspect --format '{{range .Mounts}}{{.Destination}} {{.Type}} {{.Source}} {{.RW}}{{println}}{{end}}' "$(dc ps -q app)"
+dc exec -T app sh -c '
+  id
+  d="$SHUBH_TRANSFER_DIR/sealed-v1/postgres"
+  df -hT /data /tmp
+  df -i /data /tmp
+  for p in /data/private "$SHUBH_TRANSFER_DIR" "$d" /tmp; do
+    stat -c "%a %u:%g %n" "$p"
+    test -w "$p" && test -x "$p" && echo accessible || echo "missing or inaccessible"
+  done
+  du -sh "$d"
+'
+dc exec -T app python - <<'PY'
+from pathlib import Path
+import os, shutil
+from transfer import DISK_RESERVE, MAX_STORAGE, OVERHEAD
+root = Path(os.environ["SHUBH_TRANSFER_DIR"]) / "sealed-v1/postgres"
+used = sum(p.stat().st_size for p in root.iterdir()
+           if p.suffix in (".parts", ".cose") and p.is_file())
+print("bytes", dict(used=used, quota=MAX_STORAGE, reserve=DISK_RESERVE,
+                    free=shutil.disk_usage(root).free, tiny_upload=44+OVERHEAD))
+PY
+dc logs --since 1h app | grep -Eo 'Transfer (quota exceeded|disk reserve reached|filesystem full|staging failed).*' | tail -20
+```
+
+For quota pressure, allow confirmation or expiry and verify the worker reduces
+usage. For low free bytes, expand the storage backing the uploads mount and
+grow its partition and filesystem, or migrate the volume during planned downtime
+with a verified backup. Verify the new space from inside the app. For exhausted
+inodes, provision sufficient inodes on the affected filesystem. Check /tmp
+separately for multipart spooling. If permissions fail, restore the expected
+writable volume and access for UID 10001. Keep the reserve and quota in place.
+Never prune volumes or remove active transfer files.

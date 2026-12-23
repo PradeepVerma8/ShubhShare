@@ -53,6 +53,7 @@
 
                     <datalist id="callingCodes">{% for code in [91,1,44,61,971,92,977,880,94,81,49,33,65,27,55] %}<option value="+{{ code }}">{% endfor %}</datalist>
                     <label><input type="checkbox" id="autoPreview"> Live preview while typing</label>
+                    <button id="generateBtn" type="button" class="btn generate-btn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="6" height="6"/><rect x="15" y="3" width="6" height="6"/><rect x="3" y="15" width="6" height="6"/><path d="M15 15h2v2h-2zm4 0h2v6h-6v-2h4z"/></svg>Generate QR Code</button>
                     <details class="qs-options"><summary>Colors, style and logo</summary>
                     <section class="custom-section">
                         <div class="studio">
@@ -108,7 +109,6 @@
                         <button id="resetSettings" type="button" class="btn secondary">{{ action_icon('left',18) }}Reset Settings</button>
                     </details>
 
-                    <button id="generateBtn" type="button" class="btn generate-btn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="6" height="6"/><rect x="15" y="3" width="6" height="6"/><rect x="3" y="15" width="6" height="6"/><path d="M15 15h2v2h-2zm4 0h2v6h-6v-2h4z"/></svg>Generate QR Code</button>
                 </div>
 
                 <aside class="quickqr-card quickqr-preview-card">
@@ -232,7 +232,7 @@
 <script src="/static/js/qr-vcard.js"></script>
 <script src="{{ url_for('static', filename='js/quickqr.js', v=20) }}" data-transfer-mb="{{ transfer_limit_mb|default(10) }}"></script>
 <script src="/static/js/qr-design.js"></script>
-<script src="/static/js/qr-directory.js"></script>
+<script src="/static/js/hindi.js"></script><script src="/static/js/qr-directory.js"></script>
 {% include "components/site_footer.html" %}
 </body>
 </html>

@@ -36,7 +36,7 @@
         item.className = "toast " + (kind || "");
         item.setAttribute("role", kind === "error" ? "alert" : "status");
         item.textContent = message;
-        region.appendChild(item);
+        region.replaceChildren(item);
         setTimeout(() => item.remove(), 4200);
     }
 
@@ -295,7 +295,7 @@
         },
         quickshare: {
             heading: "File Transfer QR", description: "Scan this code to connect to the sender.",
-            html: '<p id="transferInvitation" class="field-warning">Preparing a pairing codeâ€¦</p>'
+            html: '<p id="transferInvitation" class="field-warning">Preparing a pairing code…</p>'
         }
     };
 
@@ -326,14 +326,29 @@
             const info = await response.json();
             if (!label.isConnected || attempt !== invitationVersion) return;
             window.QUICKQR_CONNECTION = {url:new URL(info.receiverUrl, location.origin).href + "#p1." + info.ticket};
-            invitationTimer = setTimeout(() => {
-                if (attempt !== invitationVersion) return;
+            const deadline = performance.now() + info.pairSeconds * 1000;
+            function tick() {
+                if (!label.isConnected || attempt !== invitationVersion) return;
+                const seconds = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+                if (seconds) {
+                    label.textContent = (info.code ? "One-time code " + info.code + ". " : "") +
+                        "Share privately. Keep Send files open. Expires in " + seconds + " s.";
+                    invitationTimer = setTimeout(tick, 1000);
+                    return;
+                }
                 window.QUICKQR_CONNECTION = null;
                 invalidate();
-                label.textContent = "Invitation expired. Select File Transfer again to request a fresh code.";
-            }, info.pairSeconds * 1000);
-            label.textContent = (info.code ? "One-time code " + info.code + ". " : "") +
-                "Share this QR privately and keep Send files open.";
+                label.textContent = "Invitation expired. ";
+                const renew = document.createElement("button");
+                renew.type = "button";
+                resultAction(renew, "qrOpenIcon", "Generate new code");
+                renew.onclick = () => {
+                    label.textContent = "Preparing a pairing code…";
+                    pairingInvitation();
+                };
+                label.append(renew);
+            }
+            tick();
             debouncedPayloadUpdate();
         } catch {
             label.textContent = "Could not create a pairing code. Check your connection and reload the page.";
@@ -345,11 +360,18 @@
         clearTimeout(invitationTimer);
         state.type = type;
         window.QUICKQR_CONNECTION = null;
-        document.querySelectorAll(".qr-type-card").forEach(card => card.classList.toggle("active", card.dataset.type === type));
+        document.querySelectorAll(".qr-type-card").forEach(card => {
+            card.classList.toggle("active", card.dataset.type === type);
+            card.setAttribute("aria-pressed", String(card.dataset.type === type));
+        });
         const def = formDefinitions[type];
         document.getElementById("payloadHeading").textContent = def.heading;
         document.getElementById("payloadDescription").textContent = def.description;
-        document.getElementById("dynamicForm").innerHTML = def.html;
+        // Keep the shared live region when replacing a type-specific field.
+        const formRoot = document.getElementById("dynamicForm");
+        const notice = document.getElementById("qrValidation");
+        if (notice && formRoot.contains(notice)) formRoot.after(notice);
+        formRoot.innerHTML = def.html;
         const extra = {
             upi: '<label>Transaction reference (optional)<input id="upiReference" maxlength="35"></label><p>Confirm the recipient in your payment app. A QR code does not confirm payment. Never share a PIN or OTP.</p>',
             whatsapp: '<label>Message template<select id="messagePreset"><option value="">Custom</option><option>I would like to place an order.</option><option>I need customer support.</option><option>Can I book an appointment?</option><option>Can you share product details?</option></select></label>',
@@ -429,9 +451,25 @@
 
     const outputs = document.querySelectorAll("[data-export], #copyQrImage, #copyPayload, #sendQuickShare, #testQrBtn, #posterSave, #alphaSave");
     let revision = 0, payloadTimer, live = false, logoTask = 0;
-    function validation(message = "") {
+    function validation(message = "", payloadError = false) {
         const label = document.getElementById("qrValidation");
         if (!label) return;
+        const previous = document.querySelector('#dynamicForm [aria-errormessage="qrValidation"]');
+        previous?.removeAttribute("aria-invalid");
+        previous?.removeAttribute("aria-errormessage");
+        const form = document.getElementById("dynamicForm");
+        if (form.contains(label)) form.after(label);
+        if (payloadError) {
+            const inputs = document.querySelectorAll("#dynamicForm input:not([type=hidden]), #dynamicForm textarea");
+            const field = state.type === "wifi" ?
+                document.getElementById(document.getElementById("wifiSsid").value.trim() ? "wifiPassword" : "wifiSsid") :
+                inputs.length === 1 ? inputs[0] : [...inputs].find(input => !input.validity.valid);
+            if (field) {
+                field.setAttribute("aria-invalid","true");
+                field.setAttribute("aria-errormessage",label.id);
+                (field.closest("label") || field).after(label);
+            }
+        }
         label.hidden = !message;
         label.textContent = message;
     }
@@ -539,8 +577,12 @@
             payload = validatePayload(state.type);
         } catch (error) {
             const message = error instanceof URIError ? encodingError : error.message;
-            validation(message);
-            if (showToast) toast(message, "error");
+            validation(message, true);
+            if (showToast) {
+                const invalid = document.querySelector('#dynamicForm [aria-invalid="true"]');
+                invalid?.focus({preventScroll:true});
+                document.getElementById("qrValidation").scrollIntoView({block:"nearest"});
+            }
             return;
         }
         try {
@@ -569,7 +611,6 @@
             document.getElementById("qrStatus").hidden = false;
             outputs.forEach(button => button.disabled = false);
             if (showToast) {
-                toast("QR Code Generated", "success");
                 if (matchMedia("(max-width: 800px)").matches) {
                     document.querySelector(".quickqr-preview-card").scrollIntoView({block:"start"});
                 }
@@ -577,7 +618,7 @@
         } catch (error) {
             invalidate();
             validation(error.message);
-            if (showToast) toast(error.message, "error");
+            if (showToast) document.getElementById("qrValidation").scrollIntoView({block:"nearest"});
         }
     }
 
@@ -805,7 +846,7 @@
         const result = document.getElementById("testResult");
         const version = revision;
         result.className = "test-result";
-        result.textContent = "Checking QR codeâ€¦";
+        result.textContent = "Checking QR code…";
         try {
             await verifiedBlob(state.qr, state.payload);
             if (version !== revision) return;
@@ -1034,7 +1075,7 @@
             const wifi = parseWifiPayload(payload);
             const grid = document.createElement("div");
             grid.className = "scan-detail-grid";
-            grid.innerHTML = '<div class="scan-detail"><span>Network name</span><strong>' + escapeHtml(wifi.ssid) + '</strong></div><div class="scan-detail"><span>Security</span><strong>' + escapeHtml(wifi.security) + '</strong></div><div class="scan-detail"><span>Password</span><strong id="maskedWifi">â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢</strong></div>';
+            grid.innerHTML = '<div class="scan-detail"><span>Network name</span><strong>' + escapeHtml(wifi.ssid) + '</strong></div><div class="scan-detail"><span>Security</span><strong>' + escapeHtml(wifi.security) + '</strong></div><div class="scan-detail"><span>Password</span><strong id="maskedWifi">••••••••</strong></div>';
             body.appendChild(grid);
             const controls = document.createElement("div");
             controls.className = "camera-buttons";
@@ -1042,8 +1083,8 @@
             body.appendChild(controls);
             document.getElementById("showWifiPassword").addEventListener("click", event => {
                 const field = document.getElementById("maskedWifi");
-                const showing = field.textContent !== "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢";
-                field.textContent = showing ? "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" : wifi.pass;
+                const showing = field.textContent !== "••••••••";
+                field.textContent = showing ? "••••••••" : wifi.pass;
                 event.currentTarget.textContent = showing ? "Show Password" : "Hide Password";
             });
             document.getElementById("copyWifiPassword").addEventListener("click", async () => {
@@ -1133,8 +1174,13 @@
             const video = document.getElementById("qrVideo");
             if (version !== cameraVersion) return stream.getTracks().forEach(track => track.stop());
             video.srcObject = state.cameraStream = stream;
+            const track = stream.getVideoTracks()[0];
+            track?.addEventListener("ended", () => {
+                if (version === cameraVersion) stopCamera();
+            }, {once:true});
             await video.play();
             if (version !== cameraVersion) return;
+            if (track?.readyState !== "live" || !video.videoWidth) throw new Error();
             document.getElementById("qrCameraPlaceholder").hidden = true;
             document.getElementById("stopQrCamera").disabled = false;
             document.getElementById("switchQrCamera").disabled = false;
@@ -1196,7 +1242,7 @@
             status.textContent = file ? "Choose an image up to " + transferLimitMB + " MB." : "Select a QR image.";
             return;
         }
-        status.textContent = "Reading imageâ€¦";
+        status.textContent = "Reading image...";
         const url = URL.createObjectURL(file);
         let decoded;
         try {
@@ -1483,7 +1529,7 @@
             await new Promise(resolve => setTimeout(resolve, 25));
         }
         if (version !== bulkVersion) return;
-        document.getElementById("bulkProgress").textContent = "Generated " + values.length + " QR codes.";
+        document.getElementById("bulkProgress").textContent = "Generated " + values.length + (values.length === 1 ? " QR code." : " QR codes.");
         document.getElementById("downloadBulkZip").disabled = state.bulkItems.length === 0;
         toast("QR Code Generated", "success");
     }

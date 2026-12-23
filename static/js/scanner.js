@@ -95,7 +95,9 @@
     function setupCameraFallback() {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             els.cameraBadge.textContent = "Camera unavailable";
-            els.cameraStatus.textContent = "Camera is unavailable in this browser. Import an image instead.";
+            els.cameraStatus.textContent = window.isSecureContext ?
+                "Camera is unavailable in this browser. Import an image instead." :
+                "Camera requires HTTPS or localhost. Gallery import remains available.";
             els.openCameraBtn.disabled = true;
         } else if (window.isSecureContext !== true) {
             els.cameraStatus.textContent = "Camera requires HTTPS or localhost. Gallery import remains available.";
@@ -140,9 +142,17 @@
             const stream = await navigator.mediaDevices.getUserMedia(constraints);
             if (request !== cameraRequest) return stream.getTracks().forEach(track => track.stop());
             state.stream = stream;
+            const track = stream.getVideoTracks()[0];
+            track?.addEventListener("ended", () => {
+                if (request !== cameraRequest) return;
+                closeCamera(false);
+                els.cameraBadge.textContent = "Camera unavailable";
+                setCameraStatus("Camera disconnected. Reopen it or use the gallery.");
+            }, {once:true});
             els.cameraVideo.srcObject = state.stream;
             await els.cameraVideo.play();
             if (request !== cameraRequest) return;
+            if (track?.readyState !== "live" || !els.cameraVideo.videoWidth) throw new Error();
             els.cameraVideo.style.display = "block";
             els.cameraVideo.closest(".camera-wrap").classList.add("camera-active");
             els.cameraPlaceholder.style.display = "none";
@@ -155,9 +165,10 @@
         } catch (error) {
             if (request !== cameraRequest) return;
             closeCamera(false);
+            els.cameraBadge.textContent = "Camera unavailable";
             const name = error && error.name ? error.name : "";
             if (name === "NotAllowedError") setCameraStatus("Camera permission denied. Use the gallery or allow camera access.");
-            else if (name === "NotReadableError") setCameraStatus("Camera is unavailable or already in use.");
+            else if (name === "NotReadableError" || name === "NotFoundError") setCameraStatus("Camera unavailable or in use. Try the gallery.");
             else if (name === "OverconstrainedError") setCameraStatus("Preferred camera unavailable. Try switching cameras.");
             else setCameraStatus("Camera initialization failed.");
             toast("Unable to open the camera.", "error");
@@ -183,7 +194,7 @@
         els.captureBtn.disabled = true;
         els.closeCameraBtn.disabled = true;
         els.switchCameraBtn.disabled = true;
-        els.cameraBadge.textContent = "Camera ready";
+        els.cameraBadge.textContent = "Camera off";
         if (clearStatus) setCameraStatus("Camera closed.");
     }
 
@@ -241,7 +252,8 @@
         const files = Array.from(event.target.files || []);
         event.target.value = "";
         if (!files.length) return;
-        closeCamera(false);
+        closeCamera();
+        const previousPages = state.pages.length;
         if (files.reduce((total, file) => total + file.size, 0) > transferLimitBytes) {
             toast("Import images totaling " + transferLimitMB + " MB or less at a time.", "error");
             return;
@@ -263,6 +275,7 @@
                 toast("Could not import " + file.name + ".", "error");
             }
         }
+        if (state.pages.length > previousPages && !els.cameraVideo.srcObject) setCameraStatus("Images imported · Camera off");
         els.editorWrap.classList.remove("active");
     }
 
@@ -1027,7 +1040,14 @@
             for (const page of pages) {
                 if (!unchanged()) throw new Error();
                 els.ocrStatus.textContent = "Extracting page " + (output.length + 1) + " of " + pages.length;
-                const {data} = await worker.recognize(page.blob);
+                // Automatic layout separates headings and body text. Retain
+                // single-block recognition as a fallback for sparse scans.
+                await worker.setParameters({tessedit_pageseg_mode:"3", tessedit_do_invert:"1"});
+                let {data} = await worker.recognize(page.blob, {rotateAuto:true});
+                if (!data.text.trim()) {
+                    await worker.setParameters({tessedit_pageseg_mode:"6"});
+                    data = (await worker.recognize(page.blob)).data;
+                }
                 if (!unchanged()) throw new Error();
                 const prefix = pages.length === 1 ? "" : "Page " + (output.length + 1) + "\n";
                 output.push(prefix + (data.text.trim() || "[No readable text]"));

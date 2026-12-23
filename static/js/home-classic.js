@@ -22,20 +22,13 @@
         });
         let visible = [];
         let category = 'primary';
-        const compact = matchMedia('(max-width:759px)');
-        compact.addEventListener('change', update);
-
         function update() {
             const query = normalize(search.value);
             const searching = Boolean(search.value.trim());
+            if (!searching) ranked(tools, "");
+            const favorites = category === 'favorites' ? window.qsPrefs.read('favorites') : null;
             visible = searching ? (query ? ranked(tools, query) : []) : tools.filter(({card, group}) =>
-                category === 'primary' ? card.hasAttribute('data-primary') : category === 'all' || group.includes(category));
-            // The compact layout puts Create QR before Convert files. Keep tab order in sync.
-            if (!searching && category === 'primary' && compact.matches) {
-                const convert = visible.findIndex(tool => tool.card.dataset.key === 'convert');
-                const qr = visible.findIndex(tool => tool.card.dataset.key === 'qr');
-                if (convert >= 0 && qr > convert) visible.splice(convert, 0, visible.splice(qr, 1)[0]);
-            }
+                category === 'primary' ? card.hasAttribute('data-primary') : favorites ? favorites.includes(card.dataset.key) : category === 'all' || group.includes(category));
             const count = visible.length;
             const matches = new Set(visible);
             for (const tool of tools) tool.card.hidden = !matches.has(tool);
@@ -85,7 +78,7 @@
         function reset() {
             search.value = '';
             selectCategory('primary');
-            setPanel(categories, false);
+
             search.focus();
         }
         filters.forEach(button => button.addEventListener('click', () => {
@@ -93,7 +86,7 @@
             selectCategory(button.dataset.category);
         }));
         search.addEventListener('input', () => {
-            setPanel(categories, false);
+
             selectCategory('primary');
         });
         clear.addEventListener('click', reset);
@@ -120,7 +113,7 @@
                 const next = position + (event.key === 'ArrowDown' ? 1 : -1);
                 if (next < 0) search.focus();
                 else visible[Math.min(next, visible.length - 1)]?.card.focus();
-            } else if (event.key === 'Escape' && (search.value || category !== 'primary' || !get('ss-filters').hidden)) {
+            } else if (event.key === 'Escape' && !event.defaultPrevented && event.target.closest('#tools') && (search.value || category !== 'primary')) {
                 event.preventDefault();
                 reset();
             } else if (event.key === '/' && event.target !== search) {
@@ -176,6 +169,7 @@
             if (!target.children.length) target.textContent = hint;
         }
         function refresh() {
+            if (category === 'favorites') update();
             const favorites = window.qsPrefs.read('favorites');
             for (const [key, {button, title}] of shortcuts) {
                 button.setAttribute('aria-pressed', String(favorites.includes(key)));

@@ -2,6 +2,8 @@
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import io
+import os
+import errno
 import json
 import re
 import secrets
@@ -485,6 +487,33 @@ class TransferTest(unittest.TestCase):
             self.assertFalse(list(self.root.rglob("*.parts")))
         with patch.object(time, "time", return_value=time.time() + 2*transfer.SESSION_LIFETIME + 5):
             self.assertFalse(self.get("/transfer/resume").json)
+
+    @patch.dict(os.environ, SHUBH_TRANSFER_FILES="local")
+    def test_retry_reclaims_staging_before_disk_check(self):
+        self.pair()
+        first, name, _ = self.part(b"a"*transfer.PART_BYTES)
+        self.assertEqual(self.send_part(name, first, 0, transfer.PART_BYTES+1).status_code, 200)
+        blob, name, _ = self.part(b"x"*47)
+        def usage(root):
+            free = transfer.DISK_RESERVE + len(blob) - sum(p.stat().st_size for p in root.glob("*.parts"))
+            return transfer.shutil._ntuple_diskusage(0, 0, free)
+        with patch.object(transfer.shutil, "disk_usage", usage):
+            self.assertTrue(self.send_part(name, blob, 0, 47).json["published"])
+        path, = self.root.rglob("*.parts")
+        self.assertEqual(path.read_bytes(), blob)
+
+    def test_failed_write_releases_staging(self):
+        self.pair()
+        blob, name, _ = self.part(b"x"*44)
+        def interrupted(source, target, **kwargs):
+            target.write(source.read(10))
+            raise OSError(errno.ENOSPC, "full")
+        with patch.object(transfer.shutil, "copyfileobj", interrupted):
+            self.assertEqual(self.send_part(name, blob, 0, 44).status_code, 507)
+        self.assertEqual(self.status()["uploadError"], 507)
+        self.assertFalse(list(self.root.rglob("*.parts")))
+        self.assertTrue(self.send_part(name, blob, 0, 44).json["published"])
+        self.assertIsNone(self.status()["uploadError"])
 
     def test_parts_storage_cancel_and_end(self):
         self.pair()

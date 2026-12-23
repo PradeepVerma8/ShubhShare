@@ -49,6 +49,10 @@
                 <span id="supportedFormats" class="supported-format">JPG, JPEG, PNG, WebP, BMP</span>
             </div>
 
+            <div class="conversion-actions">
+                <div id="conversionProgress" class="conversion-progress" aria-live="polite"></div>
+                <button id="convertNow" type="button" class="btn converter-primary" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m17 1 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 23-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Convert Now</span></button>
+            </div>
             <div class="selected-summary"><strong id="fileCount">0 files selected</strong><span id="fileSize">0 B total</span></div>
             <div id="selectedFiles" class="selected-file-list"></div>
             <div class="selected-actions">
@@ -111,7 +115,8 @@
                     <div class="section-heading"><h2>{{ action_icon('settings') }} Compression Settings</h2></div>
                     <div class="settings-grid">
                         <label>Quality<select id="compressPreset"><option value="85">Balanced</option><option value="92">High Quality</option><option value="55">Maximum Compression</option></select></label>
-                        <label>Target size<select id="targetSize"><option value="0">No target</option><option value="51200">50 KB</option><option value="102400">100 KB</option><option value="204800">200 KB</option><option value="512000">500 KB</option><option value="1048576">1 MB</option></select></label>
+                        <label>Dimensions<select id="compressDimensions"><option value="original">Keep original dimensions</option><option value="smaller">Allow smaller dimensions</option></select></label>
+                        <label>Target size<select id="targetSize"><option value="0">No target</option><option value="1024">1 KB</option><option value="10240">10 KB</option><option value="51200">50 KB</option><option value="102400">100 KB</option><option value="204800">200 KB</option><option value="512000">500 KB</option><option value="1048576">1 MB</option></select></label>
                         <label>Custom target (overrides preset)<input type="number" min="0.01" step="0.01" id="customTarget" placeholder="Optional"></label>
                         <label>Target unit<select id="targetUnit"><option value="1024">KB</option><option value="1048576">MB</option></select></label>
                         <label>Quality slider<input id="compressQuality" type="range" min="10" max="100" value="85"><output id="compressQualityValue">85%</output></label>
@@ -177,12 +182,10 @@
                 <details class="advanced-settings"><summary>{{ action_icon('settings') }} Advanced Settings</summary><div class="settings-grid"><label>Background color<input id="advancedBackground" type="color" value="#FFFFFF"></label><label>Output resolution<select id="outputResolution"><option value="original">Original</option><option value="2048">Max 2048 px</option><option value="4096">Max 4096 px</option></select></label><label class="checkbox-label"><input id="preserveTransparency" type="checkbox" checked> Preserve transparency</label><label class="checkbox-label"><input id="removeMetadata" type="checkbox" checked> Remove metadata through re-encoding</label></div></details>
             </div>
 
-            <div id="conversionProgress" class="conversion-progress" aria-live="polite"></div>
             <div class="tool-links">
               <button id="cancelConversion" type="button" hidden>{{ action_icon('close',18) }}Cancel processing</button>
               <button id="resetConversion" type="button">{{ action_icon('left',18) }}Reset</button>
             </div>
-            <button id="convertNow" type="button" class="btn converter-primary" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m17 1 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 23-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Convert Now</span></button>
         </section>
 
         <aside class="converter-card preview-card">

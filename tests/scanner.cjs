@@ -10,6 +10,14 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, size, shot, sleep,
     await send("Emulation.setEmulatedMedia", {features:[{name:"prefers-reduced-motion",value:"reduce"}]})
     await size(1366)
     await openPage("/scanner")
+    for (const name of ["NotAllowedError","NotFoundError"]) {
+        await evaluate(name => {
+            navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("",name) }
+            openCameraBtn.click()
+        }, name)
+        await wait("cameraBadge.textContent==='Camera unavailable' && captureBtn.disabled && !cameraVideo.srcObject && !galleryBtn.disabled")
+        assert(await evaluate(name => cameraStatus.textContent.includes(name==="NotAllowedError"?"denied":"unavailable"), name))
+    }
     const photos = [[3000,1800],[1200,2100],[64,80]]
     await evaluate(async sizes => {
         window.chart = (w,h) => {

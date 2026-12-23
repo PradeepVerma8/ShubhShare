@@ -11,9 +11,14 @@
     </div>
     {% endif %}
   </div>
+  {% if tool_id in ('convert','qr','photo') %}
+  <details class="workflow-steps" open>
+    <summary>{{ icon('help',17) }} How to get started</summary>
+  {% endif %}
   <ol class="qs-steps" aria-label="How to get started">
     {% for step in (seo_page.instructions[:3] if seo_page and seo_page.instructions else steps) %}<li><span>{{ loop.index }}</span>{{ step }}</li>{% endfor %}
   </ol>
+  {% if tool_id in ('convert','qr','photo') %}</details>{% endif %}
   {% if tool_id in ('convert','photo','qr','scan','transfer') %}
   <div class="tool-links">
     <a href="/all-tools">{{ icon('grid',17) }} All Tools</a>

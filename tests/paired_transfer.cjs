@@ -71,7 +71,8 @@ require("./transfer_browser.cjs")(async ({browserEndpoint, send, openPage, evalu
             await new Promise((ok,fail)=>{const script=document.createElement("script");script.src="/static/vendor/jspdf.umd.min.js";script.onload=ok;script.onerror=fail;document.head.append(script)})
             const pdf=new jspdf.jsPDF()
             pdf.text("Synthetic file",10,10)
-            return {"sample.png":canvas.toDataURL().split(",")[1],"sample.pdf":btoa(pdf.output())}
+            return {"sample.png":canvas.toDataURL().split(",")[1],"sample.pdf":btoa(pdf.output()),
+                "tiny.txt":btoa("x".repeat(47)), "small.jpg":canvas.toDataURL("image/jpeg").split(",")[1]}
         })
         const select=async names=>evaluate((names,samples)=>{
             const dt=new DataTransfer()
@@ -96,6 +97,19 @@ require("./transfer_browser.cjs")(async ({browserEndpoint, send, openPage, evalu
         await wait(()=>receiver("!connected.hidden"),"paired")
         assert(await receiver("!!disconnectDevice.querySelector('svg') && !document.querySelector('#connected a[href=\"/\"]')"))
         await wait(()=>evaluate("connection.innerText.includes('Receiver connected')"),"sender detected receiver")
+        await evaluate(() => {
+            const original = XMLHttpRequest.prototype.send
+            XMLHttpRequest.prototype.send = function () {
+                XMLHttpRequest.prototype.send = original
+                Object.defineProperty(this, "status", {value:507})
+                this.onload()
+            }
+            uploadBtn.click()
+            uploadBtn.click()
+        })
+        await wait(()=>evaluate("connection.textContent==='Insufficient storage'"),"storage error")
+        await sleep(2500)
+        assert(await evaluate("connection.textContent==='Insufficient storage' && !uploadBtn.disabled && selected.children.length===1"))
         // Pause the first server acknowledgement so even a tiny upload can be inspected.
         await evaluate(() => {
             const send = XMLHttpRequest.prototype.send
@@ -116,7 +130,7 @@ require("./transfer_browser.cjs")(async ({browserEndpoint, send, openPage, evalu
         await call("Page.reload")
         await wait(()=>receiver("performance.getEntriesByType('navigation')[0].type==='reload'"),"new document")
         await wait(()=>receiver("!!document.querySelector('#connected:not([hidden])') && !protection.hidden && unlock.hidden"),"refresh pairs again without prompts")
-        for(const names of [["sample.png"],["sample.pdf"],previous,["sample.png","sample.pdf",unicodeFile]]){
+        for(const names of [["sample.png"],["sample.pdf"],["tiny.txt"],["small.jpg"],previous,["sample.png","sample.pdf",unicodeFile]]){
             if(names[0]!=="sample.png"||names.length>1){
                 assert(await evaluate("!browseBtn.disabled && !browseBtn.hidden && uploadBtn.disabled && uploadLabel.textContent==='Upload Files'"))
                 await select(names)

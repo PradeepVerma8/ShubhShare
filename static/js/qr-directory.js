@@ -38,7 +38,8 @@
         render()
     }))
     function language(hi) {
-        root.querySelectorAll('[data-hi]').forEach(el=>{
+        if (window.qsTranslate) window.qsTranslate(hi)
+        else root.querySelectorAll('[data-hi]').forEach(el=>{
             el.dataset.en ??= el.textContent
             el.textContent = hi ? el.dataset.hi : el.dataset.en
         })

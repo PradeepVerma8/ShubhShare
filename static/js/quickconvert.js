@@ -46,12 +46,18 @@
     window.toggleConverterTheme = toggleConverterTheme;
 
     function toast(message, kind) {
-        if (kind === "error") document.getElementById("conversionProgress").textContent = message;
+        const progress = document.getElementById("conversionProgress");
+        if (kind === "error") {
+            progress.setAttribute("role","alert");
+            progress.textContent = message;
+            progress.scrollIntoView({block:"nearest"});
+            return;
+        }
         const item = document.createElement("div");
         item.className = "toast " + (kind || "");
         item.setAttribute("role", kind === "error" ? "alert" : "status");
         item.textContent = message;
-        document.getElementById("toastRegion").appendChild(item);
+        document.getElementById("toastRegion").replaceChildren(item);
         setTimeout(() => item.remove(), 4200);
     }
 
@@ -85,10 +91,16 @@
     }
 
     function restoreConvertLabel() {
-        document.getElementById("convertNow").lastChild.textContent = state.tool === "pdf-compress" ? "Compress PDF" : "Convert Now";
+        const labels = {
+            "pdf-merge":"Merge PDF", "pdf-split":"Split PDF", "pdf-compress":"Compress PDF",
+            "image-pdf":"Create PDF", "pdf-image":"Convert to Images", bulk:"Convert All",
+            resize:"Resize Image", crop:"Crop Image", rotate:"Rotate Image", compress:"Compress Image"
+        };
+        document.getElementById("convertNow").lastChild.textContent = labels[state.tool] || "Convert Now";
     }
 
     function beginInputChange() {
+        document.getElementById("conversionProgress").removeAttribute("role");
         restoreConvertLabel();
         state.runId++;
         state.converting = false;
@@ -174,7 +186,9 @@
     }
 
     function displayImages() {
-        document.getElementById("conversionProgress").textContent = "";
+        // A mixed batch may include both a usable image and a rejected file.
+        const progress = document.getElementById("conversionProgress");
+        if (!progress.hasAttribute("role")) progress.textContent = "";
         document.getElementById("transferProgress").textContent = "";
         resetResultPreview();
         renderSelectedFiles();
@@ -229,6 +243,7 @@
         }
         if (accepted) {
             displayImages();
+            revealAction();
         }
         return accepted > 0;
     }
@@ -356,6 +371,7 @@
         document.getElementById("compressPreset").value = "85";
         document.getElementById("compressQuality").value = "85";
         document.getElementById("compressQualityValue").textContent = "85%";
+        document.getElementById("compressDimensions").value = "original";
         document.getElementById("targetSize").value = "0";
         resizeAxis = "width";
         document.getElementById("resizeMode").value = "pixels";
@@ -483,11 +499,20 @@
         });
     }
 
+    function revealAction() {
+        const action = document.getElementById("convertNow");
+        if (action.disabled || document.getElementById("conversionProgress").getAttribute("role") === "alert") return;
+        if (action.getBoundingClientRect().bottom > window.innerHeight) {
+            action.scrollIntoView({block:"nearest"});
+        }
+    }
+
     function updateConvertButton() {
         const valid = state.tool === "pdf-image"
             ? Boolean(state.pdfDoc)
             : state.files.length > 0;
-        document.getElementById("convertNow").disabled = !valid;
+        const action = document.getElementById("convertNow");
+        action.disabled = !valid;
     }
 
     function setTool(tool) {
@@ -495,7 +520,11 @@
         resetConverterState(true);
         state.tool = tool;
         restoreConvertLabel();
-        document.querySelectorAll(".tool-card").forEach(card => card.classList.toggle("active", card.dataset.tool === tool));
+        document.querySelectorAll(".tool-card").forEach(card => {
+            const active = card.dataset.tool === tool;
+            card.classList.toggle("active", active);
+            card.setAttribute("aria-pressed", String(active));
+        });
         ["image", "image-pdf", "pdf-image", "compress", "resize", "crop", "rotate", "bulk"].forEach(name => {
             document.getElementById(name === "image" ? "imageSettings" : name === "image-pdf" ? "imagePdfSettings" : name === "pdf-image" ? "pdfImageSettings" : name === "compress" ? "compressSettings" : name === "resize" ? "resizeSettings" : name === "crop" ? "cropSettings" : name === "rotate" ? "rotateSettings" : "bulkSettings").hidden = name !== tool;
         });
@@ -591,72 +620,46 @@
     async function compressOne(item) {
         const quality = Number(document.getElementById("compressQuality").value) / 100;
         const custom = Number(document.getElementById("customTarget").value);
-        const target = custom > 0 ? Math.ceil(custom * Number(document.getElementById("targetUnit").value))
+        const target = custom > 0 ? Math.floor(custom * Number(document.getElementById("targetUnit").value))
             : Number(document.getElementById("targetSize").value);
         let mime = item.file.type === "image/png" ? "image/png" : "image/webp";
         if (item.file.type === "image/jpeg" || item.file.type === "image/jpg") mime = "image/jpeg";
-        if (mime === "image/png") {
-            if (target) {
-                const canvas = document.createElement("canvas");
-                let scale = 1;
-                let blob = null;
-                for (let attempt = 0; attempt < 5; attempt++) {
-                    const width = Math.max(1, Math.round(item.width * scale));
-                    const height = Math.max(1, Math.round(item.height * scale));
-                    canvas.width = width;
-                    canvas.height = height;
-                    const context = canvas.getContext("2d");
-                    context.clearRect(0, 0, width, height);
-                    context.drawImage(item.image, 0, 0, width, height);
-                    blob = await canvasToBlob(canvas, "image/png");
-                    if (blob.size <= target || scale <= 0.25) break;
-                    scale *= 0.75;
-                }
-                if (!blob) throw new Error("PNG compression failed.");
-                return {blob, width:canvas.width, height:canvas.height, target};
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = item.width;
-            canvas.height = item.height;
-            canvas.getContext("2d").drawImage(item.image, 0, 0);
-            return {blob:await canvasToBlob(canvas, "image/png"), width:canvas.width, height:canvas.height, target};
-        }
-
+        const shrink = document.getElementById("compressDimensions").value === "smaller";
         const canvas = document.createElement("canvas");
-        canvas.width = item.width;
-        canvas.height = item.height;
-        const context = canvas.getContext("2d");
-        if (mime === "image/jpeg") {
-            context.fillStyle = "#FFFFFF";
-            context.fillRect(0, 0, canvas.width, canvas.height);
-        }
-        context.drawImage(item.image, 0, 0);
-        let blob = await canvasToBlob(canvas, mime, quality);
-        if (target) {
-            let low = 0.1, high = quality;
-            let scale = 1;
-            for (let attempt = 0; attempt < 8; attempt++) {
-                if (blob.size <= target) break;
-                const mid = (low + high) / 2;
-                blob = await canvasToBlob(canvas, mime, mid);
-                high = mid;
-            }
-            while (blob.size > target && scale > 0.25) {
-                scale *= 0.75;
-                const width = Math.max(1, Math.round(item.width * scale));
-                const height = Math.max(1, Math.round(item.height * scale));
-                canvas.width = width;
-                canvas.height = height;
-                const ctx = canvas.getContext("2d");
-                if (mime === "image/jpeg") {
-                    ctx.fillStyle = "#FFFFFF";
-                    ctx.fillRect(0, 0, width, height);
+        let best;
+        try {
+            for (let scale = 1; ; scale *= 0.75) {
+                const width = canvas.width = Math.max(1, Math.round(item.width * scale));
+                const height = canvas.height = Math.max(1, Math.round(item.height * scale));
+                canvas.getContext("2d").drawImage(item.image, 0, 0, width, height);
+                const encode = async q => {
+                    const blob = await canvasToBlob(canvas, mime, q);
+                    const result = {blob, width, height, target};
+                    if (!best || blob.size < best.blob.size) best = result;
+                    return result;
+                };
+                const full = await encode(quality);
+                if (!target || full.blob.size <= target) return full;
+                if (mime !== "image/png") {
+                    let low = 0, high = quality;
+                    let fit = await encode(low);
+                    if (fit.blob.size <= target) {
+                        for (let i = 0; i < 7; i++) {
+                            const mid = (low + high) / 2;
+                            const candidate = await encode(mid);
+                            if (candidate.blob.size <= target) {
+                                fit = candidate;
+                                low = mid;
+                            } else high = mid;
+                        }
+                        return fit;
+                    }
                 }
-                ctx.drawImage(item.image, 0, 0, width, height);
-                blob = await canvasToBlob(canvas, mime, 0.1);
+                if (!shrink || (width === 1 && height === 1)) return best;
             }
+        } finally {
+            canvas.width = canvas.height = 0;
         }
-        return {blob, width:canvas.width, height:canvas.height, target};
     }
 
     let resizeAxis = "width";
@@ -874,6 +877,7 @@
             renderSelectedFiles();
             updateOriginalPreview();
             updateConvertButton();
+            revealAction();
         } catch {
             if (isCurrentRun(runId)) toast("Choose readable PDF documents.", "error");
         }
@@ -906,8 +910,8 @@
                     Math.sqrt(9000000 / (view.width * view.height)), MAX_DIMENSION / Math.max(view.width, view.height));
                 const viewport = page.getViewport({scale});
                 const canvas = document.createElement("canvas");
-                canvas.width = Math.ceil(viewport.width);
-                canvas.height = Math.ceil(viewport.height);
+                canvas.width = Math.round(viewport.width);
+                canvas.height = Math.round(viewport.height);
                 const task = page.render({canvasContext:canvas.getContext("2d"), viewport});
                 state.pdfRenderTasks.push(task);
                 try {
@@ -924,7 +928,7 @@
                     page.cleanup();
                 }
             }
-            return pdf.output("blob");
+            return {blob:pdf.output("blob"), pages:doc.numPages};
         } finally { await doc.destroy(); }
     }
 
@@ -934,7 +938,8 @@
         if (mode === "pdf-merge" && files.length < 2) throw new Error("Choose at least two PDFs.");
         const compression = document.getElementById("pdfCompression").value;
         const mime = "application/pdf";
-        const result = (blob,filename) => ({blob,filename,mime});
+        let pages = 0;
+        const result = (blob,filename) => ({blob,filename,mime,pages:mode === "pdf-split" ? 1 : pages});
         const compressed = blob => {
             if (!isCurrentRun(runId)) return [];
             if (!blob?.size) throw new Error("Could not create a PDF.");
@@ -947,12 +952,14 @@
             return [result(blob, "compressed.pdf")];
         };
         if (mode === "pdf-compress" && ["screen", "print"].includes(compression)) {
-            return compressed(await flattenPdf(files[0],compression,runId));
+            const rendered = await flattenPdf(files[0],compression,runId);
+            if (!rendered) return [];
+            pages = rendered.pages;
+            return compressed(rendered.blob);
         }
         const lib = await toolLibrary("PDFLib");
         const {PDFDocument} = lib;
         const combined = mode === "pdf-merge" ? await PDFDocument.create() : null;
-        let pages = 0;
         for (const [i,file] of files.entries()) {
             if (!isCurrentRun(runId)) return [];
             setRunProgress(runId, "Reading PDF " + (i+1) + " of " + files.length);
@@ -1071,8 +1078,9 @@
             renderSelectedFiles();
             document.getElementById("originalPreview").className = "preview-media empty-preview";
             document.getElementById("originalPreview").textContent = "PDF document";
-            document.getElementById("originalInfo").textContent = file.name + "\n" + formatSize(file.size) + "\n" + doc.numPages + " pages";
+            document.getElementById("originalInfo").textContent = file.name + "\n" + formatSize(file.size) + "\n" + doc.numPages + (doc.numPages === 1 ? " page" : " pages");
             updateConvertButton();
+            revealAction();
             toast("PDF loaded successfully.");
         } catch (error) {
             if (!isCurrentRun(runId)) return;
@@ -1127,8 +1135,8 @@
                 viewport = page.getViewport({ scale: scale * safeScale });
             }
             const canvas = document.createElement("canvas");
-            canvas.width = Math.ceil(viewport.width);
-            canvas.height = Math.ceil(viewport.height);
+            canvas.width = Math.round(viewport.width);
+            canvas.height = Math.round(viewport.height);
             const renderTask = page.render({ canvasContext: canvas.getContext("2d"), viewport });
             state.pdfRenderTasks.push(renderTask);
             try {
@@ -1238,7 +1246,7 @@
         }
         const info = document.getElementById("convertedInfo");
         info.replaceChildren();
-        ["Size: " + formatSize(output.blob.size), "Format: " + output.mime, "Dimensions: " + (output.width ? output.width + " × " + output.height : "PDF")].forEach(text => {
+        ["Size: " + formatSize(output.blob.size), "Format: " + output.mime, output.mime === "application/pdf" ? (output.pages ? output.pages + (output.pages === 1 ? " page" : " pages") : output.filename) : "Dimensions: " + output.width + " × " + output.height].forEach(text => {
             const span = document.createElement("span");
             span.textContent = text;
             info.appendChild(span);
@@ -1260,7 +1268,13 @@
         state.saved = false;
         revokeOutputUrls();
         state.quickShareZip = null;
+        const names = new Set();
         state.outputs = outputs.map(output => {
+            const base = output.filename.replace(/\.[^.]+$/, "");
+            const ext = output.filename.slice(base.length);
+            let n = 1;
+            while (names.has(output.filename.toLowerCase())) output.filename = base + "_" + n++ + ext;
+            names.add(output.filename.toLowerCase());
             output.url = URL.createObjectURL(output.blob);
             return output;
         });
@@ -1281,7 +1295,7 @@
             }
             document.getElementById("previewOutput").disabled = false;
             const info = document.getElementById("convertedInfo");
-            info.textContent = state.outputs.length + " outputs · " + formatSize(state.outputs.reduce((sum, item) => sum + item.blob.size, 0));
+            info.textContent = state.outputs.length + (state.outputs.length === 1 ? " output · " : " outputs · ") + formatSize(state.outputs.reduce((sum, item) => sum + item.blob.size, 0));
         }
         const links = document.getElementById("individualOutputs");
         const total = outputs.reduce((sum,item) => sum + item.blob.size, 0);
@@ -1323,6 +1337,7 @@
         state.converting = true;
         document.getElementById("cancelConversion").hidden = false;
         const button = document.getElementById("convertNow");
+        document.getElementById("conversionProgress").removeAttribute("role");
         button.disabled = true;
         button.lastChild.textContent = "Processing...";
         resetResultPreview();
@@ -1359,15 +1374,15 @@
                 const blob = await createImagePdf(runId);
                 if (!isCurrentRun(runId)) return;
                 const filename = sanitizeName(document.getElementById("pdfFilename").value || "QuickConvert") + ".pdf";
-                const output = { blob, filename, mime: "application/pdf", width: 0, height: 0, url: null };
+                const output = { blob, filename, mime: "application/pdf", pages:state.files.length, width: 0, height: 0, url: null };
                 setPrimaryOutput(output);
-                setRunProgress(runId, "PDF complete · " + state.files.length + " pages · " + formatSize(blob.size));
+                setRunProgress(runId, "PDF complete · " + state.files.length + (state.files.length === 1 ? " page · " : " pages · ") + formatSize(blob.size));
                 toast("Conversion Successful", "success");
             } else if (state.tool === "pdf-image") {
                 outputs = await convertPdfToImages(runId);
                 if (!isCurrentRun(runId)) return;
                 setMultipleOutputs(outputs);
-                setRunProgress(runId, "Rendered " + outputs.length + " pages.");
+                setRunProgress(runId, "Rendered " + outputs.length + (outputs.length === 1 ? " page." : " pages."));
                 toast("Conversion Successful", "success");
             } else if (state.tool === "compress") {
                 setRunProgress(runId, "Compressing image...");
@@ -1376,9 +1391,15 @@
                 const mime = blob.type || "image/webp";
                 const filename = sanitizeName(state.files[0].file.name) + "." + extensionForMime(mime);
                 setPrimaryOutput({ blob, filename, mime, width, height, url: null });
-                setRunProgress(runId, target && blob.size > target ?
-                    "Target size not reached. Try smaller dimensions or a different output format." : "Image processed.");
-                toast("Conversion Successful", "success");
+                const missed = target && blob.size > target;
+                const source = state.files[0];
+                const change = 100 * (1 - blob.size / source.file.size);
+                const summary = source.width + " × " + source.height + " px · " + source.file.size +
+                    " bytes → " + width + " × " + height + " px · " + blob.size + " bytes (" +
+                    (change === 0 ? "unchanged)" : Math.abs(change).toFixed(1) + (change < 0 ? "% larger)" : "% smaller)"));
+                const message = missed ? "Target size not reached. Download the best result or change settings." : "Image processed.";
+                setRunProgress(runId, message + " " + summary);
+                toast(message, missed ? "warning" : "success");
             } else if (state.tool === "resize") {
                 setRunProgress(runId, "Resizing image...");
                 const {blob,width,height} = await resizeOne(state.files[0]);
@@ -1410,12 +1431,11 @@
                 outputs = await convertBulk(runId);
                 if (!isCurrentRun(runId)) return;
                 setMultipleOutputs(outputs);
-                setRunProgress(runId, "Converted " + outputs.length + " files.");
+                setRunProgress(runId, "Converted " + outputs.length + (outputs.length === 1 ? " file." : " files."));
                 toast("Conversion Successful", "success");
             }
         } catch (error) {
             if (isCurrentRun(runId)) {
-                document.getElementById("conversionProgress").textContent = error.message || "Conversion failed.";
                 toast(error.message || "Conversion failed.", "error");
             }
         } finally {
@@ -1484,17 +1504,7 @@
         try {
             await toolLibrary("JSZip");
             const zip = new JSZip();
-            const names = new Set();
-            outputs.forEach(output => {
-                let filename = output.filename;
-                let count = 1;
-                const dot = filename.lastIndexOf(".");
-                const base = dot >= 0 ? filename.slice(0, dot) : filename;
-                const ext = dot >= 0 ? filename.slice(dot) : "";
-                while (names.has(filename)) filename = base + "_" + count++ + ext;
-                names.add(filename);
-                zip.file(filename, output.blob);
-            });
+            outputs.forEach(output => zip.file(output.filename, output.blob));
             const blob = await zip.generateAsync({ type: "blob" });
             if (!isCurrentRun(runId)) return;
             state.quickShareZip = {
@@ -1523,7 +1533,10 @@
     }
 
     function bindEvents() {
-        document.querySelectorAll(".tool-card").forEach(card => card.addEventListener("click", () => navigateTool(card.dataset.tool)));
+        document.querySelectorAll(".tool-card").forEach(card => {
+            card.setAttribute("aria-pressed", String(card.dataset.tool === state.tool));
+            card.addEventListener("click", () => navigateTool(card.dataset.tool));
+        });
         const dropzone = document.getElementById("dropzone");
         const fileInput = document.getElementById("fileInput");
         document.getElementById("browseFiles").addEventListener("click", () => fileInput.click());
@@ -1605,7 +1618,7 @@
         document.getElementById("cropZoomIn").addEventListener("click", () => state.cropper && state.cropper.zoom(0.1));
         document.getElementById("cropZoomOut").addEventListener("click", () => state.cropper && state.cropper.zoom(-0.1));
         document.getElementById("cropReset").addEventListener("click", () => state.cropper && state.cropper.reset());
-        document.getElementById("cropApply").addEventListener("click", () => toast("Crop applied. Choose Convert Now to create the result."));
+        document.getElementById("cropApply").addEventListener("click", () => toast("Crop applied. Choose Crop Image to create the result."));
         document.getElementById("rotateLeft").addEventListener("click", () => { state.rotating.angle -= 90; renderRotationPreview(); });
         document.getElementById("rotateRight").addEventListener("click", () => { state.rotating.angle += 90; renderRotationPreview(); });
         document.getElementById("rotate180").addEventListener("click", () => { state.rotating.angle += 180; renderRotationPreview(); });

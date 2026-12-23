@@ -1,8 +1,8 @@
-{# The first six links are always usable without JavaScript. Other modes appear on search. #}
+{# The first nine links are always usable without JavaScript. Other modes appear on search. #}
 {% macro card(key, symbol, group, href, name, hindi, desc, detail, words='', primary=false) -%}
 <a class="qs-item tone-{{ symbol }}" href="{{ href }}" data-key="{{ key }}" data-name="{{ name }}"
-   data-group="{{ group }}" data-words="{{ words }}" data-search="{{ tools[key].search_text }}" {% if primary %}data-primary{% else %}hidden{% endif %}>
-  <span class="qs-badge">{{ icon({'pdf-merge':'merge-pages','convert':'exchange'}.get(key,symbol),32) }}</span>
+   data-group="{{ group }} {{ tools[key].category.split()[0]|lower }}{% if key == 'scan' %} pdf{% endif %}" data-words="{{ words }}" data-search="{{ tools[key].search_text }}" {% if primary %}data-primary{% else %}hidden{% endif %}>
+  <span class="qs-badge">{{ icon({'pdf-merge':'merge-pages','image-compressor':'compress','pdf-compress':'compress','image-resizer':'resize','convert':'exchange'}.get(key,symbol),32) }}</span>
   <div><h3>{{ t(name,hindi) }}</h3><p>{{ t(desc,detail) }}</p></div>
   <span class="card-next">{{ icon('chevron-down',18) }}</span>
 </a>
@@ -11,6 +11,9 @@
 {% set featured = {
  'scan': ('Scan to PDF', 'Scan documents and save as a PDF.'),
  'pdf-merge': ('Merge PDF', 'Combine multiple PDF files into one.'),
+ 'pdf-compress': ('Compress PDF', 'Reduce PDF file size.'),
+ 'image-compressor': ('Compress Image', 'Choose a target file size.'),
+ 'image-resizer': ('Resize Image', 'Adjust width and height.'),
  'convert': ('Convert files', 'Convert between popular file formats.'),
  'qr': ('Create QR', 'Generate a QR code for links, text, or files.'),
  'qr-scan': ('Scan QR', 'Scan any QR code instantly.'),

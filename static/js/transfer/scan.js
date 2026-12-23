@@ -29,9 +29,16 @@ window.setupPairScanner = (accept, signal) => {
             const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}, audio:false});
             if (current !== generation) return stream.getTracks().forEach(t => t.stop());
             video.srcObject = stream;
+            const track = stream.getVideoTracks()[0];
+            track?.addEventListener("ended", () => {
+                if (current !== generation) return;
+                stop();
+                note("Camera disconnected. Reopen it or enter the six-digit code below.");
+            }, {once:true});
             video.hidden = false;
             await video.play();
             if (current !== generation) return;
+            if (track?.readyState !== "live" || !video.videoWidth) throw new Error();
             note("Point your camera at the sender’s QR code.");
             const canvas = document.createElement("canvas");
             const ctx = canvas.getContext("2d", {willReadFrequently:true});

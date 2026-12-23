@@ -1,6 +1,13 @@
 // Loaded on demand. Only translate interface text, never field values or decoded content.
 (() => {
     const labels = new Map(Object.entries({
+        "Organizer Sign In":"आयोजक के रूप में साइन इन करें","Generate new code":"नया कोड बनाएँ",
+        "Checking QR code…":"क्यूआर कोड की जाँच हो रही है…","Preparing a pairing code…":"पेयरिंग कोड बन रहा है…",
+        "Keep original dimensions":"मूल माप रखें","Allow smaller dimensions":"माप घटाने दें",
+        "Crop & Save":"काटें और सेव करें","Merge PDFs":"PDF जोड़ें","Images imported · Camera off":"फ़ोटो आयात हो गईं · कैमरा बंद है",
+        "Permitted reveals":"पढ़ने की सीमा","Private dashboard label":"डैशबोर्ड का निजी नाम",
+        "Create private code":"निजी कोड बनाएँ","Publish QR":"क्यूआर प्रकाशित करें","Preview":"पूर्वावलोकन",
+        "Message or link":"संदेश या लिंक","Public name":"सार्वजनिक नाम","Back to QR tools":"क्यूआर टूल पर लौटें",
         "Home":"होम","All Tools":"सभी टूल","Event":"इवेंट","How It Works":"कैसे काम करता है","About":"परिचय",
         "Guides":"गाइड","Contact":"संपर्क","Organizer login":"आयोजक लॉगिन","Organizer sign-in":"आयोजक लॉगिन",
         "Install app":"ऐप इंस्टॉल करें","Help":"मदद","Help Center":"सहायता केंद्र","Frequently Asked Questions":"आम सवाल",
@@ -66,6 +73,7 @@
         "Use an unsigned PDF and keep the original. Flattening removes searchable text, forms and links.":"बिना डिजिटल हस्ताक्षर वाली PDF चुनें और मूल फ़ाइल रखें। पेज को फ़ोटो बनाने से टेक्स्ट खोजने की सुविधा, फ़ॉर्म और लिंक हट जाते हैं।",
         "Compress Image":"फ़ोटो कंप्रेस करें","Resize Image":"आकार बदलें","Crop Image":"फ़ोटो काटें",
         "Rotate Image":"फ़ोटो घुमाएँ","Bulk Convert":"एक साथ बदलें","Choose a conversion":"फ़ॉर्मैट चुनें",
+        "Create PDF":"PDF बनाएँ","Convert to Images":"फ़ोटो में बदलें","Convert All":"सभी बदलें",
         "Add your files and choose settings":"फ़ाइल जोड़ें और सेटिंग चुनें","Convert and download the result":"बदलें और डाउनलोड करें",
         "Convert Now":"अभी बदलें","Convert Again":"दोबारा बदलें","Choose Files":"फ़ाइलें चुनें","Select Files":"फ़ाइल चुनें",
         "Output format":"आउटपुट फ़ॉर्मैट","Quality":"गुणवत्ता","Output filename":"फ़ाइल का नाम","Width":"चौड़ाई","Height":"ऊँचाई",
@@ -120,7 +128,9 @@
         const photo = /^Optimizing image (\d+)…$/.exec(text);
         const cancelled = /^(?:(\d+) downloads? acknowledged · )?(\d+) cancelled(?: · (\d+) pending)?( · Ready to download)?$/.exec(text);
         const cancelFile = key === "aria-label" && /^Cancel (.+) for everyone$/.exec(text);
+        const generated = /^Generated (\d+) QR codes?\.$/.exec(text);
         const translated = (key === "text" && node.parentElement?.dataset.hi) ||
+            (generated && generated[1] + " क्यूआर कोड बनाए गए।") ||
             (original && "इस सेटिंग से साइज़ कम नहीं हुआ। मूल फ़ाइल (" + original[1] + ") रखें।" +
                 (original[2] ? " PDF में फ़ोटो हैं तो ज़्यादा कंप्रेशन आज़माएँ।" : "")) ||
             (photo && "फ़ोटो " + photo[1] + " कंप्रेस हो रही है…") ||

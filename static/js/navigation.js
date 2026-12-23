@@ -5,6 +5,11 @@
     const toggle = document.getElementById("tool-toggle");
     const panel = document.getElementById("tool-menu");
     const mobile = matchMedia("(max-width:759px)");
+    const steps = document.querySelector(".workflow-steps");
+    if (steps) {
+        if (mobile.matches || matchMedia("(max-height:800px)").matches) steps.open = false;
+        else steps.replaceWith(steps.querySelector(".qs-steps"));
+    }
     function setPanel(open) {
         panel.hidden = !open;
         toggle.setAttribute("aria-expanded", String(open));
@@ -13,7 +18,10 @@
             for (const group of panel.querySelectorAll("details")) {
                 group.open = !mobile.matches || group.contains(active);
             }
-            panel.querySelector("a").focus({ preventScroll: true });
+            panel.scrollTop = 0;
+            const first = mobile.matches ? panel.querySelector("summary, a") : panel.querySelector("a");
+            first.focus({ preventScroll: true });
+            if (mobile.matches) first.scrollIntoView({block:"nearest"});
         }
     }
     function setOpen(open) {

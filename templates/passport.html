@@ -61,6 +61,7 @@
 
                 <section class="passport-tool-panel active" data-panel="passport">
                     <div class="panel-title"><span>01</span><div><h2>Passport Photo Maker</h2><p>Set a physical size, then adjust the crop.</p></div></div>
+                    <button id="createPassportPhoto" class="btn primary-action" type="button" disabled>{{ action_icon('photo',18) }}Generate 8 Passport Photos</button>
                     <details class="qs-options portrait-options" open>
                     <summary>Photo size and DPI</summary>
                     <label>Document category
@@ -118,7 +119,7 @@
                         <button id="resetCrop" class="btn secondary" type="button" disabled>{{ action_icon('left',18) }}Reset crop</button>
                     </div>
                     <div id="cropFrame" class="crop-frame"><img id="cropImage" alt="Adjustable passport photo crop" hidden></div>
-                    <details class="qs-options portrait-options" open><summary>{{ action_icon('settings') }} Print sheet settings</summary>
+                    <details class="qs-options portrait-options"><summary>{{ action_icon('settings') }} Print sheet settings</summary>
                     <section class="passport-sheet-settings" aria-labelledby="passportSheetSettingsTitle">
                         <div class="panel-title"><span>07</span><div><h2 id="passportSheetSettingsTitle">Passport Photo Sheet</h2><p>Generate identical copies at the selected physical size.</p></div></div>
                         <div class="control-grid">
@@ -163,7 +164,6 @@
                         <p id="passportSheetStatus" class="passport-note">Default: 8 photos · 4 × 6 inch landscape · 300 DPI. Spacing and margins are fitted without changing photo dimensions. Print at Actual Size or 100% Scale.</p>
                     </section>
                     </details>
-                    <button id="createPassportPhoto" class="btn primary-action" type="button" disabled>{{ action_icon('photo',18) }}Generate 8 Passport Photos</button>
                 </section>
 
                 <section class="passport-tool-panel" data-panel="background" hidden>

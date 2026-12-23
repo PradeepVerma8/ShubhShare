@@ -27,26 +27,54 @@
     function indexCard(card) {
         const {name, words = "", search = "", group = ""} = card.dataset;
         const aliases = words.split("|").map(normalize);
-        return {card, name:normalize(name), group:group.split(" "),
-            exact:[name, ...aliases].map(value => matchKey(normalize(value))),
+        const category = card.closest(".seo-category")?.querySelector("h3")?.textContent || group;
+        return {card, href:card.getAttribute("href"), name:normalize(name), group:group.split(" "),
+            category:normalize(category), aliases:aliases.map(matchKey),
             keywords:normalize([name, words, search].join(" "))};
     }
 
+    const pdfOrder = ["/merge-pdf", "/split-pdf", "/compress-pdf", "/jpg-to-pdf", "/png-to-pdf",
+        "/pdf-to-jpg", "/pdf-to-png", "/pdf-to-image", "/image-to-pdf", "/scanner", "/document-scanner"];
     function ranked(cards, query) {
+        const size = query.match(/^(?:photo |image )?(1|10|50|100|200|500) *kb(?: photo| image)?$/);
+        for (const {card, href} of cards) {
+            if (href !== "/image-compressor") continue;
+            const destination = size ? href + "?target=" + Number(size[1])*1024 : href;
+            if (card.getAttribute("href") !== destination) card.setAttribute("href", destination);
+        }
+        if (size) return cards.filter(item => item.href === "/image-compressor");
         if (!query) return cards;
+        if (matchKey(query) === "file transfer") {
+            return cards.filter(item => item.href === "/send" || item.href === "/file-transfer");
+        }
         const key = matchKey(query);
         const terms = query.split(" ");
         const directional = /^(jpg|png|webp|pdf) to /.test(query);
         const matches = [];
         for (const item of cards) {
-            const exact = item.exact.includes(key);
-            if (!exact && !(directional ? item.name.startsWith(query) :
-                terms.every(term => item.keywords.includes(term)))) continue;
-            const score = item.name === query ? 0 : exact ? 1 : item.name.startsWith(query) ? 2 :
-                terms.every(term => item.name.includes(term)) ? 3 : 4;
+            if (key === "it support" && !item.name.includes("it support")) continue;
+            const exact = matchKey(item.name) === key;
+            const alias = item.aliases.includes(key);
+            if (key === "qr scanner" && !exact && !alias && !item.name.startsWith("qr scanner")) continue;
+            const inName = terms.every(term => item.name.includes(term));
+            // A QR export format is not a document conversion tool.
+            if (terms.includes("pdf") && !item.name.includes("pdf") && (!alias || query === "pdf")) continue;
+            if (directional && !alias && !item.name.startsWith(query)) continue;
+            const pdfIndex = query === "pdf" ? pdfOrder.indexOf(item.href) : -1;
+            const score = pdfIndex >= 0 ? pdfIndex : item.name === query ? 0 : item.name.startsWith(query) ? 1 :
+                exact || inName ? 2 : item.category.includes(query) ? 3 :
+                alias ? 4 : terms.every(term => item.keywords.includes(term)) ? 5 : -1;
+            if (score < 0) continue;
             matches.push({item, score});
         }
-        return matches.sort((a,b) => a.score - b.score).map(match => match.item);
+        const seen = new Set();
+        return matches.sort((a,b) => a.score - b.score).filter(({item}) => {
+            const url = item.card.getAttribute("href");
+            const destination = url.replace(/^\/converter(?=\?|$)/, "/image-converter");
+            if (seen.has(destination)) return false;
+            seen.add(destination);
+            return true;
+        }).map(match => match.item);
     }
     window.toolSearch = {clean, normalize, matchKey, indexCard, ranked};
     const input = document.getElementById("directory-query");

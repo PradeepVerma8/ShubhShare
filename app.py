@@ -63,6 +63,7 @@ from qr_api import api as qr_api
 import qr_store
 from quickevent_accounts import csrf_token as qr_csrf
 from config.qr_tools import EXTRA, GROUPS, PUBLIC
+from quickevent_accounts import current_organizer
 from config.tools import TOOLS, MENU, QR_PAGES, directory
 from config.transfer import TRANSFER_LIMIT_MB, DEFAULT_MINUTES, STORAGE_MB, transfer_origin
 
@@ -647,7 +648,7 @@ def robots_txt():
         "Disallow: /quickevent/event/",
         "Disallow: /quickevent/events/",
         "Disallow: /quickevent/logout",
-        "Disallow: /quickevent/admin",
+        "Disallow:  /quickevent/admin",
         "Disallow: /quickevent/dashboard",
         "Disallow: /quickevent/google/",
         "Disallow: /quickevent/photographer",
@@ -851,6 +852,7 @@ def qr_page(slug):
         description="Review a shared code before continuing.", related=[])
     page = _decorate_seo_page(mode, meta, path=request.path)
     return render_template("qr_studio.html", mode=mode, seo_page=page, ref=slug if public else "",
+                           sign_in_required=mode in ("analytics", "dashboard") and not current_organizer(),
                            local_ocr=mode == "smart-form" and bool(qr_ocr_root()))
 
 

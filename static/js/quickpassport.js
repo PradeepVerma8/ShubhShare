@@ -21,7 +21,9 @@
         const generate = primary();
         actionBar.hidden = !compactLayout.matches || (!state.image && !state.printPhoto);
         document.getElementById("mobilePreview").hidden = !state.image;
-        document.getElementById("mobileGenerate").disabled = !generate || generate.disabled;
+        const mobileGenerate = document.getElementById("mobileGenerate");
+        mobileGenerate.disabled = !generate || generate.disabled;
+        if (generate) mobileGenerate.setAttribute("aria-label", generate.textContent.trim());
         document.getElementById("mobileDownload").disabled = download().disabled;
         document.getElementById("mobileDownload").lastChild.textContent =
             ["passport","print"].includes(state.activeTab) ? "Download PDF" : "Download";
@@ -29,7 +31,10 @@
     function placePreview() {
         if (compactLayout.matches) document.getElementById("mobilePhotoPreview").append(photoPreview);
         else previewHeading.after(photoPreview);
-        document.querySelectorAll(".portrait-options").forEach(panel => panel.open = !compactLayout.matches);
+        const sizeOptions = document.querySelector(".portrait-options");
+        if (sizeOptions) {
+            sizeOptions.open = !compactLayout.matches;
+        }
         syncActions();
     }
 
@@ -122,8 +127,11 @@
     const dom = Object.fromEntries(ids.map((id) => [id, $(id)]));
 
     function showError(message) {
+        if (!state.image && state.activeTab !== "print") dom.passportDropzone.after(dom.passportError);
+        else dom.passportProgress.after(dom.passportError);
         dom.passportError.textContent = message;
         dom.passportError.hidden = false;
+        dom.passportError.scrollIntoView({block:"nearest"});
         dom.passportProgress.textContent = "";
     }
 
@@ -642,6 +650,10 @@
     }
 
     function handlePassportPhotoSettingChange() {
+        if ((state.activeTab === "passport" && dom.passportTransparent.checked) ||
+            (state.activeTab === "background" && state.backgroundColor === "transparent")) {
+            dom.outputFormat.value = "image/png";
+        }
         const regenerate = state.passportWasGenerated;
         invalidateCurrentOutput();
         if (regenerate) schedulePassportPhotoRegeneration();
@@ -686,23 +698,33 @@
         const request = ++cameraRequest;
         dom.cameraPanel.hidden = false;
         dom.cameraStatus.textContent = "Requesting camera permission...";
-        const stream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: { facingMode: state.facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } }
-        });
-        if (request !== cameraRequest || generation !== state.generation) {
-            stream.getTracks().forEach((track) => track.stop());
-            return;
-        }
-        state.cameraStream = stream;
-        dom.cameraVideo.srcObject = stream;
         try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                audio: false,
+                video: { facingMode: state.facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } }
+            });
+            if (request !== cameraRequest || generation !== state.generation) {
+                stream.getTracks().forEach((track) => track.stop());
+                return;
+            }
+            state.cameraStream = stream;
+            dom.cameraVideo.srcObject = stream;
+            const track = stream.getVideoTracks()[0];
+            track?.addEventListener("ended", () => {
+                if (request === cameraRequest) { stopCamera(); updateButtons(); }
+            }, {once:true});
             await dom.cameraVideo.play();
-        } catch (_error) {
-            dom.cameraStatus.textContent = "Camera is ready. Press Capture when the preview appears.";
+            if (request !== cameraRequest) return;
+            if (track?.readyState !== "live" || !dom.cameraVideo.videoWidth) throw new Error();
+            dom.cameraStatus.textContent = "Camera ready. Captured photos are processed locally.";
+            updateButtons();
+        } catch (error) {
+            if (request !== cameraRequest) return;
+            stopCamera();
+            throw new Error(error.name === "NotAllowedError" ?
+                "Camera permission denied. Allow access or choose a photo." :
+                "Camera unavailable. Choose a photo instead.");
         }
-        dom.cameraStatus.textContent = "Camera ready. Captured photos are processed locally.";
-        updateButtons();
     }
 
     async function captureCameraPhoto() {
@@ -2153,6 +2175,7 @@
 
     function setBackgroundColor(color) {
         state.backgroundColor = color;
+        if (color === "transparent") dom.outputFormat.value = "image/png";
         dom.backgroundColor.value = /^#[\da-f]{6}$/i.test(color) ? color : "#ffffff";
         dom.backgroundHex.value = color === "transparent" ? "transparent" : color.toUpperCase();
         document.querySelectorAll(".color-preset").forEach((button) => {

@@ -30,15 +30,32 @@
     function state(message, offline = false) {
         get("connection").dataset.state = offline ? "offline" : "active";
         put("connection", message);
+        const updated = get("lastTransferUpdate");
+        if (updated) updated.textContent = "Last updated " + new Date().toLocaleTimeString();
     }
-    let selected = [];
+    let selected = [], uploadState = "";
     const keys = new Map();
     const localNames = new Map();
     const life = new AbortController();
 
-    function error(message = "") {
-        get("secureError").hidden = !message;
+    function error(message = "", field = null) {
+        const notice = get("secureError");
+        const code = get("connection-code");
+        code?.removeAttribute("aria-invalid");
+        code?.removeAttribute("aria-describedby");
+        const anchor = field || (get("workspace")?.hidden === false && get("uploadBtn"));
+        if (message && !closed) {
+            if (anchor) anchor.after(notice);
+            else get("retryConnection").before(notice);
+        }
+        notice.hidden = !message;
         put("secureError", message);
+        if (message && field === code && code) {
+            code.setAttribute("aria-invalid", "true");
+            code.setAttribute("aria-describedby", notice.id);
+            code.focus({preventScroll:true});
+        }
+        if (message && anchor) notice.scrollIntoView({block:"nearest"});
     }
     function teardown(message) {
         if (closed) return;
@@ -59,10 +76,13 @@
         if (get("restartTransfer")) get("restartTransfer").hidden = false;
         cipher = pairing = batch = fragment = room = access = null;
         if (get("files")) get("files").value = "";
+        get("retryConnection").before(get("secureError"));
         get("workspace").replaceChildren();
         error();
         get("protection").hidden = true;
         put("connection", message);
+        const updated = get("lastTransferUpdate");
+        if (updated) updated.textContent = "Last updated " + new Date().toLocaleTimeString();
     }
     window.addEventListener("pagehide", () => teardown("Page closed. Reconnect using a fresh code or your secure link."));
     // Scanning a second link while already on /pair can be a same-document navigation.
@@ -166,13 +186,19 @@
         }
     }
 
+    // Renewing a code keeps the batch and active downloads alive. Hide only
+    // receipts already displayed before the new code was issued.
+    const previousReceipts = new Set();
+    let shownReceipts = [];
     function showBatch(data, sender) {
         // A batch contains all uploads made with this sender tab's key.
         const belongs = file => file.batch === batch || data.related?.has(file.batch);
         const files = data.files.filter(belongs);
         if (sender) showSenderFiles(files);
-        const count = data.completed.filter(belongs).length + (data.downloaded || 0);
-        const declined = (data.cancelled || []).filter(belongs).length;
+        const current = file => belongs(file) && !(sender && previousReceipts.has(file.id));
+        if (sender) shownReceipts = [...data.completed, ...(data.cancelled || [])].filter(current).map(file => file.id);
+        const count = data.completed.filter(current).length + (data.downloaded || 0);
+        const declined = (data.cancelled || []).filter(current).length;
         const total = files.length + count + declined;
         const finished = total > 0 && !files.length;
         const partial = declined ? [
@@ -189,9 +215,9 @@
             const disconnected = hadReceiver && !data.connected;
             put("batchStatus", count || declined ? partial : "");
             if (!total || busy || selected.length) {
-                state(busy ? "Preparing upload…" : disconnected ? "Receiver disconnected" :
+                state(uploadState || (busy ? "Preparing upload…" : disconnected ? "Receiver disconnected" :
                     data.connected ? "Receiver connected · Ready to upload" :
-                    "Waiting for receiver…");
+                    "Waiting for receiver…"));
                 return;
             }
             const started = files.some(file => file.started);
@@ -205,6 +231,11 @@
         } else {
             const activity = downloads.activity(batch);
             if (activity) return state(activity);
+            if (data.uploadError) {
+                const reason = data.uploadError === 507 ? "Temporary storage is full." : "Upload failed.";
+                if (!files.length) put("emptyFiles", reason + " The sender can retry.");
+                return state(reason + " Waiting for sender to retry.", true);
+            }
             if (!keys.has(batch) && !finished) {
                 if (access?.failed) return state("Connection interrupted", true);
                 return state(batch ? "Connecting securely…" : "Connected · Waiting for sender");
@@ -438,7 +469,13 @@
             teardown("Session changed. Reload to start again.");
             return;
         }
-        if (!renew) {
+        if (renew) {
+            for (const id of shownReceipts) if (id) previousReceipts.add(id);
+            resetBatch();
+            put("status", "");
+        } else {
+            previousReceipts.clear();
+            shownReceipts = [];
             resetBatch();
             uploadNumber = 1;
             pendingUpload = null;
@@ -479,6 +516,13 @@
         }
     }
     function renderSelection(note = "") {
+        if (uploadState) {
+            uploadState = "";
+            pendingUpload = null;
+            error();
+            put("uploadLabel", "Upload Files");
+            if (!busy) refresh();
+        }
         releasePreviews();
         const list = get("selected");
         const template = get("selectedRow");
@@ -601,6 +645,7 @@
             xhr.timeout = 0;
             xhr.upload.onprogress = e => {
                 if (closed || !e.lengthComputable) return;
+                if (uploadState !== "Uploading…") state(uploadState = "Uploading…");
                 const loaded = progress.done + Math.floor(progress.size * e.loaded / e.total);
                 // Reserve 100% for the server's publication acknowledgement.
                 const percent = Math.min(99, Math.floor(100 * loaded / progress.total));
@@ -636,6 +681,8 @@
     async function send() {
         if (closed || busy || !selected.length) return;
         busy = true;
+        const retrying = !!uploadState;
+        state(uploadState = retrying ? "Retrying upload…" : "Preparing upload…");
         selectionControls();
         get("browseBtn").disabled = get("uploadBtn").disabled = get("renew").disabled = true;
         error();
@@ -677,6 +724,7 @@
                     form.append("files", sealed.blob, sealed.part);
                     progress.size = piece.size;
                     pendingUpload = names;
+                    state(uploadState = !position && !index ? "Checking storage…" : "Uploading…");
                     put("status", "Uploading file " + counter);
                     published = await transmit(form, file, position, index, progress, sealed.sealedName);
                     if (closed) return;
@@ -685,12 +733,15 @@
                 }
             }
             if (!published) throw 409;
+            uploadState = "";
             accepted(names);
             refresh();
         } catch (code) {
             if (closed) return;
             put("status", "");
             showUploadProgress(false);
+            uploadState = cancelled ? "" : code === 507 ? "Insufficient storage" : "Upload failed";
+            if (uploadState) state(uploadState);
             put("uploadLabel", "Retry upload");
             if (cancelled) {
                 pendingUpload = null;
@@ -811,6 +862,9 @@
 
     async function receiver() {
         const code = get("connection-code");
+        code.addEventListener("input", () => {
+            if (code.hasAttribute("aria-invalid")) error();
+        });
         get("requestAgain").onclick = () => {
             access = null;
             get("requestAgain").hidden = true;
@@ -869,11 +923,11 @@
                 get("scanPair").disabled = get("connectDevice").disabled = false;
                 error(ex.status === 429 ? "Too many attempts. Wait five minutes." :
                     ex.status === 403 ? "Invalid or expired connection. Ask for a fresh code or QR." :
-                    "Unable to connect. Check your internet connection and try again.");
+                    "Unable to connect. Check your internet connection and try again.", credentials.code ? code : get("connectDevice"));
             }
         }
         get("connectDevice").onclick = () => {
-            if (!/^[0-9]{6}$/.test(code.value)) return error("Enter the sender’s six-digit code.");
+            if (!/^[0-9]{6}$/.test(code.value)) return error("Enter the sender’s six-digit code.", code);
             autoDownload = get("autoDownload").checked;
             join({code:code.value});
         };

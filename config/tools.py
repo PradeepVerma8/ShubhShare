@@ -155,9 +155,11 @@ _CARDS += (
 )
 _TONES = {"File Transfer Tools":"transfer", "Document Scanner":"scan", "Image Tools":"convert",
           "PDF Tools":"convert", "Passport Photo Tools":"photo", "QR Code Tools":"qr", "Event Galleries":"wedding"}
-_ALIASES = {"pdf-compress":"pdf compressor", "image-resizer":"image resize|resize image",
-            "bulk-qr":"bulk qr", "transfer":"file transfer", "scan":"scan document|ocr",
-            "photo":"passport photo", "remove-image-background":"background remover"}
+_ALIASES = {"pdf-compress":"pdf compressor", "image-resizer":"image resize|resize image|photo resize|300x400|photo ka size badlo",
+            "bulk-qr":"bulk qr", "transfer":"file transfer|file bhejna|file bhejo|फाइल भेजें", "scan":"scan document|ocr|image to text|फोटो से टेक्स्ट",
+            "photo":"passport photo", "remove-image-background":"background remover|background hatao|remove background",
+            "pdf-merge":"pdf jodna|pdf jodo|पीडीएफ जोड़ें",
+            "image-compressor":"photo chota karo|photo ka size kam karo|फोटो कम करें|compress image"}
 _PRIMARY = {
     "scan": "document-scanner", "convert": "image-converter", "qr": "qr-code-generator",
     "qr-scan": "qr-code-scanner", "photo": "passport-size-photo-maker", "transfer": "file-transfer",
@@ -198,12 +200,26 @@ def build_registry():
 
 
 TOOLS = build_registry()
+QR_DETAILS = {
+    "smart-form": "फ़ॉर्म से दस्तावेज़ मँगाएँ और समय रहते उनकी समीक्षा करें।",
+    "doctor": "धुंधले या छोटे प्रिंट में कोड की पठनीयता जाँचें।",
+    "safety-scanner": "लिंक खोलने से पहले इस डिवाइस पर उसकी जाँच करें।",
+    "smart-event": "निमंत्रण, घोषणाएँ और QuickEvent लिंक साझा करें।",
+    "one-time": "तय करें कि निजी संदेश कब तक और कितनी बार पढ़ा जा सके।",
+    "multi-action": "एक कोड में कई लिंक अपने पसंदीदा क्रम में रखें।",
+    "dynamic": "दोबारा प्रिंट किए बिना कोड का लिंक बदलें।",
+    "analytics": "देखें कि आपके पेज कितनी बार खोले गए।",
+    "print-studio": "लेबल का आकार मिलीमीटर में तय करें और PDF बनाएँ।",
+    "it-support": "उपकरण दर्ज करें और खराबी की रिपोर्ट पर नज़र रखें।",
+    "digital-card": "संपर्क जानकारी साझा करें और vCard डाउनलोड करने दें।",
+    "dashboard": "अपने कोड और दस्तावेज़ों के अनुरोध सँभालें।",
+}
 for slug, (icon, title, hindi, intro) in EXTRA.items():
     route = "/qr/" + slug
     meta = dict(kind="tool", category="QR Code Tools", h1=title, title=title + " | SHUBH SHARE",
                 description=intro, related=[])
     TOOLS[slug] = dict(TOOLS["qr"], id=slug, key=slug, name=title, hindi=hindi, icon=icon,
-                       description=intro, detail=hindi, route=route, directory_url=route, primary=False,
+                       description=intro, detail=QR_DETAILS[slug], route=route, directory_url=route, primary=False,
                        seo=meta, seo_title=title, meta_description=intro, keywords=title,
                        search_text=" ".join((title, hindi, intro)))
 
