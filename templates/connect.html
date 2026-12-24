@@ -1,14 +1,11 @@
 {% from 'components/ui.html' import icon as action_icon %}
 <section class="card connect-card" id="pairPanel">
-  <h2>Scan the sender’s QR</h2>
   <button type="button" class="btn" id="scanPair">{{ action_icon('qr-scan',18) }}Scan QR code</button>
   <button type="button" class="btn secondary" id="stopPair" hidden>{{ action_icon('close',18) }}Stop camera</button>
   <video id="pairVideo" muted playsinline hidden></video>
   <p role="status" id="scanPairStatus"></p>
-  <h2>Pair with a code</h2>
-  <p data-hi="भेजने वाले का छह अंकों का कोड डालें। दोनों टैब खुले रखें।">Enter the sender’s one-time code. Keep both tabs open.</p>
-  <label class="sr-only" for="connection-code">Six-digit pairing code</label>
+  <label class="code-divider" for="connection-code" data-hi="या छह अंकों का कोड डालें">or enter the six-digit code</label>
   <input class="code-input" id="connection-code" type="text" placeholder="6-digit code" maxlength="6" inputmode="numeric" autocomplete="off">
-  <label class="pair-auto"><input type="checkbox" id="autoDownload" checked><span data-hi="कोड से जुड़ने पर फ़ाइलें अपने आप डाउनलोड करें">Download files automatically while paired by code</span></label>
+  <label class="pair-auto"><input type="checkbox" id="autoDownload" checked><span data-hi="कोड से जुड़ने पर फ़ाइलें अपने आप डाउनलोड करें">Auto-download when paired by code</span></label>
   <button id="connectDevice" class="btn" type="button">{{ action_icon('mobile',18) }}Connect Device</button>
 </section>

@@ -6,8 +6,8 @@
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='quickevent/calendar.svg') }}">
 {% include "components/seo_head.html" %}
 <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
-<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent-workspace.css', v=2) }}">
-<script src="{{ url_for('static', filename='js/quickevent-workspace.js', v=5) }}" defer></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent-workspace.css', v=3) }}">
+<script src="{{ url_for('static', filename='js/quickevent-workspace.js', v=7) }}" defer></script>
 <script src="{{ url_for('static', filename='js/quickevent-create.js', v=1) }}" defer></script>
 <script src="{{ url_for('static', filename='js/quickevent-upload.js', v=5) }}" defer></script>
 </head>
@@ -17,7 +17,7 @@
 {% macro logout() %}<form method="post" action="{{ url_for('quickevent_logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="sign-out">{{ icon('logout') }}Sign Out</button></form>{% endmacro %}
 <a href="#main" id="skip">Skip to content</a>
 <header class="workspace-head">
-  <button type="button" class="icon-button" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceSide">{{ icon('menu') }}</button>
+  <button type="button" class="icon-button" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceSide">{{ icon('more') }}</button>
   <a class="wordmark" href="{{ url_for('quickevent_home') }}">
     <span>{{ icon('heart-date') }}</span>
     <div>QuickEvent<small>Event Workspace</small></div>
@@ -39,6 +39,8 @@
   <aside id="workspaceSide" aria-label="Workspace">
     <div class="nav-title">Workspace<button id="hideNav" class="icon-button" aria-label="Close navigation">{{ icon('close') }}</button></div>
     <nav aria-label="Workspace sections">
+      <a class="mobile-site-link" href="/">{{ icon('layout') }}Home</a>
+      <a class="mobile-site-link" href="/all-tools">{{ icon('images') }}All Tools</a>
     {% for id, glyph, label in [('overview','layout','Overview'),('my-events','days','My Events'),('albums','images','Albums'),('uploads','cloud-up','Uploads'),('guest-qr','qr','Guest QR'),('google-drive','drive','Google Drive'),('settings','settings','Settings')] %}
       <a href="#{{ id }}">{{ icon(glyph) }}{{ label }}</a>
     {% endfor %}
@@ -103,7 +105,7 @@
   </main>
 </div>
 <dialog id="eventDialog" aria-labelledby="eventTitle">
-  <form id="newEventForm" method="post" action="{{ url_for('quickevent_create') }}">
+  <form id="newEventForm" autocomplete="off" method="post" action="{{ url_for('quickevent_create') }}">
     <header><div><h2 id="eventTitle">Create New Event</h2><p id="eventIntro">Let's create a space for your beautiful memories.</p></div>
       <button type="button" class="icon-button" aria-label="Close" data-dismiss>{{ icon('close') }}</button>
     </header>
@@ -121,11 +123,10 @@
       <label>Event Description<textarea name="description" rows="2" placeholder="A message for your guests"></textarea></label>
       <label>Event Cover Photo<input id="eventCover" type="file" accept="image/jpeg,image/png,image/webp"><small>Landscape JPEG, PNG or WebP up to 10 MB</small></label>
       <div id="privacy" class="fields">
-        <label>Gallery Privacy<select name="privacy"><option value="pin">Guests with a PIN</option><option value="private">Private · Only me</option></select></label>
-        <label id="pinField">Guest PIN<input type="password" name="access_pin" autocomplete="new-password" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12" placeholder="4 to 12 digits"></label>
+        <label>Gallery Privacy<select name="privacy"><option value="link">Anyone with the guest link</option><option value="private">Private · Only me</option></select></label>
       </div>
       <div id="weddingAlbums">
-        <label class="check"><input type="checkbox" name="default_albums" checked> Create default wedding albums</label>
+        <label class="check"><input type="checkbox" name="default_albums"> Create default wedding albums</label>
         <small>{{ defaults|join(' · ') }}</small>
       </div>
       <details class="extras" id="albumSetup" data-builder>

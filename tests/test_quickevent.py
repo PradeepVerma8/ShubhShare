@@ -355,6 +355,37 @@ class QuickEventTest(unittest.TestCase):
         self.assertIn('id="openUpload"', owner.get(added.location).text)
         self.assertEqual([r["name"] for r in guest.get(path + "/api/media?gallery=1").json["albums"]], ["Night"])
 
+    def test_link_album_qr_permissions(self):
+        owner = self.login("alice")
+        headers = self.csrf(owner)
+        result = owner.post("/quickevent/events/create", headers=headers, data={
+            "name": "Link gallery", "privacy": "link", "album_name": "Photos",
+            "ai_search": "on", "face_permission": "on"})
+        self.assertEqual(result.status_code, 302)
+        base = result.location
+        eid = base.split("/")[-1]
+        with connect() as db:
+            aid = db.execute("SELECT id FROM albums WHERE event_id=?", (eid,)).fetchone()[0]
+        media = self.upload(owner, eid, aid, "alice")
+        guest = self.app.test_client()
+        self.assertEqual(guest.get(base).status_code, 404)
+        self.assertEqual(guest.get(base + "/api/media").status_code, 403)
+        with patch.object(qe, "_qr_response", side_effect=lambda data: data):
+            for path in ("/qr", "/album/" + aid + "/qr"):
+                url = urlsplit(owner.get(base + path).text)
+                self.assertIn("invite", parse_qs(url.query))
+                page = guest.get(url.path + "?" + url.query)
+                self.assertEqual(page.status_code, 200)
+                self.assertIn("qeSelfieFile", page.text)
+                self.assertNotIn('id="mediaDownload"', page.text)
+        original = "/quickevent/media/" + media
+        self.assertEqual(guest.get(original).status_code, 403)
+        owner.post(base + "/guests", headers=headers, data={"permission_only":"1", "guest_download":"on"})
+        self.assertEqual(guest.get(original).status_code, 200)
+        owner.post(base + "/guests", headers=headers, data={"enabled":"0"})
+        self.assertEqual(owner.get(base + "/qr").status_code, 403)
+        self.assertEqual(guest.get(original).status_code, 403)
+
     def test_face_permission_and_guest_choice(self):
         owner = self.login("alice")
         values = dict(name="Sample", access_pin="4719", album_name="Photos", ai_search="on")
@@ -482,6 +513,84 @@ class QuickEventTest(unittest.TestCase):
             self.assertEqual(pair.status_code, 403 if client is a else 200)
         with connect() as db:
             self.assertEqual([row[0] for row in db.execute("SELECT id FROM upload_sessions")], [pending[1][1]])
+
+    def test_drive_event_visibility_and_trash_consent(self):
+        owner = self.login("alice")
+        headers = self.csrf(owner)
+        eid, _ = self.create(owner)
+        keep, _ = self.create(owner, title="Keep")
+        service = self.services["alice"]
+        folder = next(f for f in service.items.values()
+                      if f.get("appProperties", {}).get("quickevent_event_id") == eid
+                      and f["appProperties"]["quickevent_type"] == "event")
+        def catalog():
+            return {e["id"] for e in owner.get("/quickevent/dashboard/events").json["events"]}
+        self.assertEqual(catalog(), {eid, keep})
+        folder["trashed"] = True
+        self.assertEqual(catalog(), {keep})
+        self.assertEqual(owner.get("/quickevent/event/" + eid).status_code, 404)
+        folder["trashed"] = False
+        self.assertIn(eid, catalog())
+        url = f"/quickevent/manage/event/{eid}/delete"
+        data = {"confirm_delete": eid, "trash_drive":"on"}
+        folder["shared"] = True
+        self.assertEqual(owner.post(url, headers=headers, data=data).status_code, 409)
+        self.assertFalse(folder["trashed"])
+        self.assertIn(eid, catalog())
+        folder["shared"] = False
+        self.assertEqual(owner.post(url, headers=headers, data=data).status_code, 303)
+        self.assertTrue(folder["trashed"])
+        self.assertEqual(catalog(), {keep})
+
+    def test_unmapped_event_after_root_replacement(self):
+        owner = self.login("alice")
+        eid, aid = self.create(owner)
+        with connect() as db:
+            db.execute("DELETE FROM qe_drive_objects WHERE event_id=?", (eid,))
+        catalog = "/quickevent/dashboard/events"
+        self.assertEqual(owner.get(catalog).json["events"][0]["id"], eid)
+        service = self.services["alice"]
+        for fid, item in list(service.items.items()):
+            if item.get("appProperties", {}).get("quickevent_event_id") == eid:
+                del service.items[fid]
+        self.assertEqual(owner.get(catalog).json["events"], [])
+        headers = self.csrf(owner)
+        result = owner.post(f"/quickevent/event/{eid}/upload/session", headers=headers,
+                            json={"filename":"quickevent-qr (1).png","size":1457,
+                                  "album_id":aid,"mime_type":"image/png"})
+        self.assertEqual(result.status_code,409)
+        self.assertIn("Restore the original folder", result.json["error"])
+        new = owner.post("/quickevent/events/create", headers=headers, data={
+            "name":"Wedding", "privacy":"private", "creation_mode":"new", "album_name":"Engagement"})
+        self.assertEqual(new.status_code,302)
+        event = owner.get(catalog).json["events"][0]
+        self.assertNotEqual(event["id"],eid)
+        self.upload(owner,event["id"],event["albums"][0]["id"],"alice")
+
+    def test_fresh_event_after_drive_trash(self):
+        owner = self.login("alice")
+        eid, _ = self.create(owner)
+        for item in self.services["alice"].items.values():
+            props = item.get("appProperties", {})
+            if props.get("quickevent_event_id") == eid and props.get("quickevent_type") == "event":
+                item["trashed"] = True
+        result = owner.post("/quickevent/events/create", headers=self.csrf(owner),
+                            data={"name":"Wedding", "privacy":"link", "creation_mode":"new"})
+        self.assertEqual(result.status_code, 302)
+        self.assertNotIn(eid, result.location)
+        self.assertEqual(owner.get(result.location + "/api/media?gallery=1").json["albums"], [])
+
+    def test_new_event_and_gallery_title(self):
+        owner = self.login("alice")
+        headers = self.csrf(owner)
+        url = "/quickevent/events/create"
+        for privacy, label in [("link","Public gallery"), ("private","Private gallery")]:
+            result = owner.post(url, headers=headers, data={"name":privacy, "privacy":privacy, "creation_mode":"new"})
+            self.assertIn("<title>" + label + " | QuickEvent", owner.get(result.location).text)
+        data = {"name":"Unfinished", "privacy":"link", "creation_mode":"new"}
+        with patch.object(qe, "create_or_update_json_file", side_effect=RuntimeError("offline")):
+            self.assertEqual(owner.post(url, headers=headers, data={**data,"album_name":"Previous"}).status_code, 503)
+        self.assertEqual(owner.post(url, headers=headers, data=data).status_code, 409)
 
     def test_delete_requires_confirmed_owner_and_preserves_drive(self):
         owner, other, guest = self.login("alice"), self.login("bob"), self.app.test_client()

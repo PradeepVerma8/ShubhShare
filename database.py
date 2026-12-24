@@ -92,6 +92,10 @@ def connect():
     url = db_url()
     if url:
         return Postgres(url)
+    return sqlite_connect()
+
+
+def sqlite_connect():
     db = sqlite3.connect(storage_root() / "quickevent.db", timeout=15, factory=SQLiteConnection)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")

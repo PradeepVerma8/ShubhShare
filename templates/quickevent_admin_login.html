@@ -16,7 +16,7 @@
   <form class="card qe-form-card" method="post" action="/quickevent/admin/login">
     <h1>Super Admin</h1>
     {% if request.args.get('expired') == '1' %}<p role="status">Your session ended. Please sign in again.</p>{% endif %}
-    <p>Platform statistics only. <a href="/quickevent">Organizers sign in with Google here.</a></p>
+    <p>Platform statistics, support and SEO management. <a href="/quickevent">Organizers sign in with Google here.</a></p>
     {% if error %}<p class="qe-error" role="alert">{{ error }}</p>{% endif %}
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <input type="hidden" name="next" value="{{ next_url }}">

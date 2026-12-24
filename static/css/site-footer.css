@@ -117,12 +117,12 @@ body.connect-page > main {
 .qs-footer-inner {
     width: var(--content);
     margin-inline: auto;
-    padding-block: clamp(12px, 2.5vw, 30px) calc(10px + env(safe-area-inset-bottom));
+    padding-block: clamp(8px, 1.5vw, 18px) calc(6px + env(safe-area-inset-bottom));
 }
 .qs-footer-grid {
     display: grid;
     grid-template-columns: 1fr 1.35fr .56fr .63fr;
-    gap: 16px clamp(24px, 3.5vw, 56px);
+    gap: 10px clamp(24px, 3.5vw, 56px);
 }
 .qs-footer-grid > *, .qs-footer li { min-width: 0; }
 .qs-footer h2, .qs-footer a { overflow-wrap:anywhere; }
@@ -245,7 +245,7 @@ body.connect-page > main {
     .qs-footer-brand { grid-column: 1 / -1; }
     .qs-footer-brand p { max-width: none; margin-top: 4px; text-wrap: pretty; }
     .qs-footer h2 { margin: 0 0 2px; font-size: 15px; }
-    .qs-footer-base { margin-top: 12px; padding-top: 6px; }
+    .qs-footer-base { margin-top: 6px; padding-top: 4px; }
     .qs-footer .qs-footer-brand .brand { font-size: 19px; gap: 8px; }
     .qs-footer .qs-footer-brand .brand-mark { width: 33px; height: 33px; border-radius: 10px; }
     .qs-back-top { width: 44px; height: 44px; }

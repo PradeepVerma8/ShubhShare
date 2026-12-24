@@ -3,7 +3,7 @@
   <div class="qs-tool-heading">
     <span class="qs-badge tone-{{ tool_id }}">{{ icon(tool_id,36) }}</span>
     <div><h1 id="qs-title">{{ seo_page.h1 if seo_page and tool_id in ('convert','photo','qr') else tool_name }}</h1>
-    <p>{{ seo_page.intro if seo_page and tool_id in ('convert','photo','qr') else tool_desc }}</p></div>
+    {% if tool_desc %}<p>{{ seo_page.intro if seo_page and tool_id in ('convert','photo','qr') else tool_desc }}</p>{% endif %}</div>
     {% if tool_id == 'transfer' %}
     <div class="qs-switch">
       <a href="{{ url_for('sender') }}" {% if request.endpoint == 'sender' %}aria-current="page"{% endif %}>{{ icon('plane',18) }} Send files</a>
@@ -15,15 +15,13 @@
   <details class="workflow-steps" open>
     <summary>{{ icon('help',17) }} How to get started</summary>
   {% endif %}
+  {% if tool_id != 'transfer' %}
   <ol class="qs-steps" aria-label="How to get started">
     {% for step in (seo_page.instructions[:3] if seo_page and seo_page.instructions else steps) %}<li><span>{{ loop.index }}</span>{{ step }}</li>{% endfor %}
   </ol>
+  {% endif %}
   {% if tool_id in ('convert','qr','photo') %}</details>{% endif %}
-  {% if tool_id in ('convert','photo','qr','scan','transfer') %}
-  <div class="tool-links">
-    <a href="/all-tools">{{ icon('grid',17) }} All Tools</a>
-    <button id="share-tool" type="button">{{ icon('copy',17) }} Share Tool</button>
-    <span role="status" id="share-feedback"></span>
-  </div>
+  {% if tool_id in ('convert','photo','qr','scan') %}
+  {% include "components/tool_links.html" %}
   {% endif %}
 </section>

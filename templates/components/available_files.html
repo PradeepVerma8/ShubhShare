@@ -2,9 +2,7 @@
 <section class="card card-body available-files">
   <div class="card-header">
     <div><h2>Available files</h2>
-      {% if sending %}
-      <p data-hi="इसी टैब से और फ़ाइलें भेजें। डाउनलोड होने, रद्द होने या समय सीमा खत्म होने पर फ़ाइलें यहाँ से हट जाएँगी।">Send more files from this tab. Files leave this list when downloaded, cancelled or expired.</p>
-      {% else %}
+      {% if not sending %}
       <p data-hi="एक फ़ाइल डाउनलोड करें या सभी फ़ाइलें एक ZIP में लें। × दबाने पर वह फ़ाइल सभी के लिए ट्रांसफ़र से हट जाएगी।">Download one file or save all files in a ZIP. Use × to remove a file from the transfer for everyone.</p>
       {% endif %}
     </div>

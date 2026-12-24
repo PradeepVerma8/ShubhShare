@@ -6,7 +6,7 @@ RUN pip install --no-cache-dir --only-binary=:all: -r requirements-aws.txt \
  && pip check \
  && python -c "from urllib.request import urlretrieve; urlretrieve('https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem','/etc/rds.pem')"
 COPY app.py aws_server.py aws_store.py database.py google_drive.py quickevent*.py qr_*.py security.py support.py transfer.py transfer_store.py wsgi.py postgres.sql ./
-COPY config/*.py ./config/
+COPY config/*.py config/seo_robots.txt ./config/
 COPY templates/ ./templates/
 COPY static/ ./static/
 USER 10001:10001

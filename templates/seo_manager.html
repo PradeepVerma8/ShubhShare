@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+{% include "components/seo_head.html" %}
+<meta name="csrf-token" content="{{ csrf }}">
+<script src="{{ url_for('static',filename='js/theme.js',v=3) }}"></script>
+<link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/seo-manager.css',v=1) }}">
+<script defer src="{{ url_for('static',filename='js/seo-manager.js',v=1) }}"></script>
+</head>
+{% from 'components/ui.html' import icon %}
+{% set sections = [('SEO Overview','grid'),('Page SEO','file'),('Keyword Manager','search'),
+('Technical SEO','diagnosis'),('Sitemap Manager','files'),('Robots.txt Manager','shield'),
+('Schema Manager','book'),('Canonical Manager','check'),('Broken Links','transfer'),
+('Image SEO','image'),('Internal Linking','arrow'),('Search Console','cloud'),
+('Ranking Tracker','chart'),('Social Preview','mobile'),('Settings','settings'),('SEO History','clock')] %}
+<body class="seoadmin">
+<header><a href="{{ url_for('quickevent_admin') }}">{{ icon('back') }} Super Admin</a>
+<strong>{{ icon('chart') }} SEO Manager</strong>
+<button id="theme" data-theme-toggle aria-label="Switch theme">{{ icon('sun') }}</button></header>
+<div class="shell">
+<nav aria-label="SEO Manager">
+{% for label,symbol in sections %}
+<button data-section="{{ loop.index0 }}">{{ icon(symbol,18) }}<span>{{ label }}</span></button>
+{% endfor %}
+</nav>
+<main>
+<label class="jump">Section<select id="jump">{% for label,symbol in sections %}<option value="{{ loop.index0 }}">{{ label }}</option>{% endfor %}</select></label>
+<div class="row spread"><h1 id="heading">SEO Overview</h1><button class="primary" data-action="scan">{{ icon('scan') }} Run scan</button></div>
+<div id="busy" role="status" aria-live="polite">Loading SEO Manager…</div>
+<div id="notice" role="alert"></div>
+<div id="view"></div>
+</main>
+</div>
+{% for name in ['check','arrow','back','clock','search','download','upload','settings','convert','close','cloud','file','chart','grid','delete','scan','image','copy','book'] %}
+<template id="i-{{ name }}">{{ icon(name,17) }}</template>
+{% endfor %}
+</body>
+</html>

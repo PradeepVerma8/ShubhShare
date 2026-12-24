@@ -1,10 +1,20 @@
 {% from "components/ui.html" import icon %}
+{% if g.seo_related %}
+<nav class="qs-task-help" aria-label="Related tools and guides">
+  <div class="qs-help-links">{% for link in g.seo_related %}
+    <a href="{{ link.url }}">{{ icon('arrow',17) }}<span>{{ link.title }}</span></a>
+  {% endfor %}</div>
+</nav>
+{% endif %}
 <footer class="qs-footer">
   <div class="qs-footer-inner">
     <div class="qs-footer-grid">
       <div class="qs-footer-brand">
         <a class="brand" href="{{ url_for('home') }}" aria-label="{{ site_name }} home">{{ site_name }}</a>
         <p>Transfer files, prepare documents and share event albums from your Google Drive.</p>
+        {% if quickevent_banner_enabled %}
+        <p class="mobile-home-copy">{{ t('Share files instantly.', 'फ़ाइलें तुरंत शेयर करें।') }}<br>QuickEvent · {{ t('Every moment. One QR code.', 'हर पल। एक QR कोड।') }}</p>
+        {% endif %}
         {% if footer_profiles or contact_email %}
         <div class="qs-social" role="group" aria-label="Social profiles and email">
           {% for name, url in footer_profiles.items() %}

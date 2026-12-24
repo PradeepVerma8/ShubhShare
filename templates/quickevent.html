@@ -9,12 +9,12 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/site-footer.css', v=15) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=20) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/event-overview.css', v=3) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/event-overview.css', v=4) }}">
 {% include "components/mobile_styles.html" %}
 </head>
-{% set tool_id, tool_name, tool_desc, steps = "wedding", "QuickEvent", "Open an event gallery with your invitation link or QR code.", ["Scan the event QR code", "Enter the event PIN", "Browse albums and photos"] %}
+{% set tool_id, tool_name, tool_desc, steps = "wedding", "QuickEvent", "Open an event gallery with your invitation link or QR code.", ["Scan the QR code or open your guest link", "Browse albums or use a selfie to find your photos", "Download photos if the organizer allows it"] %}
 {% from 'components/ui.html' import icon as action_icon %}
-<body class="page-enter">
+<body class="page-enter qe-overview-page">
 {% include "components/site_nav.html" %}
 <div class="quickevent-page event-overview" id="primary-content">
   
@@ -58,14 +58,14 @@
     </section>
     <div class="event-grid">
       {% for guest, symbol, title, instructions in [
-          (false, 'gallery', 'Host your event', ['Connect your Google Drive', 'Create an event and add photos', 'Share the QR code and PIN separately']),
+          (false, 'gallery', 'Host your event', ['Connect your Google Drive', 'Create an event and add photos', 'Share your guest link or QR code']),
           (true, 'qr', 'How to Join an Event', steps)] %}
       <section class="event-card" {% if guest %}id="guest-help" tabindex="-1"{% endif %}>
         <h2>{{ action_icon(symbol) }}{{ title }}</h2>
         <ol>
           {% for step in instructions %}<li><span aria-hidden="true">{{ loop.index }}</span>{{ step }}</li>{% endfor %}
         </ol>
-        <p>{{ 'No Google account needed. Ask the organizer for your invitation and PIN.' if guest else 'Upload original photos and videos from your gallery. Choose who can download them.' }}</p>
+        <p>{{ 'No Google account needed. Selfie search is optional and available when enabled. Enter a PIN only if prompted.' if guest else 'Upload original photos and videos from your gallery. Choose who can download them.' }}</p>
       </section>
       {% endfor %}
       <article class="event-note">

@@ -181,11 +181,11 @@
       <h2>Guest QR</h2>
       ${available ? `<label>Share<select id="qrAlbum"><option value="">Entire event</option>${e.albums.filter(a=>!a.hidden).map(a=>option(a.id,a.name)).join("")}</select></label>
         <div id="qrResult"></div><p>An album link opens that album first. Guests can browse all visible albums.</p>` :
-        `<p>${!drive.connected ? "Reconnect Google Drive to share." : e.guest_enabled ? "Your gallery has expired. Update its expiry date in event settings." : "Guest access is off. Enable it with a new PIN."}</p>
+        `<p>${!drive.connected ? "Reconnect Google Drive to share." : e.guest_enabled ? "Your gallery has expired. Update its expiry date in event settings." : "Guest access is off. Enable it to create a guest link."}</p>
         ${!drive.connected ? connect() : e.guest_enabled ? btn("edit","Edit Event") : ""}`}
       </section><section class="panel">
-        <h2>Guest access</h2><p>${e.guest_enabled ? "Share the PIN separately from the link." : "Only you can open this event."}</p>
-        <div class="actions">${btn("pin",e.guest_enabled?"Change PIN":"Enable guest access","","primary")}
+        <h2>Guest access</h2><p>${e.guest_enabled ? (e.pin_required ? "Share the PIN separately from the link." : "Anyone with this link can view visible albums.") : "Only you can open this event."}</p>
+        <div class="actions">${!e.guest_enabled || e.pin_required ? btn("share-link",e.guest_enabled?"Replace PIN with new link":"Enable guest access","qr","primary") : ""}
           ${e.guest_enabled ? btn("disable","Disable access","","danger") : ""}
           ${available ? btn("rotate","Regenerate guest link") : ""}</div>
         <label class="check"><input type="checkbox" id="downloads" ${e.guest_download?"checked":""}>Allow guest downloads</label>
@@ -386,7 +386,7 @@
       body.set("idempotency_key", key);
     };
   }
-  let eventKey;
+  let eventKey, resumeId;
   function dialog(name, label, html, submit, danger=false) {
     $("actionTitle").textContent=name;
     $("actionBody").innerHTML=html;
@@ -452,18 +452,22 @@
     $("weddingAlbums").hidden=!couple || !!editing;
     editor.elements.default_albums.disabled=$("weddingAlbums").hidden;
     $("privacy").hidden=!!editing;
-    const requirePin=!editing && editor.elements.privacy.value==="pin";
-    $("pinField").hidden=!requirePin;
-    editor.elements.access_pin.disabled=!requirePin;
-    editor.elements.access_pin.required=requirePin;
     editor.elements.end_date.min=editor.elements.start_date.value;
   }
   editor.onchange=syncEditor;
   function openEvent(e, resume=false) {
     eventKey=creationKey();
     if(!drive.connected){location.hash="google-drive";toast("Connect Google Drive to continue.",true);return;}
+    resumeId=resume ? e.id : null;
     editing=resume?null:e;
     editor.reset();
+    if (!e) {
+      for (const field of editor.querySelectorAll("input,textarea,select")) {
+        if (field.type==="checkbox") field.checked=false;
+        else if (field.tagName==="SELECT") field.selectedIndex=0;
+        else if (field.type!=="hidden") field.value="";
+      }
+    }
     editor.querySelectorAll("details").forEach(el=>el.open=false);
     editor.querySelectorAll("[data-rows]").forEach(el=>el.replaceChildren());
     editor.querySelectorAll("[data-add]").forEach(el=>el.click());
@@ -477,7 +481,7 @@
       for(const k of ["guest_download","ai_search"]) editor.elements[k].checked=!!e[k];
       editor.elements.default_albums.checked=false;
       if(resume)editor.elements.name.readOnly=true;
-      editor.elements.privacy.value=e.guest_enabled?"pin":"private";
+      editor.elements.privacy.value=e.guest_enabled?"link":"private";
       const details=editor.querySelector(".qe-detail-row").closest("details");
       e.details.forEach((detail,i)=>{
         if(i)details.querySelector("[data-add]").click();
@@ -494,7 +498,11 @@
   editor.onsubmit=ev=>saving(ev,async data=>{
     const cover=$("eventCover").files[0];
     if(cover && (cover.size>10485760 || !["image/jpeg","image/png","image/webp"].includes(cover.type)))throw Error("Choose a JPG, PNG or WebP cover up to 10 MB.");
-    if(!editing)eventKey(data);
+    if(!editing) {
+      data.set("creation_mode",resumeId ? "resume" : "new");
+      if(resumeId)data.set("resume_id",resumeId);
+      eventKey(data);
+    }
     const result=await api(editing?manage(editing)+"/edit":editor.action,data);
     const id=editing?.id || result.event_id;
     if(cover) {
@@ -502,6 +510,7 @@
       catch(err){toast("Event saved. "+err.message+" Retry the cover in Edit Event.",true);}
     }
     void storage();
+    if (!editing && id) history.replaceState(null,"",eventPath({id}));
     return editing?"Changes saved.":"Event created.";
   });
   function syncUpload(eventId, albumId) {
@@ -583,11 +592,15 @@
           return "Album removed. Google Drive files kept.";
         });
       case "delete-event":
-        return confirmAction("Delete Event",`Remove “${e.name}”, its albums and all invitations from QuickEvent? Your Google Drive files will stay in place. This cannot be undone.`,async()=>{
-          await post(e.delete_url,{confirm_delete:e.id});
+        return dialog("Delete Event","Delete Event",`<p>Delete <strong>${escape(e.name)}</strong>, its albums and all guest links from QuickEvent? This cannot be undone.</p>
+          <label class="check"><input type="checkbox" name="trash_drive" autocomplete="off" ${drive.connected && e.drive_status==="ready"?"":"disabled"}>Also move the entire event folder and everything inside it to Google Drive Trash</label>
+          <p>${!drive.connected?"Reconnect Drive to use this option. ":""}Leave unchecked to keep all Drive files.</p>`,async body=>{
+          const trash=body.get("trash_drive")==="on";
+          body.set("confirm_delete",e.id);
+          await api(e.delete_url,body);
           history.replaceState(null,"","#my-events");
-          return "Event removed. Google Drive files kept.";
-        });
+          return trash?"Event removed. Folder moved to Google Drive Trash.":"Event removed. Google Drive files kept.";
+        },true);
       case "archive":
         return confirmAction("Archive Event",`Pause “${e.name}” and revoke its photographer links? You can restore the event later.`,async()=>{
           await post(manage(e)+"/archive");
@@ -610,18 +623,17 @@
           toast("Link selected. Use Copy to copy it.");
         }
         return;
-      case "pin":
-        return dialog("Guest access","Save PIN",`<p>Choose a new PIN. Existing guest sessions and photographer links will expire.</p>
-          <label>New PIN<input type="password" name="access_pin" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4,12}" maxlength="12" required placeholder="4 to 12 digits"></label>
-          <label class="check"><input type="checkbox" name="guest_download" ${e.guest_download?"checked":""}>Allow downloads</label>`,async body=>{
-            body.set("enabled","1"); await api(gallery(e)+"/guests",body);return "Guest access updated.";
-          });
+      case "share-link":
+        return confirmAction("Create guest link","Anyone with the new link can view visible albums. Previous invitations will expire.",async()=>{
+          await post(gallery(e)+"/guests",{enabled:"1",privacy:"link",guest_download:e.guest_download?"on":""});
+          return "Guest link ready.";
+        });
       case "disable":
         return confirmAction("Disable access","Guests will lose access and photographer invitations will expire.",async()=>{
           await post(gallery(e)+"/guests",{enabled:"0"});return "Guest access disabled.";
         });
       case "rotate":
-        return confirmAction("Regenerate guest link","Previous guest links, QR codes, guest sessions and photographer invitations will stop working. The PIN stays the same.",async()=>{
+        return confirmAction("Regenerate guest link","Previous guest links, QR codes, guest sessions and photographer invitations will stop working.",async()=>{
           await post(manage(e)+"/rotate");return "New guest link and QR code ready.";
         });
       case "invite":

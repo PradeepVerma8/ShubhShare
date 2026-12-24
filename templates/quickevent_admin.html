@@ -16,6 +16,8 @@
   </header>
   <main>
     <section class="qe-gallery-header"><div><span class="qe-kicker">SUPER ADMIN</span><h1>Platform statistics</h1></div></section>
+    {% from "components/ui.html" import icon %}
+    <a class="btn" href="{{ url_for('seo.dashboard') }}">{{ icon('chart',20) }} SEO Manager</a>
     <section class="qe-admin-stats">
       <article><span>Organizers</span><strong>{{ stats.organizers }}</strong></article>
       <article><span>Drive connections</span><strong>{{ stats.connections }}</strong></article>

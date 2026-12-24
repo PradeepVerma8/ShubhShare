@@ -81,6 +81,7 @@
 #workspaceSide{height:calc(100dvh - var(--bar));position:sticky;top:var(--bar);display:flex;flex-direction:column;background:var(--side);border-right:1px solid var(--line);padding:36px 17px 24px;overflow-y:auto;overscroll-behavior:contain}
 .nav-title,.qew .storage h2{text-transform:uppercase;color:var(--muted);font-size:11.5px;font-weight:620;letter-spacing:.11em}
 .nav-title{margin:0 14px 16px;justify-content:space-between}
+@media(min-width:961px){#workspaceSide nav a.mobile-site-link{display:none}}
 #workspaceSide nav{display:grid;gap:5px;margin-bottom:36px}
 #workspaceSide nav a{display:flex;align-items:center;gap:14px;min-height:47px;padding:10px 15px;border-radius:12px;color:var(--nav);font-size:15px;font-weight:490;letter-spacing:-.015em}
 #workspaceSide nav svg{color:var(--muted)}
@@ -250,8 +251,9 @@
   .workspace-head{padding-inline:22px;gap:14px}
   #navToggle,#hideNav{display:inline-flex}
   .workspace-grid{display:block}
-  #workspaceSide{position:fixed;inset:0 auto 0 0;height:100dvh;z-index:16;width:min(290px,87vw);padding-top:20px;visibility:hidden;transform:translateX(-100%);transition:transform .2s,visibility .2s}
-  .drawer #workspaceSide{visibility:visible;transform:none}
+  #workspaceSide{position:fixed;inset:var(--bar) 0 auto;height:auto;max-height:calc(100dvh - var(--bar));z-index:16;width:100%;padding-top:12px;visibility:hidden;opacity:0;transition:opacity .2s,visibility .2s}
+  .drawer #workspaceSide{visibility:visible;opacity:1}
+  #navToggle svg{transform:rotate(90deg)}
   #shade{position:fixed;inset:0;z-index:15}
   .qew main{padding-top:28px}
 }

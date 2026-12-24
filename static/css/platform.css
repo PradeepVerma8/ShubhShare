@@ -168,16 +168,17 @@ summary { cursor:pointer; }
 #tool-menu { animation:qs-dropdown .17s ease-out; }
 #tool-menu .qs-directory { grid-column:1/-1; color:var(--nav-accent); font-weight:600; }
 @media(max-width:759px) {
-    #qs-menu { display:grid; }
+    #qs-menu { display:grid; place-items:center; flex:none; width:44px; height:44px; color:var(--text); }
+    #qs-menu svg { width:24px; height:24px; }
     .qs-nav {
-        position:absolute; top:100%; left:0; right:0; display:block; margin:0; padding:10px 4% 16px;
+        position:absolute; top:100%; left:0; right:0; display:flex; flex-direction:column; align-items:stretch; gap:3px; margin:0; padding:10px 4% 16px;
         max-height:calc(100dvh - var(--nav-height) - 2px); overflow:auto; overscroll-behavior:contain;
         background:var(--nav-bg); box-shadow:var(--shadow); border-block:1px solid var(--nav-line);
-        opacity:0; visibility:hidden; transform:translateY(-6px);
+        opacity:0; visibility:hidden;
         transition:opacity .17s,transform .17s,visibility .17s;
     }
     .qs-nav.is-open { opacity:1; visibility:visible; transform:none; }
-    .qs-nav > [data-section] { width:100%; padding-inline:12px; gap:8px; }
+    .qs-nav > [data-section] { flex:none; justify-content:flex-start; width:100%; padding-inline:12px; gap:8px; }
     .qs-nav > [data-section]::after { left:38px; width:28px; }
 }
 @media(max-width:540px) {
@@ -229,7 +230,7 @@ summary { cursor:pointer; }
     /* A second scroll container on body pulls the sticky menu off screen. */
     html { scrollbar-gutter:stable; }
     html.nav-open { overflow:hidden; }
-    #tool-menu { display:block; position:static; transform:none; width:100%; max-height:none; padding:4px; box-shadow:none; }
+    #tool-menu { display:block; flex:none; position:static; transform:none; width:100%; max-height:none; padding:4px; box-shadow:none; }
     #tool-menu a, #tool-menu summary { min-height:44px; }
 }
 

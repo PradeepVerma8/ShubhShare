@@ -17,6 +17,8 @@ from test_publishing import PublicSite
 
 
 def run():
+    if os.environ.get("TEST_SEO_ADMIN") == "1":
+        os.environ["QUICKEVENT_ADMIN_PASSWORD"] = "fixture-only-admin"
     site = PublicSite()
     site.setUp()
     app = site.app
@@ -58,6 +60,14 @@ def run():
         @app.get("/fixture-gallery")
         def fixture_gallery():
             return redirect("/quickevent/event/" + event)
+
+        @app.get("/fixture-empty-gallery")
+        def fixture_empty_gallery():
+            from quickevent_accounts import start_session
+            start_session("alice")
+            response = owner.post("/quickevent/events/create", headers=event_fixture.csrf(owner),
+                                  data={"name":"Celebration","privacy":"link"})
+            return redirect(response.location)
 
         @app.get("/fixture-organizer")
         def fixture_organizer():

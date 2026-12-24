@@ -5,11 +5,11 @@
 <link rel="preload" href="{{ url_for('static', filename='quickevent/inter.woff2') }}" as="font" type="font/woff2" crossorigin>
 <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
 <script defer src="{{ url_for('static', filename='js/tool-search.js', v=3) }}"></script>
-<script defer src="{{ url_for('static', filename='js/home-classic.js', v=15) }}"></script>
+<script defer src="{{ url_for('static', filename='js/home-classic.js', v=16) }}"></script>
 {% for file in ['style','site-footer','platform'] %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=20 if file == 'platform' else 15 if file == 'site-footer' else 8) }}">
 {% endfor %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home-classic.css', v=24) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home-classic.css', v=25) }}">
 {% set quickevent_banner_enabled = true %}
 {% if quickevent_banner_enabled %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent-banner.css', v=7) }}">

@@ -926,3 +926,8 @@ for operation, label, description, example, steps, benefit, warning, question, a
         formats=f"PDF, up to {TRANSFER_LIMIT_MB} MB total and 250 pages.",
     )
     SEO_TOOL_PAGES[slug]["example"] = example
+
+# This guide uses its own template and Flask route.
+SEO_INFO_PAGES["how-it-works"] = dict(
+    kind="info", title="How it works | SHUBH SHARE", h1="How it works",
+    description="Learn how to send and receive files, use the tools and share event photos.")

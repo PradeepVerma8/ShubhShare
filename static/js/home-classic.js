@@ -238,6 +238,7 @@
         window.addEventListener('pageshow', () => { refresh(); restore(); });
         window.addEventListener('popstate', restore);
         window.addEventListener('storage', refresh);
+        if (window.matchMedia('(max-width: 767px)').matches) setPanel(categories, false);
         if (history.state?.homeTools) restore();
         else if (location.hash === '#tools') {
             selectCategory('all');

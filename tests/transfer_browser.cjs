@@ -73,6 +73,8 @@ async function main(work){
     }
     for(const module of ['Page','Runtime','Log','Network'])await send(module+'.enable')
     await send('Network.setCacheDisabled',{cacheDisabled:true})
+    // The offline Chrome fixture cannot load third-party advertising scripts.
+    await send("Fetch.enable",{patterns:[{urlPattern:"https://pagead2.googlesyndication.com/*"}]})
     await work({browserEndpoint:output.match(/DevTools listening on (ws:\/\/\S+)/)[1],send,sleep,evaluate,openPage,navigate,shot,size,key,assert,home,errors})
     assert.deepEqual(errors,[])
   }catch(e){console.error(e);process.exitCode=1}

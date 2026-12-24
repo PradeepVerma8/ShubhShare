@@ -1,5 +1,11 @@
 /* QuickEvent overview only. The dashboard and guest galleries use separate layouts. */
-.event-overview main { max-width:1060px; --space:clamp(16px,2.4vw,28px); padding-top:clamp(16px,2vw,24px); }
+.qe-overview-page { --event-width:min(1160px, 92%); }
+@media (min-width:760px) and (max-width:890px) {
+    .qe-overview-page { --event-width:96%; }
+}
+.qe-overview-page .qs-top .qs-nav-wrap,
+.qe-overview-page .event-overview main { width:var(--event-width); max-width:none; }
+.event-overview main { --space:clamp(16px,2.4vw,28px); padding-top:clamp(16px,2vw,24px); }
 .event-overview .qe-hero {
     display:grid; grid-template-columns:1.2fr 1fr; gap:var(--space); align-items:center;
     padding:var(--space); text-align:left;

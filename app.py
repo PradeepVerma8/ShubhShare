@@ -9,7 +9,7 @@ import gzip
 from functools import lru_cache
 import time
 import threading
-import xml.etree.ElementTree as ET
+from flask import g
 from dotenv import load_dotenv
 from flask.sessions import SecureCookieSessionInterface
 from pathlib import Path
@@ -18,7 +18,7 @@ from werkzeug.serving import WSGIRequestHandler
 load_dotenv(Path(__file__).resolve().with_name(".env"))
 import transfer
 import support
-from config import publishing
+from config import publishing, seo_manager as seo
 from config.guides import article_dates
 from quickevent import (
     EVENT_VIDEO_LIMIT_GB,
@@ -116,6 +116,7 @@ def _load_flask_secret():
 
 app.secret_key = _load_flask_secret()
 init_quickevent_db()
+seo.install(app)
 qr_store.migrate()
 app.register_blueprint(qr_api)
 app.register_blueprint(google_drive_bp)
@@ -393,7 +394,8 @@ def _decorate_seo_page(slug, page, path=None, canonical_path=None):
     base_url = get_site_base_url()
     if page.get("kind") == "article":
         result.update(article_dates(slug, page))
-    enabled = public_indexing()
+    settings = seo.apply_page(result, canonical_path) if not private_page() else {}
+    enabled = public_indexing() and settings.get("index", True)
     if slug in publishing.POLICIES and not publishing.notice()["ready"]:
         enabled = False
 
@@ -404,13 +406,13 @@ def _decorate_seo_page(slug, page, path=None, canonical_path=None):
         presets = {"/converter": {"tool"}, "/passport": {"tab"}, "/qr-generator": {"tab", "type"}}
         if request.path not in presets or set(request.args) - presets[request.path]:
             enabled = False
-    result["canonical_url"] = base_url + canonical_path if enabled else ""
+    result["canonical_url"] = base_url + settings.get("canonical", canonical_path) if enabled else ""
     # Allow a branded homepage preview on the configured public URL even with indexing off.
     image_origin = base_url if enabled else ""
     if not image_origin and page.get("kind") == "home" and request.is_secure:
         if request.host_url.rstrip("/") == public_origin():
             image_origin = public_origin()
-    result["og_image"] = image_origin + SOCIAL_IMAGE_PATH if image_origin else ""
+    result["og_image"] = image_origin + settings.get("image", SOCIAL_IMAGE_PATH) if image_origin else ""
     result["og_type"] = "article" if page.get("kind") == "article" else "website"
     crumbs = [{"label": "Home", "url": "/"}]
     if page.get("kind") == "article":
@@ -434,12 +436,13 @@ def _decorate_seo_page(slug, page, path=None, canonical_path=None):
             "description": related["description"],
             "url": _page_path(related_slug, related.get("kind")),
         })
-    result["related_pages"] = related_pages
+    result["related_pages"] = seo.related(canonical_path, settings, related_pages) if not private_page() else related_pages
     result["structured_data"] = (
         _build_structured_data(result, result["canonical_url"], result["breadcrumbs"])
-        if enabled and result["canonical_url"]
+        if enabled and result["canonical_url"] and settings.get("schema", True)
         else None
     )
+    seo.finalize(result)
     return result
 
 
@@ -454,7 +457,7 @@ def _shared_seo_page():
             "kind": "tool",
             "category": "Event Galleries",
             "title": f"QuickEvent – Share Event Photos and Videos | {SITE_NAME}",
-            "description": "Create a private event gallery with your own albums and event details. Share photos and videos with guests using a QR code and PIN.",
+            "description": "Create a private event gallery with your own albums and event details. Share a guest link or QR code and choose whether to enable selfie search and downloads.",
             "h1": "QuickEvent",
             "related": [],
         }
@@ -496,7 +499,7 @@ def _shared_seo_page():
         label = {
             "quickevent_admin_login": "Administrator sign-in", "quickevent_admin": "Administration",
             "support.inbox": "Support tickets",
-            "quickevent_dashboard": "Organizer dashboard", "quickevent_gallery": "Private gallery",
+            "quickevent_dashboard": "Organizer dashboard", "quickevent_gallery": g.get("qe_gallery_title", "Event gallery"),
             "quickevent_unlock": "Guest access", "quickevent_photographer": "Photographer access",
         }.get(request.endpoint, "Event workspace")
         return dict(title=f"{label} | QuickEvent | {SITE_NAME}", h1=label, canonical_url="",
@@ -628,70 +631,18 @@ def ads_txt():
 
 @app.route("/robots.txt")
 def robots_txt():
-    lines = [
-        "User-agent: *",
-        # Mediapartners-Google ignores wildcard-only groups.
-        "User-agent: Mediapartners-Google",
-        "Allow: /static/",
-        "Allow: /ads.txt",
-        "Disallow: /api/",
-        "Disallow: /admin/",
-        "Disallow: /auth/",
-        "Disallow: /uploads/",
-        "Disallow: /send",
-        "Disallow: /transfer/",
-        "Disallow: /receive",
-        "Disallow: /pair",
-        "Disallow: /connect",
-        "Disallow: /download/",
-        "Disallow: /upload",
-        "Disallow: /confirm-download",
-        "Disallow: /file-status",
-        "Disallow: /disconnect",
-        "Disallow: /quickevent/event/",
-        "Disallow: /quickevent/events/",
-        "Disallow: /quickevent/logout",
-        "Disallow:  /quickevent/admin",
-        "Disallow: /quickevent/dashboard",
-        "Disallow: /quickevent/google/",
-        "Disallow: /quickevent/photographer",
-        "Disallow: /quickevent/manage/",
-        "Disallow: /quickevent/media/",
-        "Disallow: /quickevent/session",
-        "Disallow: /quickevent/api/",
-        "Allow: /",
-        "",
-    ]
-    base_url = get_site_base_url()
-    if public_indexing() and base_url:
-        lines.append("Sitemap: " + base_url + "/sitemap.xml")
-    return Response("\n".join(lines), mimetype="text/plain")
+    return Response(seo.robots(public_indexing()), mimetype="text/plain")
 
 
 @app.route("/sitemap.xml")
 def sitemap_xml():
-    urlset = ET.Element(
-        "urlset",
-        {"xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9"},
-    )
-    base_url = get_site_base_url()
-    if public_indexing() and base_url:
-        paths = ["/", "/quickevent", *PUBLIC]
-        paths.extend("/" + slug for slug in SEO_TOOL_PAGES)
-        ready = publishing.notice()["ready"]
-        paths.extend(
-            "/" + slug for slug in SEO_INFO_PAGES
-            if ready or slug not in publishing.POLICIES
-        )
-        paths.extend("/guides/" + slug for slug in SEO_GUIDES)
-        for path in dict.fromkeys(paths):
-            entry = ET.SubElement(urlset, "url")
-            ET.SubElement(entry, "loc").text = base_url + path
-            if path.startswith("/guides/"):
-                key = path.split("/")[-1]
-                ET.SubElement(entry, "lastmod").text = article_dates(key, SEO_GUIDES[key])["updated"]
-    xml = ET.tostring(urlset, encoding="utf-8", xml_declaration=True)
-    return Response(xml, mimetype="application/xml")
+    if not public_indexing():
+        return Response(seo.xml_bytes(()), mimetype="application/xml")
+    result = seo.sitemap()
+    if result["errors"]:
+        return Response("Sitemap temporarily unavailable", status=503, headers={"Retry-After": "300"})
+    return Response(result["xml"], mimetype="application/xml")
+
 
 def get_ip():
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -815,8 +766,7 @@ def home():
 
 @app.route("/how-it-works")
 def how_it_works():
-    page = dict(kind="info", title="How it works | SHUBH SHARE", h1="How it works",
-                description="Learn how to send and receive files, use the tools and share event photos.")
+    page = SEO_INFO_PAGES["how-it-works"]
     featured = ("transfer-phone-to-laptop", "scans-to-pdf", "compress-image-to-target-size",
                 "generate-test-qr", "create-passport-photo-sheet", "share-event-photos-privately")
     return render_template("how_it_works.html", tools=TOOLS,
@@ -928,6 +878,8 @@ for seo_slug in SEO_TOOL_PAGES:
     )
 
 for seo_slug in SEO_INFO_PAGES:
+    if seo_slug == "how-it-works":
+        continue  # Dedicated interactive guide template above.
     app.add_url_rule(
         "/" + seo_slug,
         endpoint="seo_info_" + seo_slug.replace("-", "_"),
@@ -1045,15 +997,16 @@ def security_headers(response):
         response.headers["Cache-Control"] = "private, no-store, no-transform"
     elif response.mimetype == "text/html" or not public_indexing():
         endpoint = request.endpoint or ""
-        public = (path in PUBLIC or endpoint in {"home", "quickevent_home", "seo_guide", "converter", "passport"}
+        public = (path in PUBLIC or endpoint in {"home", "quickevent_home", "seo_guide", "converter", "passport", "how_it_works"}
                   or endpoint.startswith(("seo_tool_", "seo_info_")))
-        enabled = public and response.status_code == 200 and not unreviewed and public_indexing()
+        enabled = public and not g.get("seo_noindex") and response.status_code == 200 and not unreviewed and public_indexing()
         response.headers["X-Robots-Tag"] = public_robots(enabled).replace(",", ", ")
 
     if request.endpoint == "static" and response.status_code in (200, 206, 304):
         long_lived = request.path.startswith(("/static/vendor/", "/static/quickevent/"))
         response.headers["Cache-Control"] = "public, max-age=604800" if long_lived else "public, max-age=300"
 
+    seo.apply_images(response)
     compress_public(response)
     return response
 

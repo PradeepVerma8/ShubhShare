@@ -1,0 +1,46 @@
+.seoadmin{--panel:#17182c;--dim:#b9b9d3;--edge:#353654;--ink:#f6f5ff;--accent:#c1a2ff;--tint:#2b204b;background:#0c0d1b;color:var(--ink);font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+[data-theme=light] .seoadmin{--panel:white;--dim:#585972;--edge:#dcddeb;--ink:#161734;--accent:#6431c7;--tint:#f0eaff;background:#f6f7fc}
+.seoadmin *{box-sizing:border-box;min-width:0}
+.seoadmin :is(header,.row,button,a,header strong){display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.seoadmin :is(header,.spread){justify-content:space-between}
+.seoadmin header{padding:12px 4%;border-bottom:1px solid var(--edge);background:var(--panel)}
+.seoadmin header strong{font-size:18px}
+.seoadmin .shell{display:grid;grid-template-columns:222px minmax(0,1fr);gap:clamp(16px,3vw,50px);margin:auto;padding:24px 3%;max-width:1540px}
+.seoadmin main{padding:0 0 80px;width:100%}
+.seoadmin a{color:var(--accent);text-decoration:none}
+.seoadmin button{color:var(--ink);border:1px solid var(--edge);border-radius:10px;background:var(--panel);min-height:42px;padding:8px 13px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;justify-content:center}
+.seoadmin button svg,.seoadmin a svg{flex:none}
+.seoadmin button:hover,.seoadmin button[aria-current]{background:var(--tint);color:var(--accent);border-color:var(--accent)}
+.seoadmin nav button{width:100%;justify-content:flex-start;margin:0 0 3px;background:none;border-color:transparent}
+.seoadmin .primary{background:#7135da;color:white;border-color:#844cee}
+.seoadmin :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.seoadmin h1{font-size:clamp(22px,2.4vw,32px);margin:0;letter-spacing:-.035em}
+.seoadmin h2{font-size:18px;margin:0 0 10px}
+.seoadmin :is(p,small,label,#busy){color:var(--dim);margin:6px 0}
+.seoadmin #notice:not(:empty){position:sticky;top:8px;background:var(--tint);color:var(--accent);padding:14px;border:1px solid currentColor;border-radius:10px;z-index:2}
+.seoadmin .panel,.seoadmin article{border:1px solid var(--edge);border-radius:16px;padding:clamp(13px,1.6vw,22px);background:var(--panel);margin-top:14px}
+.seoadmin .cards,.seoadmin .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:12px}
+.seoadmin .cards{margin:16px 0}
+.seoadmin article{margin:0}
+.seoadmin article b{display:block;font-size:26px;font-weight:700;letter-spacing:-.04em}
+.seoadmin article:first-child{background:var(--tint);color:var(--accent)}
+.seoadmin label{display:block;font-size:14px}
+.seoadmin :is(input:not([type=checkbox]),select,textarea){display:block;background:var(--panel);color:var(--ink);width:100%;border:1px solid var(--edge);border-radius:9px;font:inherit;font-size:16px;padding:10px;margin-top:4px;min-height:44px}
+.seoadmin textarea,.seoadmin pre{white-space:pre-wrap;overflow:auto;max-height:420px;line-height:1.55;font:14px/1.55 Consolas,monospace}
+.seoadmin input[type=checkbox]{accent-color:#8550ed;width:18px;height:18px;vertical-align:middle}
+.seoadmin .line{padding:14px 0;border-bottom:1px solid var(--edge);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:12px}
+.seoadmin .line:last-child{border:0}
+.seoadmin .line small{display:block}
+.seoadmin .row{margin:10px 0}
+.seoadmin .row label{flex:1 1 165px}
+.seoadmin progress{accent-color:#8853ed;width:100%;height:12px}
+.seoadmin .tag{color:var(--accent);font-weight:600;font-size:13px}
+.seoadmin .preview{max-width:600px;margin:14px auto}
+.seoadmin .preview img{width:100%;max-height:240px;object-fit:contain;border-radius:10px}
+.seoadmin .preview h2{color:var(--accent)}
+.seoadmin .bars{display:flex;align-items:end;height:128px;gap:2px;margin-top:12px;border-bottom:1px solid var(--edge)}
+.seoadmin .bars i{flex:1;background:#9663f4;border-radius:3px 3px 0 0}
+.seoadmin .jump{display:none}
+.seoadmin summary{cursor:pointer;padding-block:8px}
+@media(max-width:960px){.seoadmin .shell{display:block;padding:12px 4%}.seoadmin nav{display:none}.seoadmin .jump{display:block;margin-bottom:16px}}
+@media(max-width:610px){.seoadmin .line{grid-template-columns:1fr;gap:4px}.seoadmin header strong{font-size:14px}.seoadmin header a{font-size:13px}.seoadmin .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.seoadmin article b{font-size:22px}.seoadmin button{padding:8px 10px}.seoadmin header{gap:4px}}

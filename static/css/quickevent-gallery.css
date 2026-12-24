@@ -38,6 +38,18 @@
 .qe-wedding :is(button, a, select, summary) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .qe-wedding :focus-visible { outline: 2px solid var(--primary-2); outline-offset: 3px; }
 .qe-wedding :is(.topbar, .quickevent-page main) { width: var(--page); max-width: none; }
+.qe-site-menu { display:none; position:relative; }
+@media(max-width:759px) {
+  .qe-site-menu { display:block; }
+  .qe-site-menu summary { list-style:none; cursor:pointer; }
+  .qe-site-menu summary::-webkit-details-marker { display:none; }
+  .qe-site-menu div { position:absolute; top:100%; right:0; z-index:12; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:6px; width:170px; }
+  .qe-site-menu a { display:flex; align-items:center; gap:10px; min-height:44px; padding:0 12px; color:inherit; }
+  .qe-wedding .nav-actions { gap:3px; }
+}
+@media(max-width:370px) {
+  .qe-wedding .quickevent-page .topbar { flex-wrap:wrap; height:auto; min-height:64px; }
+}
 .qe-wedding .topbar { height: 72px; padding: 0; border-bottom-color: var(--border); }
 .qe-wedding .quickevent-page main { padding: 0 0 max(44px, env(safe-area-inset-bottom)); }
 .qe-icon { width: 19px; height: 19px; flex: none; pointer-events: none; }
@@ -124,7 +136,17 @@
   background: radial-gradient(ellipse at 50% 0, var(--tint), transparent 75%);
 }
 #emptyGallery .qe-icon { width: 36px; height: 36px; color: var(--gold); stroke-width: 1.25; }
-#emptyGallery h2 { font-size: 31px; margin-bottom: 10px; }
+#emptyGallery .qe-first-album {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px;
+  width:min(100%,460px); margin:18px auto 0;
+}
+#firstAlbum input[name=name] { width:100%; min-height:44px; font-size:16px; }
+@media(max-width:520px) {
+  #emptyGallery { padding:32px 16px; }
+  #emptyGallery .qe-first-album { grid-template-columns:1fr; }
+  #firstAlbum .btn { width:100%; }
+}
+#emptyGallery h2 { font-size: clamp(23px,4vw,31px); margin-bottom: 10px; }
 #emptyGallery p { margin: 0; color: var(--muted); }
 
 /* All tiles reserve their space before any requests start. */

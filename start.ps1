@@ -61,11 +61,13 @@ if ($listener) {
 }
 
 $tunnel = $null
+$agentLog = [IO.Path]::GetTempFileName()
 try {
     try {
         $tunnel = Start-Process -FilePath $ngrok -ArgumentList @(
-            'http', 'http://127.0.0.1:5000', "--url=$publicUrl", '--inspect=false'
-        ) -WindowStyle Hidden -PassThru
+            'http', 'http://127.0.0.1:5000', "--url=$publicUrl", '--inspect=false',
+            '--log=stderr', '--log-format=json'
+        ) -WindowStyle Hidden -PassThru -RedirectStandardError $agentLog
     } catch {
         $cause = $_.Exception.GetBaseException()
         if ($cause.NativeErrorCode -in 225, 226) {
@@ -85,7 +87,13 @@ try {
         } catch { continue }
     }
     if ($tunnel.HasExited -or -not $online) {
-        throw 'ngrok did not confirm the public URL. Check the ngrok account, network and domain.'
+        if ($tunnel.HasExited) { $tunnel.WaitForExit() }
+        # Only display error codes. Agent messages may contain account details.
+        $codes = Select-String -LiteralPath $agentLog -Pattern 'ERR_NGROK_\d+' -AllMatches |
+            ForEach-Object { $_.Matches.Value } | Sort-Object -Unique
+        if ($codes) { throw "ngrok startup failed ($($codes -join ', '))." }
+        if ($tunnel.HasExited) { throw "ngrok exited before startup (exit code $($tunnel.ExitCode))." }
+        throw "ngrok started but its local API on port 4040 did not confirm $publicUrl within 15 seconds."
     }
     Write-Host "Public QuickShare URL $publicUrl"
     Write-Host "Public QuickEvent URL $publicUrl/quickevent"
@@ -101,5 +109,7 @@ try {
 finally {
     if ($tunnel -and -not $tunnel.HasExited) {
         Stop-Process -Id $tunnel.Id -ErrorAction SilentlyContinue
+        $tunnel.WaitForExit()
     }
+    Remove-Item -LiteralPath $agentLog -ErrorAction SilentlyContinue
 }

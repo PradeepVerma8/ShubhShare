@@ -49,8 +49,7 @@
       </div>
       <section class="card qr connection-card card-body">
         <h2>Connect receiver</h2>
-        <p class="receiver-address">Open <a href="{{ transfer_origin }}{{ url_for('receive') }}" rel="noreferrer" target="_blank">{{ transfer_origin }}{{ url_for('receive') }}</a></p>
-        <p class="instructions" data-hi="सीधे जुड़ने के लिए फ़ाइल पाने वाले डिवाइस से यह निजी QR स्कैन करें।">Scan this private QR on the receiving device to connect directly.</p>
+        <p class="receiver-address">Scan this QR or enter the code on <a href="{{ transfer_origin }}{{ url_for('receive') }}" rel="noreferrer" target="_blank">Receive files</a>.</p>
         <div class="connection-layout">
           <div id="secureQR" class="qr-frame" role="img" aria-label="Secure transfer QR"></div>
           <div class="code-panel">
@@ -64,9 +63,8 @@
         <div class="button-row">
           <button class="btn" id="copyLink" type="button">{{ action_icon('copy',18) }}Copy Secure Link</button>
         </div>
-        <p class="instructions" data-hi="कोड सिर्फ़ एक बार काम करता है। इसे केवल फ़ाइल पाने वाले को दें।">The code works once. Share it only with your recipient.</p>
+        <p class="instructions" data-hi="QR, कोड और लिंक सिर्फ़ फ़ाइल पाने वाले को दें।">Share the QR, code or link only with your recipient.</p>
         <p id="copyFeedback" role="status"></p>
       </section>
     </div>
-    <p class="notice">Keep both tabs open to share more files. Reload Send files before changing recipients.</p>
 {% endblock %}

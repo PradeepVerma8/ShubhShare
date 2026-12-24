@@ -637,3 +637,17 @@ html[lang=hi] .qs-home .qs-item h3 { line-height:1.55; }
     .qs-home .qs-main :is(a,button,.card-next) { transition:none; }
     .qs-home .qs-main .qs-grid .qs-item:hover { transform:none; }
 }
+
+.mobile-home-copy { display:none; }
+@media (max-width:767px) {
+    .qs-home .mobile-home-copy { display:block; }
+    /* Keep both section names available to screen readers. */
+    .qs-home #main-heading, .qs-home #ss-qe-banner-title {
+        position:absolute; width:1px; height:1px; overflow:hidden;
+        clip-path:inset(50%); white-space:nowrap; margin:0;
+    }
+    .qs-home .transfer-art { width:clamp(142px,39vw,180px); }
+    .qs-home .transfer-copy .qs-actions { margin-top:4px; }
+    .qs-home .ss-qe-banner { min-height:0; }
+    .ss-qe-banner .event-art { grid-row:1; }
+}

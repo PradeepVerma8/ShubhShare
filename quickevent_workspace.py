@@ -42,13 +42,15 @@ def _catalog(uid):
             event.update(
                 albums=albums, details=json.loads(row["custom_details"]),
                 photos=sum(a["photos"] for a in albums), videos=sum(a["videos"] for a in albums),
-                available=bool(qe._guest_available(row) and row["access_pin"]),
+                available=bool(qe._guest_available(row) and (row["access_pin"] or row["guest_key"])),
+                pin_required=bool(row["access_pin"]),
                 guest_url=qe.guest_url(row),
                 cover=url_for("qe_workspace.cover", event_id=eid) if row["cover_drive_id"] else "",
                 delete_url=url_for("quickevent_delete_event", event_id=eid),
             )
             events.append(event)
-    return events
+    missing = qe.unavailable_events(uid, {event["id"] for event in events if event["drive_status"] == "ready"})
+    return [event for event in events if event["id"] not in missing]
 
 
 def dashboard():

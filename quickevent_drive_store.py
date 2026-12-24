@@ -368,6 +368,43 @@ def _lookup_optional(service, fid):
         return None
 
 
+def missing_event_folders(service, event_ids):
+    """Check mapped folders by ID and older events by their Drive app properties."""
+    with connect() as db:
+        mapped = {row["drive_id"]: row["event_id"] for row in db.execute(
+            "SELECT drive_id,event_id FROM qe_drive_objects WHERE owner_id=? AND kind='event' AND state='ready'",
+            (service._qe_owner,)) if row["event_id"] in event_ids}
+    # Events created before qe_drive_objects may survive a root replacement.
+    # Only use a complete listing; never associate folders by their display name.
+    unmapped = set(event_ids).difference(mapped.values())
+    if unmapped or len(mapped) > 1:
+        query = f"mimeType='{FOLDER}' and appProperties has {{ key='quickevent_type' and value='event' }}"
+        for item in listing(service, query):
+            if item.get("trashed") is False:
+                mapped.pop(item["id"], None)
+                if item.get("ownedByMe") is True:
+                    unmapped.discard((item.get("appProperties") or {}).get("quickevent_event_id"))
+    missing = unmapped
+    for fid, eid in mapped.items():
+        item = _lookup_optional(service, fid)
+        if item is None or item.get("trashed") is True:
+            missing.add(eid)
+    return missing
+
+
+def trash_event_folder(service, event_id):
+    with connect() as db:
+        row = _mapping(db, (service._qe_owner, "event", event_id))
+    if not row or row["event_id"] != event_id or row["state"] != "ready":
+        raise MappingConflict("No verified event folder")
+    fid = row["drive_id"]
+    item = lookup(service, fid)
+    validate(item, row["parent_id"], {"quickevent_type":"event", "quickevent_event_id":event_id}, FOLDER, fid)
+    result = execute(service.files().update(fileId=fid, body={"trashed":True}, fields="id,trashed"))
+    if result.get("id") != fid or result.get("trashed") is not True:
+        raise MappingConflict("Could not confirm folder moved to Trash")
+
+
 def _check_replacement(db, uid, challenge):
     pause = db.execute("SELECT * FROM qe_drive_pauses WHERE owner_id=?", (uid,)).fetchone()
     root = _mapping(db, (uid, "root", "root"))

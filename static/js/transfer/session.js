@@ -278,7 +278,7 @@
             get("copyCode").disabled = true;
             get("renew").hidden = false;
         } else if (seconds > 0) {
-            put("pairLife", "Scan once. Keep both tabs open to transfer more files.");
+            put("pairLife", "");
         } else {
             pairing = null;
             put("pairLife", "Pairing expired. Already connected devices can continue.");
@@ -784,7 +784,7 @@
         put("status", "Preparing files…");
         await prepare();
         if (closed) return;
-        put("status", "Share the one-time code, QR or secure link privately. Keep this tab open.");
+        put("status", "Upload after the receiver connects.");
         const input = get("files");
         // Older templates used a bare text node. Keep the SVG and bind the
         // label before change, drop and local tool handoff can select files.

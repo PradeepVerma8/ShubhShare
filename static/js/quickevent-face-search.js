@@ -13,7 +13,7 @@
   const count = document.getElementById("qePhotoSearchCount");
   const timing = document.getElementById("qePhotoSearchTime");
   const results = document.getElementById("qePhotoMatches");
-  const pageSize = 40;
+  const pageSize = 200;
   const matchDistance = 0.55;
   const packageMirrors = [
     "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/",
@@ -210,8 +210,9 @@
   }
 
   function renderMatches(matches) {
+    const cards = new Map(Array.from(results.children, card => [card.dataset.mediaId, card]));
     results.replaceChildren(...matches.sort((a, b) => a.distance - b.distance)
-      .map(({ photo }) => window.quickEventMediaCard(photo)));
+      .map(({ photo }) => cards.get(photo.id) || window.quickEventMediaCard(photo)));
   }
 
   async function listPhotos(signal) {
@@ -228,28 +229,56 @@
     }
   }
 
+  // Only gallery descriptors live in this tab. Never cache the selfie.
+  const galleryFaces = new Map();
   async function searchGallery(api, descriptor, photos, signal, matches, reportProgress) {
-    let checked = 0;
-    let skipped = 0;
+    const visible = new Set(photos.map(photo => photo.id));
+    for (const id of galleryFaces.keys()) if (!visible.has(id)) galleryFaces.delete(id);
+    const queue = new Map();
+    const ahead = navigator.connection?.saveData ? 2 : 4;
+    async function thumbnail(photo) {
+      if (galleryFaces.has(photo.id)) return null;
+      const response = await fetch(mediaURL(photo.id, "thumbnail"), { signal });
+      if (!response.ok) throw new Error("Photo unavailable");
+      return response.blob();
+    }
+    // Bound buffered images and keep only one model inference active.
+    let next = 0, checked = 0, skipped = 0, lastYield = performance.now();
     for (const photo of photos) {
       signal.throwIfAborted();
+      while (next < photos.length && queue.size < ahead) {
+        const item = photos[next++];
+        queue.set(item.id, thumbnail(item).catch(() => null));
+      }
+      const blob = await queue.get(photo.id);
+      queue.delete(photo.id);
+      signal.throwIfAborted();
       try {
-        const image = await fetch(mediaURL(photo.id, "thumbnail"), { signal });
-        if (!image.ok) throw new Error("Photo unavailable");
-        const faces = await findFaces(api, await image.blob(), 512, signal);
-        signal.throwIfAborted();
-        const best = faces.reduce((distance, face) =>
-          Math.min(distance, api.euclideanDistance(descriptor, face.descriptor)), Infinity);
-        if (best <= matchDistance) matches.push({ photo, distance: best });
+        let vectors = galleryFaces.get(photo.id);
+        if (!vectors) {
+          if (!blob) throw new Error("Photo unavailable");
+          const faces = await findFaces(api, blob, 512, signal);
+          signal.throwIfAborted();
+          vectors = faces.map(face => face.descriptor);
+          if (galleryFaces.size < 1500) galleryFaces.set(photo.id, vectors);
+        }
+        const best = vectors.reduce((distance, vector) =>
+          Math.min(distance, api.euclideanDistance(descriptor, vector)), Infinity);
+        if (best <= matchDistance) {
+          matches.push({ photo, distance: best });
+          results.append(window.quickEventMediaCard(photo));
+        }
         checked++;
       } catch (error) {
         signal.throwIfAborted();
         skipped++;
       }
       reportProgress(checked + skipped);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      if (performance.now() - lastYield > 50) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        lastYield = performance.now();
+      }
     }
-
     return { checked, skipped };
   }
 
@@ -260,6 +289,7 @@
   const permission = document.getElementById("qeSelfiePermission");
   function clearSearch() {
     currentSearch?.abort();
+    galleryFaces.clear();
     permission.checked = false;
     input.value = "";
     results.replaceChildren();

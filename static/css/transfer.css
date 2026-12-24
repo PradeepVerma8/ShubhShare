@@ -114,3 +114,35 @@
     [data-direction=receive] .tool-links { margin-top:2px; }
     [data-direction=receive] #pairPanel { margin-top:2px; }
 }
+
+/* Keep pairing and upload controls above secondary help. */
+.secure-transfer .qs-tool { margin-bottom:8px; padding-top:12px; }
+.secure-transfer #qs-title { font-size:clamp(20px,2vw,24px); line-height:1.25; }
+.secure-transfer .qs-tool-heading .qs-badge { width:42px; height:42px; }
+.secure-transfer .status-row { margin:10px 0 16px; align-items:center; }
+.secure-transfer .status-chip { font-size:13px; }
+.secure-transfer #connection { min-inline-size:0; }
+.secure-transfer :is(.card h2,.card-header h2) { font-size:18px; line-height:1.35; }
+.secure-transfer :is(.instructions,.upload-box p,#status,.pair-auto,.transfer-info) {
+  font-size:14px; line-height:1.5;
+}
+.secure-transfer :is(#pairLife,#status,#copyFeedback):empty { display:none; }
+.secure-transfer .transfer-info { margin:24px auto 0; color:var(--muted); overflow-wrap:anywhere; }
+.transfer-info p { margin:6px 0; }
+.transfer-info a { color:var(--primary-2); }
+.transfer-info .qs-task-help { margin:10px 0 16px; }
+#pairPanel { width:min(100%,420px); padding:clamp(16px,3vw,24px); }
+#pairPanel .code-divider {
+  display:flex; align-items:center; gap:12px; color:var(--muted);
+  font-size:14px; margin:18px 0 4px;
+}
+.code-divider::before,.code-divider::after { content:""; flex:1; height:1px; background:var(--border); }
+#pairPanel .code-input { font-size:22px; letter-spacing:.16em; }
+#pairPanel .code-input::placeholder { font-size:16px; letter-spacing:.04em; }
+#pairPanel .pair-auto { justify-content:flex-start; margin-bottom:12px; }
+[data-direction=receive] .status-row:has(+ #workspace #pairPanel:not([hidden])) { justify-content:center; }
+@media(max-width:540px) {
+  .secure-transfer .status-row { justify-content:center; gap:6px; }
+  .secure-transfer .status-chip { padding:6px 9px; }
+  .secure-transfer .upload-box { padding:14px 8px; }
+}

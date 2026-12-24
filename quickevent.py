@@ -1,6 +1,6 @@
 import unicodedata
 import hmac
-from quickevent_drive_store import migrate as migrate_drive, resolve
+from quickevent_drive_store import migrate as migrate_drive, resolve, missing_event_folders, trash_event_folder, MappingConflict
 import hashlib
 import io
 import json
@@ -22,11 +22,12 @@ from datetime import timezone, date, datetime, timedelta
 from pathlib import Path
 
 import qrcode
+from werkzeug.exceptions import NotFound
 from support import restricted
 from cryptography.fernet import InvalidToken
 from PIL import Image, ImageOps, UnidentifiedImageError
 from flask import (
-    current_app,
+    current_app, g,
     Response,
     abort,
     flash,
@@ -81,6 +82,8 @@ def init_quickevent_db():
             init_postgres(conn)
         else:
             _init_sqlite(conn)
+        from config.seo_store import migrate
+        migrate(conn)
         migrate_drive(conn)
         # Additive migrations preserve existing organizer data and original guest URLs.
         columns = {r["name"] for r in conn.execute("PRAGMA table_info(events)")} if not isinstance(conn, Postgres) else set()
@@ -275,7 +278,7 @@ def _check_guest_pin(event):
         return True
     if not _guest_available(event):
         return False
-    return bool(event["access_pin"] and session.get("qe_guest_" + event["id"]) == event["guest_version"])
+    return bool((event["access_pin"] or event["guest_key"]) and session.get("qe_guest_" + event["id"]) == event["guest_version"])
 
 
 def _require_admin():
@@ -561,18 +564,19 @@ def guest_access(event_id):
         return _saved()
     enabled = request.form.get("enabled") == "1"
     pin = request.form.get("access_pin", "")
-    if enabled and not re.fullmatch(r"[0-9]{4,12}", pin):
+    link_only = enabled and request.form.get("privacy") == "link" and not pin
+    if enabled and not link_only and not re.fullmatch(r"[0-9]{4,12}", pin):
         return _quickevent_error("Choose a new PIN", "Use four to twelve digits.", 400,
                                  url_for("quickevent_dashboard"))
     if enabled and event["access_pin"] and check_password_hash(event["access_pin"], pin):
         return _quickevent_error("Choose a different PIN", "The previous PIN cannot be reused.", 400,
                                  url_for("quickevent_dashboard"))
-    new_hash = generate_password_hash(pin) if enabled else event["access_pin"]
+    new_hash = None if link_only else (generate_password_hash(pin) if enabled else event["access_pin"])
     with _connect() as conn:
         conn.execute(
-            "UPDATE events SET guest_enabled=?,guest_version=guest_version+1,access_pin=?,guest_download=? "
+            "UPDATE events SET guest_enabled=?,guest_version=guest_version+1,guest_key=?,access_pin=?,guest_download=? "
             "WHERE id=? AND owner_id=?",
-            (int(enabled), new_hash, int(request.form.get("guest_download") == "on") if enabled else event["guest_download"],
+            (int(enabled), secrets.token_urlsafe(24) if link_only else event["guest_key"], new_hash, int(request.form.get("guest_download") == "on") if enabled else event["guest_download"],
              event_id, event["owner_id"]),
         )
         conn.execute("UPDATE photographer_tokens SET revoked=1 WHERE event_id=?", (event_id,))
@@ -665,7 +669,17 @@ def delete_event(event_id):
             "Confirm event deletion", "Choose Delete Event from My Events and confirm the event name.",
             400, return_url=url_for("quickevent_dashboard", _anchor="my-events"),
         )
-    # Cascades remove gallery records and invitations. Keep the organizer's Drive files.
+    trash_drive = request.form.get("trash_drive") == "on"
+    if trash_drive:
+        try:
+            service = get_service(event["owner_id"])
+            if service._qe_owner != event["owner_id"]:
+                abort(403)
+            trash_event_folder(service, event_id)
+        except Exception:
+            current_app.logger.warning("Event folder trash could not be confirmed")
+            return _quickevent_error("Event kept", "Could not verify the folder or move it to Drive Trash. Check your Drive connection and folder access.", 409)
+    # Cascades remove gallery records and invitations.
     with _connect() as conn:
         deleted = conn.execute("DELETE FROM events WHERE id=? AND owner_id=?", (event_id, event["owner_id"]))
         if not deleted.rowcount:
@@ -673,7 +687,9 @@ def delete_event(event_id):
     session.pop("qe_guest_" + event_id, None)
     if request.accept_mimetypes.best == "application/json":
         return jsonify(success=True)
-    flash("Event deleted from QuickEvent. Your Google Drive files are unchanged.", "event_deleted")
+    message = ("Event deleted from QuickEvent. Folder moved to Google Drive Trash." if trash_drive else
+               "Event deleted from QuickEvent. Your Google Drive files are unchanged.")
+    flash(message, "event_deleted")
     return redirect(url_for("quickevent_dashboard", _anchor="my-events"), code=303)
 
 
@@ -820,7 +836,8 @@ def create_event():
     enabled = request.form.get("privacy") != "private"
     fields.update(storage_mode="cloud_only", guest_upload=0,
                   access_pin=request.form.get("access_pin", "").strip() if enabled else "")
-    if enabled and not re.fullmatch(r"[0-9]{4,12}", fields["access_pin"]):
+    link_only = request.form.get("privacy") == "link"
+    if enabled and not link_only and not re.fullmatch(r"[0-9]{4,12}", fields["access_pin"]):
         return _quickevent_error(
             "Event access PIN required", "Choose a PIN with 4 to 12 digits.", 400,
             return_url=url_for("quickevent_dashboard") + "#create-event",
@@ -832,7 +849,7 @@ def create_event():
     except ValueError as exc:
         return _quickevent_error("Check your event", str(exc), 400,
                                  return_url=url_for("quickevent_dashboard", _anchor="create-event"))
-    fields["access_pin"] = generate_password_hash(fields["access_pin"]) if enabled else None
+    fields["access_pin"] = generate_password_hash(fields["access_pin"]) if enabled and not link_only else None
     if not configuration_ready():
         return _quickevent_error(
             "Google Drive setup required",
@@ -860,14 +877,19 @@ def create_event():
             return_label="Reconnect Google Drive",
         )
 
+    # A Drive folder in Trash must not reserve its old name for a fresh event.
+    same_name = "SELECT * FROM events WHERE owner_id=? AND lower(trim(name))=lower(trim(?)) "
+    args = (uid, fields["name"])
+    missing = set()
+    if request.form.get("creation_mode") in ("new", "resume"):
+        with _connect() as conn:
+            ids = {row["id"] for row in conn.execute(same_name + "AND drive_status='ready'", args)}
+        missing = unavailable_events(uid, ids)
     now = datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z"
     with DB_LOCK, _connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        existing = conn.execute(
-            "SELECT * FROM events WHERE owner_id=? AND lower(trim(name))=lower(trim(?)) "
-            "ORDER BY CASE WHEN drive_status='pending' THEN 1 ELSE 0 END, created_at LIMIT 1",
-            (uid, fields["name"]),
-        ).fetchone()
+        candidates = conn.execute(same_name + "ORDER BY CASE WHEN drive_status='pending' THEN 1 ELSE 0 END, created_at", args)
+        existing = next((row for row in candidates if row["id"] not in missing), None)
         key = _creation_key()
         proposed = existing["id"] if existing and existing["drive_status"] == "pending" else secrets.token_urlsafe(12)
         if key:
@@ -879,6 +901,10 @@ def create_event():
                 if prior and prior[0] == "ready":
                     return _saved("quickevent_gallery", event_id=reserved)
                 abort(409)
+        if existing and existing["drive_status"] == "pending" and request.form.get("creation_mode") == "new":
+            return _quickevent_error("Unfinished event", "Choose another name or use Resume Drive setup for the existing event.", 409)
+        if request.form.get("creation_mode") == "resume" and (not existing or existing["id"] != request.form.get("resume_id")):
+            abort(409)
         if existing and existing["drive_status"] != "pending":
             return _quickevent_error(
                 "Event already exists",
@@ -928,8 +954,8 @@ def create_event():
                  json.dumps(details, ensure_ascii=False), fields["access_pin"], fields["storage_mode"], fields["expires_at"],
                  fields["guest_download"], fields["ai_search"], fields["guest_upload"], now),
             )
-        conn.execute("UPDATE events SET guest_enabled=?,event_type=?,location=? WHERE id=? AND owner_id=?",
-                     (int(enabled), fields["event_type"], fields["location"], event_id, uid))
+        conn.execute("UPDATE events SET guest_enabled=?,guest_key=?,event_type=?,location=? WHERE id=? AND owner_id=?",
+                     (int(enabled), secrets.token_urlsafe(24) if link_only else None, fields["event_type"], fields["location"], event_id, uid))
         _create_albums(conn, event_id, album_names)
 
     # Drive operations must not hold the SQLite writer lock across accounts.
@@ -982,7 +1008,7 @@ def create_event():
         except Exception:
             return _quickevent_error(
                 "Google Drive setup did not finish",
-                "The event was saved as pending. Check Drive and submit the same name to resume.",
+                "The event was saved as pending. Check Drive and choose Resume Drive setup in My Events.",
                 503, return_url=url_for("quickevent_dashboard") + "#create-event",
             )
     return _saved("quickevent_gallery", event_id=event_id)
@@ -1034,12 +1060,31 @@ def _check_invitation(event):
         abort(404)
 
 
+def unavailable_events(uid, ids):
+    if not ids:
+        return set()
+    try:
+        if is_connected(uid):
+            return missing_event_folders(get_service(uid), ids)
+    except Exception:
+        current_app.logger.warning("Drive folder status unavailable")
+    return set()
+
+
 def event_gallery(event_id):
     event = _event_or_404(event_id)
     album_id = request.args.get("album")
     managing = _is_owner(event) and request.args.get("preview") != "1"
     if not _is_owner(event):
-        _check_invitation(event)
+        try:
+            _check_invitation(event)
+        except NotFound:
+            return _quickevent_error("Invitation unavailable", "Ask the organizer for the latest guest link or QR code.", 404)
+        if _guest_available(event) and not event["access_pin"] and event["guest_key"] and not _check_guest_pin(event):
+            with _connect() as conn:
+                conn.execute("UPDATE events SET guest_visits=guest_visits+1 WHERE id=? AND guest_version=?",
+                             (event_id, event["guest_version"]))
+            session["qe_guest_" + event_id] = event["guest_version"]
     if not _check_guest_pin(event):
         if not _guest_available(event) or not event["access_pin"]:
             abort(404)
@@ -1053,6 +1098,10 @@ def event_gallery(event_id):
         return _quickevent_error(
             "Gallery temporarily unavailable", "Please ask the organizer to restore access to this gallery.", 503,
         )
+    if event_id in unavailable_events(event["owner_id"], {event_id}):
+        return _quickevent_error("Gallery unavailable", "The event folder is unavailable in Google Drive.", 404)
+    g.qe_gallery_title = ("Private gallery" if not _guest_available(event) else
+                          "PIN-protected gallery" if event["access_pin"] else "Public gallery")
     with _connect() as conn:
         albums = _gallery_albums(conn, event_id, managing)
         if not any(album["id"] == album_id for album in albums):
@@ -1060,6 +1109,7 @@ def event_gallery(event_id):
         media = _media_page(conn, event_id, album_id, managing)
     return render_template("quickevent_gallery.html", event=event, details=json.loads(event["custom_details"]), albums=albums,
                            album_id=album_id, media=media, managing=managing,
+                           shareable=_guest_available(event) and bool(event["access_pin"] or event["guest_key"]),
                            csrf_token=_csrf_token() if managing else "")
 
 
@@ -1216,8 +1266,12 @@ def quickevent_upload_session(event_id):
             },
             total_size=size,
         )
-    except Exception:
-        return jsonify(success=False, error="Drive operation failed. Check your connection and try again."), 503
+    except Exception as exc:
+        message, status = drive_failure("upload_session", exc)
+        if isinstance(exc, MappingConflict) and exc.reason == "missing_history":
+            message = ("Drive cannot find this event or album folder. Restore the original folder "
+                       "or create a new event and album, then select them before uploading.")
+        return jsonify(success=False, error=message), status
 
     pending = {
         "upload_url": upload_url,
@@ -1662,11 +1716,15 @@ def guest_url(event, album_id=None):
 def event_qr(event_id):
     event = _require_owner(event_id)
     _event_or_404(event_id)
+    if not _guest_available(event) or not (event["access_pin"] or event["guest_key"]):
+        abort(403)
     return _qr_response(guest_url(event))
 
 
 def album_qr(event_id, album_id):
     event = _require_owner(event_id)
+    if not _guest_available(event) or not (event["access_pin"] or event["guest_key"]):
+        abort(403)
     _event_or_404(event_id)
     with _connect() as conn:
         album = conn.execute("SELECT 1 FROM albums WHERE id=? AND event_id=?", (album_id, event_id)).fetchone()

@@ -5,11 +5,11 @@
 {# Clear secrets before loading other scripts. Only the configured HTTPS site can be a destination. #}
 {% set secure_page = transfer_origin ~ url_for('receive' if request.endpoint == 'pair' else request.endpoint)
                      if not request.is_secure and transfer_origin else '' %}
-<script src="{{ url_for('static',filename='js/transfer/session.js', v=22) }}"{% if secure_page %} data-secure-page="{{ secure_page }}"{% endif %}></script>
+<script src="{{ url_for('static',filename='js/transfer/session.js', v=23) }}"{% if secure_page %} data-secure-page="{{ secure_page }}"{% endif %}></script>
 {% include "components/seo_head.html" %}
 <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
 {% for file in ['style','site-footer','platform','workspace','receive','transfer'] %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=20 if file == 'platform' else 16 if file == 'transfer' else 15 if file == 'site-footer' else 14 if file == 'receive' else 12) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=20 if file == 'platform' else 17 if file == 'transfer' else 15 if file == 'site-footer' else 14 if file == 'receive' else 12) }}">
 {% endfor %}
 <script defer src="{{ url_for('static',filename='js/transfer/crypto.js', v=6) }}"></script>
 <script defer src="{{ url_for('static',filename='js/transfer/pairing.js', v=2) }}"></script>
@@ -25,11 +25,8 @@
 {% include "components/mobile_styles.html" %}
 </head>
 {% set tool_id = "transfer" %}
-{% if sending %}
-  {% set tool_name,tool_desc,steps = "Send files", "Keep this page open while sharing.", ["Choose up to 1,000 files", "Share the QR or one-time code", "Upload once the receiver connects"] %}
-{% else %}
-  {% set tool_name,tool_desc,steps = "Receive files", "Scan the sender’s QR or enter their six-digit pairing code.", ["Scan or enter the code", "Keep both tabs open", "Save the files"] %}
-{% endif %}
+{% set tool_name = "Send files" if sending else "Receive files" %}
+{% set tool_desc = "" %}
 {% from 'components/ui.html' import icon as action_icon %}
 {% macro connected_panel() %}
     <div id="connected" hidden>
@@ -65,17 +62,22 @@
       <strong>Browser encryption</strong>
     </span>
     <span class="status-chip" id="connection" role="status">Checking connection…</span>
-    <small id="lastTransferUpdate"></small>
   </div>
   <div id="workspace" hidden>
     <section id="transferDone" class="card card-body" role="status" hidden>
       <h2>{{ 'Transfer acknowledged' if sending else 'Download started in browser' }}</h2><p id="transferSummary"></p>
     </section>
-    <p class="instructions">Share only files you have permission to send. The server removes encrypted copies after download confirmation, cancellation or 30 minutes of inactivity. <a href="/terms#permission">Sharing rules</a> · <a href="/report-abuse" target="_blank" rel="noopener noreferrer">Report abuse</a></p>
     {% block transfer_panel %}{% endblock %}
     {% if not sending %}{{ connected_panel() }}{% endif %}
   </div>
-  {% include "components/tool_help.html" %}
+  <footer class="transfer-info">
+    {% include "components/tool_links.html" %}
+    {% include "components/tool_help.html" %}
+    <p>Keep both tabs open to share more files.{% if sending %} Reload Send files before changing recipients.{% endif %}</p>
+    <p>Share only files you have permission to send. The server removes encrypted copies after download confirmation, cancellation or 30 minutes of inactivity.</p>
+    <p><a href="/terms#permission" target="_blank" rel="noopener noreferrer">Sharing rules</a> · <a href="/report-abuse" target="_blank" rel="noopener noreferrer">Report abuse</a></p>
+    <small id="lastTransferUpdate"></small>
+  </footer>
 </main>
 {% include "components/site_footer.html" %}
 {% if not sending %}<script defer src="{{ url_for('static',filename='js/receive.js', v=16) }}"></script>{% endif %}
