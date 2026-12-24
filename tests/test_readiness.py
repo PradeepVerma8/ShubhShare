@@ -98,7 +98,7 @@ class Readiness(unittest.TestCase):
                     if slug in publishing.MANUAL_GUIDES:
                         self.assertLess(page.text.index('id="guide-unit"'),page.text.index("Privacy and safety"))
                         self.assertGreater(page.text.index('id="guide-privacy"'),page.text.index("Privacy and safety"))
-                    self.assertNotIn("googlesyndication.com",page.text)
+                    self.assertEqual(page.text.count("googlesyndication.com"), int(slug not in publishing.MANUAL_GUIDES))
                 for path in ["/", "/guides", "/guides/missing"]:
                     self.assertNotIn("G-TESTONLY",self.get(path).text)
                 for key in ("Sec-GPC","DNT","Authorization","Sec-Purpose"):
@@ -132,7 +132,7 @@ class Readiness(unittest.TestCase):
                         ADSENSE_VERIFICATION_ENABLED="1", ADSENSE_ADS_TXT_ENABLED="1",
                         ADSENSE_ENABLED="0", ADSENSE_ADS_TXT_RECORD=""), patch.object(publishing, "ROOT", self.site.root):
             self.assertEqual(self.get("/").text.count('name="google-adsense-account" content="ca-pub-9876543210987654"'), 1)
-            self.assertNotIn("adsbygoogle", self.get("/").text)
+            self.assertEqual(self.get("/").text.count("adsbygoogle.js"), 1)
             seller = self.get("/ads.txt")
             self.assertEqual((seller.status_code, seller.mimetype), (200, "text/plain"))
             self.assertEqual(seller.text, "google.com, pub-9876543210987654, DIRECT, f08c47fec0942fa0\n")

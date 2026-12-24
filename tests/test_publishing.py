@@ -15,6 +15,10 @@ from cryptography.fernet import Fernet
 from config import publishing
 
 
+VERIFICATION = '''<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1435470932355467"
+     crossorigin="anonymous"></script>'''
+
+
 class Page(HTMLParser):
     def __init__(self, text):
         super().__init__()
@@ -71,10 +75,27 @@ class PublicSite(unittest.TestCase):
 
     def clean_page(self, response):
         self.assertEqual(response.headers.get("Referrer-Policy"), "no-referrer")
+        source = response.text.replace(VERIFICATION, "", 1)
         for marker in ("95 MB", "adsbygoogle", "googlesyndication.com", "googletagmanager.com", "guide-ad.js",
                        "doubleclick.net", "certified-cmp.js", "[[operator]]", "[[support-email]]", "[[date]]"):
-            self.assertNotIn(marker, response.text)
+            self.assertNotIn(marker, source)
         self.assertNotIn("google-adsense-account", response.text)
+
+    def test_adsense_verification(self):
+        for path in ("/", "/about", "/guides", "/quickevent", "/send", "/quickevent/admin/login"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                expected = int(path not in ("/send", "/quickevent/admin/login"))
+                self.assertEqual(response.text.split("</head>")[0].count(VERIFICATION), expected)
+                self.assertEqual(response.text.count("adsbygoogle.js"), expected)
+                if expected:
+                    policy = response.headers["Content-Security-Policy"]
+                    directives = {part.split()[0]: part.split()[1:] for part in policy.split(";") if part.strip()}
+                    for name in ("script-src-elem", "script-src", "default-src"):
+                        if name in directives:
+                            self.assertIn("https://pagead2.googlesyndication.com", directives[name])
+                            break
 
     def test_routes_and_private_responses(self):
         # Exercise all registered methods against a fresh isolated guest, without

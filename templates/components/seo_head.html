@@ -16,25 +16,30 @@
 <meta name="google-adsense-account" content="{{ adsense_account }}">
 {% endif %}
 {% endif %}
-{% if g.qe_expires and session.get('quickevent_csrf') and (request.endpoint in ['quickevent_dashboard', 'quickevent_admin', 'quickevent_home', 'support.inbox'] or managing) %}
+{% if g.qe_expires and session.get('quickevent_csrf') and (request.endpoint in ['quickevent_dashboard', 'quickevent_admin', 'seo.dashboard', 'quickevent_home', 'support.inbox'] or managing) %}
 <script defer src="{{ url_for('static', filename='js/quickevent-session.js', v=2) }}"
         data-status="{{ url_for('quickevent_session') }}" data-timeout="{{ quickevent_idle_seconds }}"
         data-csrf="{{ session['quickevent_csrf'] }}"
         data-login="{{ url_for('quickevent_admin_login' if session.get('quickevent_admin') else 'quickevent_home', expired=1) }}"></script>
+{% endif %}
+{# Manual guide placements already have a consent-controlled loader. #}
+{% if not private_seo and not placement %}
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1435470932355467"
+     crossorigin="anonymous"></script>
 {% endif %}
 <title>{{ page.title }}</title>
 <meta name="description" content="{{ page.description }}">
 <meta name="robots" content="{{ 'noindex,nofollow,noarchive' if private_seo else page.robots }}">
 {% if page.canonical_url %}<link rel="canonical" href="{{ page.canonical_url }}">{% endif %}
 <meta property="og:type" content="{{ page.og_type or 'website' }}">
-<meta property="og:title" content="{{ page.title }}">
-<meta property="og:description" content="{{ page.description }}">
+<meta property="og:title" content="{{ page.og_title or page.title }}">
+<meta property="og:description" content="{{ page.og_description or page.description }}">
 {% if page.canonical_url %}<meta property="og:url" content="{{ page.canonical_url }}">{% endif %}
 <meta property="og:site_name" content="{{ site_name }}">
 {% if page.og_image %}<meta property="og:image" content="{{ page.og_image }}"><meta property="og:image:alt" content="{{ site_name }} online tools">{% endif %}
 <meta name="twitter:card" content="{{ 'summary_large_image' if page.og_image else 'summary' }}">
-<meta name="twitter:title" content="{{ page.title }}">
-<meta name="twitter:description" content="{{ page.description }}">
+<meta name="twitter:title" content="{{ page.og_title or page.title }}">
+<meta name="twitter:description" content="{{ page.og_description or page.description }}">
 {% if page.og_image %}<meta name="twitter:image" content="{{ page.og_image }}">{% endif %}
 {% if google_site_verification %}<meta name="google-site-verification" content="{{ google_site_verification }}">{% endif %}
 {% if bing_site_verification %}<meta name="msvalidate.01" content="{{ bing_site_verification }}">{% endif %}

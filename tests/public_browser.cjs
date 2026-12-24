@@ -58,7 +58,7 @@ require("./transfer_browser.cjs")(async ({openPage, send, evaluate, assert, slee
         "/guides/report-private-sharing","/all-tools","/help","/quickevent/admin/login","/send","/receive","/scanner","/qr-generator","/converter","/passport","/quickevent"]) {
         await openPage(path)
         await layout(path)
-        assert(await evaluate("!document.querySelector('.adsbygoogle, script[src*=googletagmanager], script[src*=googlesyndication]')"),path)
+        assert(await evaluate("!document.querySelector('.adsbygoogle, script[src*=googletagmanager], script[src*=googlesyndication]:not([src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1435470932355467'])')"),path)
         if (["/contact","/report-abuse","/data-deletion","/copyright"].includes(path)) {
             await size(360)
             const valid = await evaluate(() => {
