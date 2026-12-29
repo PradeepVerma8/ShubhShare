@@ -1,0 +1,34 @@
+﻿<div class="ms" id="msMode">
+  <fieldset class="ms-switch" aria-label="Sharing mode">
+    <label><input type="radio" name="sharing" id="msSingle" checked>{{ icon('mobile',17) }}<span data-hi="एक डिवाइस">Single Share</span></label>
+    <label><input type="radio" name="sharing" id="msToggle">{{ icon('qr',17) }}<span data-hi="मल्टीस्कैन">MultiScan</span></label>
+  </fieldset>
+  <div id="msSettings" hidden>
+    <div class="ms-fields">
+      <label><span data-hi="डिवाइस सीमा">Device limit</span><select id="msLimit">
+        <option>2</option><option>5</option><option selected>10</option><option value="custom">Custom</option>
+      </select></label>
+      <label><span data-hi="क्यूआर अवधि">QR validity</span><select id="msMinutes">{% for n in [2,5,10] %}<option value="{{ n }}" {{ 'selected' if n==10 }}>{{ n }} min</option>{% endfor %}</select></label>
+      <input aria-label="Custom receiver limit" type="number" id="msCustom" value="3" min="2" max="10" hidden>
+    </div>
+    <label class="ms-option"><input type="checkbox" id="msManual" checked><span data-hi="मंज़ूरी लें">Manual approval</span></label>
+    <details><summary>{{ icon('settings',17) }}<span data-hi="अन्य सेटिंग्स">Advanced settings</span></summary>
+      <label><input type="checkbox" id="msProtect"> PIN protection</label>
+      <div id="msPinBox" hidden><input id="msPin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="6-digit PIN" aria-label="6-digit PIN">
+        <button class="btn secondary" type="button" id="msRandom">{{ icon('convert',18) }}Generate PIN</button></div>
+      <p>Each device uses one slot. Joining stops when the limit is reached.</p>
+      <label><input type="checkbox" id="msClose"> Stop when full or expired and all transfers are complete</label>
+    </details>
+    <button class="btn" id="msGenerate" type="button">{{ icon('qr',18) }}<span data-hi="क्यूआर कोड बनाएँ">Generate QR Code</span></button>
+  </div>
+  <button class="btn" id="msAppend" type="button" hidden>{{ icon('upload',18) }}<span data-hi="फ़ाइलें अपलोड करें">Upload Files</span></button>
+  <section id="msNames" hidden aria-label="Shared files">
+    <div class="ms-file-summary"><strong id="msFileCount"></strong><span id="msTotalSize"></span></div>
+    <ol id="msSharedFiles"></ol>
+  </section>
+  <template id="msSharedRow">
+    <li><span class="ms-file-symbol">{{ icon('file',18) }}</span><bdi></bdi><small></small></li>
+  </template>
+  <label class="ms-option" id="msAudio" hidden><input type="checkbox" id="msSound" checked><span data-hi="ध्वनि" title="Sound notifications">Sound</span></label>
+  <p role="status" id="msNote"></p>
+</div>

@@ -3,14 +3,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='quickevent/calendar.svg') }}">
 {% include "components/seo_head.html" %}
-<script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/site-footer.css', v=15) }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=20) }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/event-overview.css', v=4) }}">
-{% include "components/mobile_styles.html" %}
+{% import "components/tool_assets.html" as assets %}
+{{ assets.head("event") }}
 </head>
 {% set tool_id, tool_name, tool_desc, steps = "wedding", "QuickEvent", "Open an event gallery with your invitation link or QR code.", ["Scan the QR code or open your guest link", "Browse albums or use a selfie to find your photos", "Download photos if the organizer allows it"] %}
 {% from 'components/ui.html' import icon as action_icon %}
@@ -65,7 +59,7 @@
         <ol>
           {% for step in instructions %}<li><span aria-hidden="true">{{ loop.index }}</span>{{ step }}</li>{% endfor %}
         </ol>
-        <p>{{ 'No Google account needed. Selfie search is optional and available when enabled. Enter a PIN only if prompted.' if guest else 'Upload original photos and videos from your gallery. Choose who can download them.' }}</p>
+        <p>{{ 'No Google account needed. Selfie search is optional when enabled. Enter the event PIN if prompted. Link-only invitations and unlocked sessions skip this step.' if guest else 'Upload original photos and videos from your gallery. Choose who can download them.' }}</p>
       </section>
       {% endfor %}
       <article class="event-note">

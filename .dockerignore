@@ -6,6 +6,7 @@
 !requirements-aws.txt
 !/*.py
 !postgres.sql
+!ads.txt
 !config/*.py
 !config/seo_robots.txt
 !templates/**/*.html

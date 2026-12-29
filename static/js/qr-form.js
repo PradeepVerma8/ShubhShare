@@ -1,4 +1,4 @@
-import {panel,out,msg,node,box,field,button,link,run,save,canvas,blob,picture} from "./qr-core.js"
+import {counted,panel,out,msg,node,box,field,button,link,save,canvas,blob,picture} from "./qr-core.js"
 import {api,date,displayCode} from "./qr-client.js"
 
 let timer,delay=4000
@@ -51,7 +51,27 @@ export function createForm(){
         ]){
             fields[key]=field(row,label,type,key==="required"?(rule.required===false?"Optional":"Required"):rule[key]??v)
         }
-        item.read=()=>Object.fromEntries(Object.entries(fields).map(([k,e])=>[k,k==="required"?e.value==="Required":e.type==="number"?Number(e.value):e.value]))
+        function sync(){
+            const pdf=fields.format.value==="PDF"
+            for(const key of ["pages","width","height"]){
+                const input=fields[key]
+                input.disabled=input.closest("label").hidden=key==="pages"?!pdf:pdf
+            }
+        }
+        fields.format.addEventListener("change",sync)
+        sync()
+        item.read=()=>{
+            sync()
+            const data=Object.fromEntries(Object.entries(fields).filter(([,e])=>!e.disabled)
+                .map(([k,e])=>[k,k==="required"?e.value==="Required":e.type==="number"?Number(e.value):e.value]))
+            for(const [key,min,max] of [["max",1,2048],["min",0,data.max],["width",0,4000],["height",0,4000],["pages",1,30]]){
+                if(key in data&&(!Number.isInteger(data[key])||data[key]<min||data[key]>max)){
+                    fields[key].focus()
+                    throw Error("Enter "+key+" between "+min+" and "+max+".")
+                }
+            }
+            return data
+        }
         button(item,"Remove",()=>item.remove(),"delete")
     }
     add({name:"Passport photo",min:20,max:50,width:200,height:230})
@@ -128,7 +148,7 @@ async function prepare(file,rule,angle,light,crop,position){
         const lib=await toolLibrary("PDFLib")
         const pdf=await lib.PDFDocument.load(await file.arrayBuffer())
         if(pdf.getPageCount()>rule.pages)throw Error("Too many pages.")
-        return {file,info:pdf.getPageCount()+" pages"}
+        return {file,info:counted(pdf.getPageCount(),"page")}
     }
     const original=await picture(file,4000)
     const swap=angle%180!==0
@@ -167,7 +187,7 @@ export function sender(token,info){
             slots[d.slot]={card,key:JSON.stringify(d)}
             card.replaceChildren(node("h3",rule.name+" · "+d.status+" · v"+d.version),
                 node("p",[rule.required?"Required":"Optional",rule.format,rule.min+"–"+rule.max+" KB",
-                rule.format==="PDF"?rule.pages+" pages maximum":(rule.width||"Auto")+" × "+(rule.height||"Auto"),rule.instructions,d.feedback].filter(Boolean).join(" · ")))
+                rule.format==="PDF"?counted(rule.pages,"page")+" maximum":(rule.width||"Auto")+" × "+(rule.height||"Auto"),rule.instructions,d.feedback].filter(Boolean).join(" · ")))
             if(!["Waiting","Correction Requested"].includes(d.status))continue
             const pdf=rule.format==="PDF"
             const controls=box(card)

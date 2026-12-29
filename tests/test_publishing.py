@@ -15,10 +15,6 @@ from cryptography.fernet import Fernet
 from config import publishing
 
 
-VERIFICATION = '''<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1435470932355467"
-     crossorigin="anonymous"></script>'''
-
-
 class Page(HTMLParser):
     def __init__(self, text):
         super().__init__()
@@ -75,27 +71,42 @@ class PublicSite(unittest.TestCase):
 
     def clean_page(self, response):
         self.assertEqual(response.headers.get("Referrer-Policy"), "no-referrer")
-        source = response.text.replace(VERIFICATION, "", 1)
+        source = response.text
         for marker in ("95 MB", "adsbygoogle", "googlesyndication.com", "googletagmanager.com", "guide-ad.js",
                        "doubleclick.net", "certified-cmp.js", "[[operator]]", "[[support-email]]", "[[date]]"):
             self.assertNotIn(marker, source)
         self.assertNotIn("google-adsense-account", response.text)
+
+    def test_disclosure_matches_manual_gate(self):
+        from config import publishing
+        for enabled in (False, True):
+            with patch.object(publishing, "production_origin", return_value=True), \
+                    patch.object(publishing, "notice", return_value=dict(publishing.notice(), ready=True)), \
+                    patch.object(publishing, "manual_configured", return_value=enabled):
+                for path in ("/cookies", "/disclaimer", "/privacy-policy"):
+                    response = self.client.get(path, base_url="https://example.org")
+                    self.clean_page(response)
+                    self.assertEqual("Advertising is off." in response.text, not enabled, path)
+                    self.assertEqual("Google AdSense is configured" in response.text, enabled, path)
+
+    def test_qr_and_guest_help(self):
+        for mode in ("one-time", "multi-action", "doctor", "smart-form", "smart-event",
+                     "safety-scanner", "print-studio", "dynamic", "digital-card", "it-support"):
+            response = self.client.get("/qr/" + mode)
+            self.assertIn('href="/guides/read-qr-screenshot"', response.text, mode)
+            self.clean_page(response)
+        self.assertIn("Link-only invitations need no PIN", self.client.get("/about").text)
+        policy = self.client.get("/privacy-policy").text
+        self.assertIn("Missing-photo requests", policy)
+        self.assertIn("permanent records", policy)
 
     def test_adsense_verification(self):
         for path in ("/", "/about", "/guides", "/quickevent", "/send", "/quickevent/admin/login"):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
-                expected = int(path not in ("/send", "/quickevent/admin/login"))
-                self.assertEqual(response.text.split("</head>")[0].count(VERIFICATION), expected)
-                self.assertEqual(response.text.count("adsbygoogle.js"), expected)
-                if expected:
-                    policy = response.headers["Content-Security-Policy"]
-                    directives = {part.split()[0]: part.split()[1:] for part in policy.split(";") if part.strip()}
-                    for name in ("script-src-elem", "script-src", "default-src"):
-                        if name in directives:
-                            self.assertIn("https://pagead2.googlesyndication.com", directives[name])
-                            break
+                self.assertNotIn("googlesyndication.com", response.text)
+                self.assertNotIn("guide-unit", response.text)
 
     def test_routes_and_private_responses(self):
         # Exercise all registered methods against a fresh isolated guest, without

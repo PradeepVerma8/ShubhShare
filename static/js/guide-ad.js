@@ -10,13 +10,15 @@
 
   // The bridge is local. Do not even initialize it on a private fragment or embed.
   let loaded = false, stopped = false, live = "", decision = null, loader;
-  function localVeto() {
+  function localVeto(includePersonalization = true) {
     try {
       return localStorage.getItem("qs-block-ads-consent") === "yes" ||
-        (decision?.personalized === true &&
+        (includePersonalization && decision?.personalized === true &&
          localStorage.getItem("qs-block-personalization-consent") === "yes");
     } catch { return true; }
   }
+  if (localVeto() || container.dataset.initialized) return;
+  container.dataset.initialized = "true";
   function stop() {
     if (stopped) return;
     stopped = true;
@@ -28,7 +30,8 @@
   }
   function reconcile() {
     if (stopped) return;
-    if (blocked() || localVeto() || !live || live !== decision?.tcString ||
+    if (blocked() || localVeto(false)) return stop();
+    if (localVeto() || !live || live !== decision?.tcString ||
         decision.status !== "complete" || decision.tcfReady !== true ||
         decision.googleAdsAllowed !== true || typeof decision.personalized !== "boolean") {
       if (loaded) stop();
@@ -56,7 +59,7 @@
     stop();
   }
   function initialize() {
-    if (blocked()) return;
+    if (stopped || blocked() || localVeto()) return stop();
     const provider = window.quickShareCMP;
     if (typeof window.__tcfapi !== "function" || typeof provider?.open !== "function" ||
         typeof provider.subscribe !== "function") return unavailable();
@@ -85,7 +88,12 @@
       });
     } catch { unavailable(); }
   }
-  for (const event of ["storage","pageshow","hashchange"]) window.addEventListener(event, reconcile);
+  window.addEventListener("pagehide", stop);
+  window.addEventListener("storage", event => {
+    if (!event.key || (event.key === "qs-block-ads-consent" && event.newValue === "yes")) stop();
+    else reconcile();
+  });
+  for (const event of ["pageshow","hashchange","popstate"]) window.addEventListener(event, reconcile);
   if (adapter) {
     const bridge = document.createElement("script");
     bridge.src = adapter;

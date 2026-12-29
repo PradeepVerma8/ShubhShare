@@ -1,0 +1,25 @@
+local suite,exit code,result
+deep,0,passed
+icons,0,passed
+qr_hosted_outputs,0,passed
+discovery,0,passed
+pdf_compression,0,passed
+image_outputs,0,passed
+privacy_choices,0,passed
+ads_network,0,passed
+ads_optout,0,passed
+guide_checks,0,passed
+qr_studio,0,passed
+qr_readiness,0,passed
+navigation,0,passed
+tool_presets,0,passed
+event_consent,0,passed
+local_tools,0,passed
+workspace_flows,0,passed
+public_browser,1,FAILED
+home_dock,0,passed
+compression_states,1,FAILED
+pdf_inputs,0,passed
+pdf_presets,0,passed
+workflow_accessibility,0,passed
+multiscan,1,FAILED

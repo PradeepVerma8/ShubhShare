@@ -38,6 +38,7 @@
 {% if seo_page.related_pages %}
 {% call question('Related tools and guides') %}
   <nav class="seo-related-grid" aria-label="Related tools and guides">
+    {% if request.path == '/compress-pdf' %}<a class="seo-related-card" href="/guides/compress-pdf">How to compress a PDF and check the result</a>{% endif %}
     {% for related in seo_page.related_pages %}
     <a class="seo-related-card" href="{{ related.url }}">
       <strong>{{ related.title }}</strong>

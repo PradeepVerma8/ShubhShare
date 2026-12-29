@@ -1,0 +1,71 @@
+html body .tool-grid.convert-picker {
+    position:relative;
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+    margin-bottom:14px;
+}
+.convert-family { min-width:0; position:relative }
+.convert-family summary {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    height:100%;
+    min-height:54px;
+    padding:9px 14px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    background:var(--surface);
+    color:var(--text);
+    list-style:none;
+    cursor:pointer;
+}
+.convert-family summary::-webkit-details-marker { display:none }
+.convert-family summary > svg:first-child { color:var(--primary-2) }
+.convert-family summary > svg:last-child { margin-left:auto; color:var(--muted) }
+.convert-family[open] summary > svg:last-child { transform:rotate(180deg) }
+.convert-family summary strong { font-size:15px; font-weight:600 }
+.convert-family summary small { display:block; font-size:12px; color:var(--muted) }
+.convert-family:has(.tool-card.active) summary {
+    background:var(--wash);
+    color:var(--primary-2);
+    border-color:var(--primary-2);
+}
+.convert-family[open] summary, .convert-family summary:hover { border-color:var(--primary-2) }
+.convert-family[open] .family-actions {
+    display:grid;
+    gap:5px;
+    position:absolute;
+    top:calc(100% + 5px);
+    inset-inline:0;
+    z-index:12;
+    padding:7px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px;
+    box-shadow:0 8px 24px #0002;
+    max-height:55dvh;
+    overflow:auto;
+}
+html body .convert-picker .tool-card {
+    justify-content:flex-start;
+    text-align:left;
+    padding:8px 12px;
+    gap:10px;
+    border-radius:7px;
+    min-height:46px;
+    font-size:14px;
+}
+html body .convert-picker .tool-card svg { width:21px; height:21px }
+.convert-picker .tool-card:focus-visible { outline-offset:-3px }
+@media(max-width:759px) {
+    html body .tool-grid.convert-picker { gap:5px }
+    .convert-family { position:static }
+    .convert-family summary { flex-direction:column; justify-content:center; gap:4px; padding:8px 2px }
+    .convert-family summary > span { display:flex; align-items:center; gap:3px }
+    .convert-family summary strong { font-size:clamp(12px,3.3vw,14px); text-align:center }
+    .convert-family summary small { display:none }
+    .convert-family summary > svg:last-child { position:absolute; align-self:flex-end; margin-right:4px; top:8px }
+    .convert-family[open] .family-actions { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    html body .convert-picker .tool-card { padding:8px 5px; font-size:13px; gap:5px }
+}

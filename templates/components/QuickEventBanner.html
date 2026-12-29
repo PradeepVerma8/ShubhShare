@@ -15,7 +15,8 @@
     </div>
   </div>
   <div class="event-art">
-    <img src="{{ url_for('static', filename='images/event-prints.webp') }}" width="920" height="460" loading="lazy" alt="">
-    <img src="{{ url_for('static', filename='images/event-info.png') }}" width="74" height="74" loading="lazy" alt="QuickEvent information QR code">
+    <img src="{{ url_for('static', filename='images/event-prints.webp') }}" srcset="/static/images/event-prints-180.webp 180w, /static/images/event-prints-360.webp 360w, /static/images/event-prints-540.webp 540w, /static/images/event-prints-720.webp 720w, /static/images/event-prints.webp 920w"
+         sizes="(max-width: 759px) min(41vw, 215px), min(39vw, 350px)" width="920" height="460" fetchpriority="high" alt="">
+    <img src="{{ url_for('static', filename='images/event-info.png') }}" width="370" height="370" alt="QuickEvent information QR code">
   </div>
 </section>

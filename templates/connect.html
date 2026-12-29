@@ -1,11 +1,16 @@
 {% from 'components/ui.html' import icon as action_icon %}
 <section class="card connect-card" id="pairPanel">
-  <button type="button" class="btn" id="scanPair">{{ action_icon('qr-scan',18) }}Scan QR code</button>
+  <button type="button" class="btn" id="scanPair" aria-labelledby="scanTitle" aria-describedby="scanHint">
+    <span class="scan-symbol">{{ action_icon('qr-scan',34) }}</span>
+    <span class="scan-copy"><strong id="scanTitle" data-hi="क्यूआर कोड स्कैन करें">Scan QR code</strong>
+      <small id="scanHint" data-hi="भेजने वाले के कोड पर कैमरा रखें">Point your camera at the sender’s code</small></span>
+    {{ action_icon('arrow',20) }}
+  </button>
   <button type="button" class="btn secondary" id="stopPair" hidden>{{ action_icon('close',18) }}Stop camera</button>
   <video id="pairVideo" muted playsinline hidden></video>
   <p role="status" id="scanPairStatus"></p>
   <label class="code-divider" for="connection-code" data-hi="या छह अंकों का कोड डालें">or enter the six-digit code</label>
-  <input class="code-input" id="connection-code" type="text" placeholder="6-digit code" maxlength="6" inputmode="numeric" autocomplete="off">
+  <input class="code-input" id="connection-code" type="text" placeholder="– – – – – –" maxlength="6" inputmode="numeric" autocomplete="off" enterkeyhint="go">
   <label class="pair-auto"><input type="checkbox" id="autoDownload" checked><span data-hi="कोड से जुड़ने पर फ़ाइलें अपने आप डाउनलोड करें">Auto-download when paired by code</span></label>
-  <button id="connectDevice" class="btn" type="button">{{ action_icon('mobile',18) }}Connect Device</button>
+  <button id="connectDevice" class="btn" type="button">{{ action_icon('mobile',18) }}<span data-hi="डिवाइस जोड़ें">Connect Device</span></button>
 </section>

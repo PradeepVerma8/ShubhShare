@@ -83,6 +83,30 @@ class QRPlatform(unittest.TestCase):
             self.assertEqual(self.post("open",id=obj["id"])["url"],"https://example.org/dinner")
         self.post("open",410,id=obj["id"])
 
+    def test_deep_destinations(self):
+        url = "https://example.org/menu?q=1#today"
+        args = dict(kind="dynamic", title="Menu", url=url, later=url, switch=300)
+        for bad in ("http://example.org", "invalid demo", "https://user:pass@example.org",
+                    "https://-bad.example", url+"\n", "https://example.org:", "https://example.org/%0d"):
+            for key in ("fallback", "later", "url"):
+                self.post("save", 400, **dict(args, **{key: bad}))
+            self.post("save", 400, **args, schedule=[dict(at=500, url=bad)])
+        result = self.post("save", **args)
+        self.assertEqual(self.post("open", id=result["id"])["url"], url)
+
+    def test_deep_private_limits(self):
+        args = dict(kind="one-time", title="Preview limits", message="sample", minutes=15, cap=5)
+        for key, values in (("cap", (0, 21)), ("minutes", (0, 1441)), ("pin", ("1", "1234567890123")), ("message", ("",))):
+            for value in values:
+                self.post("save", 400, **dict(args, **{key: value}))
+        result = self.post("save", **args)
+        with connect() as db:
+            row = db.execute("SELECT cap, expires-created FROM qr_records WHERE id=?", (result["id"],)).fetchone()
+            self.assertEqual((row[0], row[1]), (5, 900))
+        for _ in range(5):
+            self.post("open", token=result["token"], action="reveal")
+        self.post("open", 410, token=result["token"], action="reveal")
+
     def test_once(self):
         result=self.post("save",kind="one-time",title="Private",message="Only once")
         token=result["token"]
@@ -123,6 +147,17 @@ class QRPlatform(unittest.TestCase):
         self.assertNotIn("photos",self.post("open",id=key))
         self.user="beta"
         self.post("manage",404,action="details",id=key)
+
+    def test_format_specific_rules(self):
+        from qr_validation import requirements
+        photo = dict(name="Photo", format="JPEG", min=10, max=50, width=200, height=230, pages=0)
+        sheet = dict(name="Marksheet", format="PDF", min=0, max=200, pages=2, width=-1, height=9000)
+        image_rule, pdf_rule = requirements([photo, sheet])
+        self.assertEqual((image_rule["width"], image_rule["height"]), (200, 230))
+        self.assertEqual((pdf_rule["width"], pdf_rule["height"], pdf_rule["pages"]), (0, 0, 2))
+        for invalid in (dict(photo, min=51), dict(photo, format="BMP"), dict(sheet, pages=31),
+                        dict(photo, max=2049), dict(photo, width=-1)):
+            self.post("save", 400, kind="smart-form", title="Desk", rows=[invalid])
 
     def test_form(self):
         rule=dict(name="Photo",format="PNG",width=20,max=100)

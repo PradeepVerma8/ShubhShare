@@ -254,6 +254,13 @@ body.connect-page > main {
     .qs-footer a { min-height: 44px; }
     .qs-social a { width: 44px; }
 }
+/* Leave the 44px return button and its dock gap clear of the policy trigger. */
+@media (max-width: 759px) {
+    body:has(> .mobile-dock) .qs-footer-base p {
+        min-height: 56px;
+        padding-right: calc(60px + env(safe-area-inset-right, 0px));
+    }
+}
 @media (max-width: 700px) {
     .qs-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
     .qs-footer-brand { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }

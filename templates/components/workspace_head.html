@@ -1,0 +1,16 @@
+{% include "components/seo_head.html" %}
+{% if workspace in ("converter", "passport", "qr") %}
+<link rel="preload" href="{{ url_for('static', filename='quickevent/inter.woff2') }}" as="font" type="font/woff2" crossorigin>
+{% endif %}
+{% import "components/tool_assets.html" as assets %}
+{{ assets.head(workspace) }}
+{# Keep classic dependencies in order, before navigation reads the active tool. #}
+{% if workspace == "converter" %}
+<script defer src="{{ url_for('static', filename='js/tool-libraries.js') }}"></script>
+{% endif %}
+{% if workspace in ("converter", "passport") %}
+<script defer src="{{ url_for('static', filename='vendor/cropper/cropper.min.js') }}"></script>
+{% elif workspace == "qr" %}
+<script defer src="{{ url_for('static', filename='vendor/qr-code-styling/qr-code-styling.js') }}"></script>
+{% endif %}
+<script defer src="{{ url_for('static', filename=assets.scripts[workspace]) }}" data-transfer-mb="{{ transfer_limit_mb|default(10) }}"></script>

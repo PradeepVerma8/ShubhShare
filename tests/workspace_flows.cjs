@@ -108,14 +108,26 @@ require("./transfer_browser.cjs")(async ({size,openPage,evaluate,send,navigate,s
             fileInput.dispatchEvent(new Event("change"))
         }
     })
-    for(const [i,text] of ["No change in file size","saved","Size increased"].entries()){
+    for(const [i,outcome] of ["unchanged","reduced","larger"].entries()){
         await evaluate("clearFiles.click();testImage("+i+")")
         await wait("!convertNow.disabled","compression input")
         await evaluate("convertNow.click()")
         await wait("!downloadOutput.disabled","output")
-        const result = await evaluate("sizeSavings.textContent")
+        const result = await evaluate(()=>({
+            outcome:resultHeader.dataset.outcome,
+            message:conversionProgress.textContent,
+            savings:sizeSavings.textContent,
+            hidden:sizeSavings.hidden
+        }))
         console.log(result)
-        assert(result.includes(text))
+        assert.equal(result.outcome,outcome)
+        assert.equal(result.hidden,outcome!=="reduced")
+        if(outcome==="reduced") assert(result.savings.includes("saved"))
+        else {
+            assert(result.message.includes("Download returns the original."))
+            if(outcome==="larger") assert.match(result.message,/Processed file is [1-9]\d* bytes larger\./)
+            else assert(result.message.includes("Size unchanged."))
+        }
         assert(await evaluate("!!convertNow.querySelector('svg')"))
     }
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),"shubh-qr-"))

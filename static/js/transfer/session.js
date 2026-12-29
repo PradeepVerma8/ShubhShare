@@ -2,6 +2,9 @@
 (() => {
     "use strict";
     let fragment = location.hash.slice(1);
+    const reloaded = performance.getEntriesByType("navigation")[0]?.type === "reload";
+    const previous = reloaded ? history.state : null;
+    if (reloaded) history.scrollRestoration = "manual";
     if (location.hash) history.replaceState(null, "", location.pathname);
     // An HTTP redirect can carry the original fragment to the new host. Start
     // a clean navigation here instead, before initializing a transfer.
@@ -182,6 +185,7 @@
         if (get("progress")) {
             get("progress").value = 0;
             put("uploadPercent", "0%");
+            showUploadProgress(false);
             put("copyFeedback", "");
         }
     }
@@ -410,6 +414,11 @@
         } catch (ex) {
             if (closed) return;
             if (generation !== current) return;
+            if ((ex.status === 403 || ex.status === 410) && get("dropzone")?.matches(".ms-frozen,.ms-sharing")) {
+                // MultiScan has its own deadline and credentials. An idle single room can expire first.
+                failures = 4;
+                return;
+            }
             if (ex.status === 403 || ex.status === 410) teardown(
                 ex.reason === "ended" ? "Transfer closed." :
                 ex.reason === "expired" ? "Transfer expired. Reconnect to continue." :
@@ -457,7 +466,8 @@
             }
             if (closed) return;
             next = pendingStart.cipher;
-            info = await bootstrap("/transfer/start", {begin:!renew, renew, operation:pendingStart.operation});
+            info = await bootstrap("/transfer/start", {begin:!renew, renew, operation:pendingStart.operation,
+                resetBatch:previous?.senderBatch});
             if (closed) return;
             if (!info.id || !info.batch || !info.ticket || !(info.sessionSeconds > 0)) throw new Error();
             pendingStart = null;
@@ -482,6 +492,7 @@
         }
         room = info.id;
         batch = info.batch;
+        history.replaceState({...history.state, senderBatch:batch}, "", location.href);
         cipher = next;
         pairing = info;
         put("pairCode", info.code || "Used");
@@ -532,8 +543,10 @@
             " · " + bytes(total) : "";
         if (template) {
             put("selectionSummary", summary);
-            get("browseBtn").hidden = !!selected.length;
-            get("addSelection").hidden = get("clearSelection").hidden = !selected.length;
+            const more = get("dropzone").matches(".live-sent,.ms-sharing");
+            get("browseBtn").hidden = !!selected.length || more;
+            get("addSelection").hidden = !selected.length && !more;
+            get("clearSelection").hidden = !selected.length;
         } else list.append(summary);
         selected.forEach((file, index) => {
             const detail = (file.type || "Unknown type") + " · " + bytes(file.size);
@@ -547,7 +560,7 @@
             const remove = row.querySelector("button");
             remove.setAttribute("aria-label", "Remove " + file.name);
             remove.onclick = () => {
-                if (busy || closed) return;
+                if (busy || closed || get("liveMode") && get("dropzone").classList.contains("ms-frozen")) return;
                 selected.splice(index, 1);
                 renderSelection();
             };
@@ -581,6 +594,11 @@
     }
     async function choose(files) {
         if (busy || closed || !files.length) return;
+        if (get("dropzone")?.classList.contains("ms-frozen")) {
+            if (selected.length + files.length > 1000) return errorLimit();
+            if (get("liveMode")) put("liveNote", "Stop sharing before selecting different files.");
+            return;
+        }
         const incoming = Array.from(files);
         get("files").value = "";
         const next = selected.slice();
@@ -612,6 +630,7 @@
             error();
             put("uploadLabel", "Upload Files");
             renderSelection(skipped ? "Skipped " + skipped + " duplicate file(s)." : "");
+
         } catch (ex) {
             if (!closed) error("Unable to read a selected file. Choose it again from your device.");
             if (!(ex instanceof DOMException)) throw ex;
@@ -621,12 +640,25 @@
         }
         function errorLimit() {
             if (!closed) put("status", "Selection unchanged. Choose up to 1,000 files at a time.");
+            if (!closed && get("liveMode")) put("liveNote", get("status").textContent);
         }
     }
     function showUploadProgress(visible) {
         // The bar sits outside the details panel in older pages.
         get("progress").hidden = get("uploadDetails").hidden = !visible;
     }
+    function updateMeter(progress, loaded, count, complete = false) {
+        const percent = complete ? 100 : Math.min(99, Math.floor(100 * loaded / progress.total));
+        const seconds = Math.max(.001, (performance.now() - progress.start) / 1000);
+        showUploadProgress(!complete);
+        get("progress").value = percent;
+        put("uploadPercent", percent + "%");
+        put("uploadSpeed", loaded ? bytes(Math.round(loaded / seconds)) + "/s" : "—");
+        put("uploadedSize", bytes(loaded));
+        put("totalUploadSize", bytes(progress.total));
+        if (get("uploadedCount")) put("uploadedCount", count + " / " + selected.length);
+    }
+    let activeProgress;
     function transmit(form, file, position, index, progress, sealedName) {
         return new Promise((resolve, reject) => {
             const xhr = new XMLHttpRequest();
@@ -648,14 +680,7 @@
                 if (uploadState !== "Uploading…") state(uploadState = "Uploading…");
                 const loaded = progress.done + Math.floor(progress.size * e.loaded / e.total);
                 // Reserve 100% for the server's publication acknowledgement.
-                const percent = Math.min(99, Math.floor(100 * loaded / progress.total));
-                const rate = loaded / Math.max(.001, (performance.now() - progress.start) / 1000);
-                showUploadProgress(true);
-                get("progress").value = percent;
-                put("uploadPercent", percent + "%");
-                put("uploadSpeed", bytes(rate) + "/s");
-                put("uploadedSize", bytes(loaded));
-                put("totalUploadSize", bytes(progress.total));
+                updateMeter(progress, loaded, position);
             };
             xhr.onload = () => xhr.status === 200 && xhr.response?.success &&
                 xhr.response.count === selected.length ? resolve(xhr.response.published) : reject(xhr.status);
@@ -668,11 +693,9 @@
         uploadNumber++;
         pendingUpload = null;
         for (const [id, name] of names) localNames.set(id, name);
+        updateMeter(activeProgress, activeProgress.total, names.length, true);
         selected = [];
         get("files").value = "";
-        get("progress").value = 100;
-        put("uploadPercent", "100%");
-        showUploadProgress(false);
         renderSelection();
         put("status", uploaded);
         state(uploaded);
@@ -706,6 +729,8 @@
             const names = [];
             const earlier = past.earlier();
             const progress = {done:0, start:performance.now(), total:selected.reduce((n,f) => n+f.size, 0)};
+            activeProgress = progress;
+            updateMeter(progress, 0, 0);
             let published = false;
             for (const [position, file] of selected.entries()) {
                 let id;
@@ -730,6 +755,7 @@
                     if (closed) return;
                     if (cancelled) throw 0;
                     progress.done += piece.size;
+                    updateMeter(progress, progress.done, position + Number(offset + piece.size === file.size));
                 }
             }
             if (!published) throw 409;
@@ -782,9 +808,22 @@
     }
     async function sender() {
         put("status", "Preparing files…");
-        await prepare();
+        if (reloaded) {
+            get("files").value = "";
+            for (const input of document.querySelectorAll("#msMode input,#msMode select")) {
+                if (input.tagName === "SELECT") input.selectedIndex = [...input.options].findIndex(o=>o.defaultSelected);
+                else if (["checkbox","radio"].includes(input.type)) input.checked = input.defaultChecked;
+                else input.value = input.defaultValue;
+            }
+        }
+        const live = get("liveMode");
+        if (live) {
+            if (!window.setupLive || !window.RTCPeerConnection) return error("Direct sharing requires a WebRTC browser.");
+            await window.setupLive(() => {selected = []; renderSelection();});
+        } else await prepare();
         if (closed) return;
         put("status", "Upload after the receiver connects.");
+        if (live) { put("connection","Ready"); get("protection").hidden=false; }
         const input = get("files");
         // Older templates used a bare text node. Keep the SVG and bind the
         // label before change, drop and local tool handoff can select files.
@@ -815,7 +854,18 @@
             };
         }
         input.onchange = () => choose(input.files);
-        get("uploadBtn").onclick = send;
+        get("uploadBtn").onclick = live ? async () => {
+            if (busy || closed || !selected.length || zone.classList.contains("ms-frozen")) return;
+            busy = true;
+            selectionControls();
+            try { await window.startLive(selected.slice()); }
+            finally { busy = false; selectionControls(); }
+        } : send;
+        if (get("msMode")) await window.setupMultiScan?.(() => busy ? [] : selected.slice(), () => {
+            selected = [];
+            input.value = "";
+            renderSelection();
+        }, previous?.multiSender);
         get("cancelUpload").onclick = () => {
             if (!busy || cancelled) return;
             cancelled = true;
@@ -830,7 +880,7 @@
             zone.classList.remove("active");
             choose(e.dataTransfer.files);
         };
-        get("renew").onclick = async () => {
+        if (!live) get("renew").onclick = async () => {
             if (busy || closed) return;
             busy = true;
             selectionControls();
@@ -838,7 +888,7 @@
             try { await prepare(true); } catch { if (!closed) error("Could not renew pairing. Check your connection."); }
             finally { busy = false; if (!closed) get("renew").disabled = false; selectionControls(); }
         };
-        for (const [id, value] of [["copyCode", () => pairing.code], ["copyLink", link]]) {
+        if (!live) for (const [id, value] of [["copyCode", () => pairing.code], ["copyLink", link]]) {
             get(id).onclick = async () => {
                 try {
                     await navigator.clipboard.writeText(value());
@@ -846,7 +896,7 @@
                 } catch { if (!closed) put("copyFeedback", "Clipboard unavailable. Use the secure QR."); }
             };
         }
-        connected();
+        if (!live) connected();
         if (/^tool\.[0-9a-f]{64}$/.test(fragment)) {
             if (!window.BroadcastChannel) return error("Save your file locally, then choose it here.");
             channel = new BroadcastChannel(fragment);
@@ -873,6 +923,7 @@
         };
         get("disconnectDevice").onclick = async () => {
             const auth = headers();
+            history.replaceState(null, "", location.pathname);
             // Release secrets even if the network is unavailable.
             teardown("Disconnecting…");
             try {
@@ -894,9 +945,7 @@
             const link = keys.keys().next().value;
             linkedBatch = link && link !== info.batch ? link : null;
             batch = linkedBatch || info.batch;
-            // Reload can resume this tab's current pairing. Reopening an older
-            // link requires its original fragment rather than resuming a different batch.
-            history.replaceState({transferPaired:!linkedBatch}, "", location.pathname);
+            history.replaceState({receiverRoom:room}, "", location.pathname);
             code.value = "";
             get("pairPanel").hidden = true;
             get("unlock").hidden = true;
@@ -914,6 +963,14 @@
             put("connection", "Connecting securely…");
             error();
             try {
+                if (credentials.code) {
+                    const live = await api("/transfer/live/api", {op:"resolve",code:credentials.code});
+                    if (live.room && live.ticket) {
+                        code.value = "";
+                        location.assign("/transfer/live#" + live.room + "." + live.ticket);
+                        return;
+                    }
+                }
                 const info = await api("/connect", credentials);
                 if (!closed) paired(info);
             } catch (ex) {
@@ -933,7 +990,13 @@
         };
         code.onkeydown = e => { if (e.key === "Enter") get("connectDevice").click(); };
         put("connection", "Waiting for connection");
-        async function acceptLink(valuePart) {
+        async function acceptLink(valuePart, scanned = false) {
+            if (/^multi\.[a-f0-9]{32}\.[a-zA-Z0-9_-]{43}$/.test(valuePart)) {
+                if (closed || room || get("connectDevice").disabled) return;
+                stopScan?.();
+                error();
+                return window.setupMultiReceiver(valuePart.slice(6), scanned);
+            }
             autoDownload = false;
             const [, ticket, bid, value] = valuePart.split(".");
             if (/^v1\.[\w-]{32}\.[a-f0-9]{32}\.[\w-]{43}$/.test(valuePart)) {
@@ -945,10 +1008,16 @@
             await join({ticket});
         }
         stopScan = window.setupPairScanner?.(acceptLink, life.signal);
-        if (fragment) await acceptLink(fragment);
-        else if (history.state?.transferPaired && performance.getEntriesByType("navigation")[0]?.type === "reload") {
-            const saved = await bootstrap("/transfer/resume");
-            if (saved.id && !closed) paired(saved);
+        if (location.pathname === "/transfer/multi" && fragment) await acceptLink("multi."+fragment);
+        else if (fragment) await acceptLink(fragment);
+        else if (reloaded) {
+            history.replaceState(null, "", "/receive");
+            code.value = "";
+            get("autoDownload").checked = true;
+            if (previous?.receiverRoom) {
+                await fetch("/disconnect", {method:"POST", redirect:"error", signal:AbortSignal.timeout(5000),
+                    headers:{...headers(), "X-Transfer-ID":previous.receiverRoom}}).catch(()=>{});
+            }
         }
     }
 
@@ -971,7 +1040,7 @@
                 put("connection", "Unavailable");
                 return error("Your browser does not support secure encryption.");
             }
-            past ||= window.createTransferHistory(readBatch, headers, life.signal);
+            if (!get("liveMode")) past ||= window.createTransferHistory(readBatch, headers, life.signal);
             if (document.body.dataset.direction === "send") await sender();
             else await receiver();
             if (!closed) get("workspace").hidden = false;

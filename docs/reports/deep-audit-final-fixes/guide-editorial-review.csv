@@ -1,0 +1,34 @@
+﻿slug,tool,status,linked,steps,checkedLabel,duplicateSteps,scope
+transfer-phone-to-laptop,/send,200,True,4,,,Tool link and step checks. Full factual review pending.
+transfer-laptop-to-phone,/send,200,True,4,,,Tool link and step checks. Full factual review pending.
+share-files-by-qr,/send,200,True,4,,,Tool link and step checks. Full factual review pending.
+temporary-file-sharing,/send,200,True,4,,,Tool link and step checks. Full factual review pending.
+protect-documents-online,/scanner,200,True,4,,,Tool link and step checks. Full factual review pending.
+scan-documents-mobile,/scanner,200,True,4,,,Tool link and step checks. Full factual review pending.
+extract-text-from-images,/scanner,200,True,4,,,Tool link and step checks. Full factual review pending.
+scans-to-pdf,/scanner,200,True,4,,,Tool link and step checks. Full factual review pending.
+multiple-jpg-to-pdf,/jpg-to-pdf,200,True,4,Create PDF,,Tool link and step checks. Full factual review pending.
+pdf-pages-to-images,/pdf-to-image,200,True,4,Convert to Images,,Tool link and step checks. Full factual review pending.
+generate-test-qr,/url-qr-code-generator,200,True,4,,,Tool link and step checks. Full factual review pending.
+read-qr-screenshot,/qr-code-scanner,200,True,4,,,Tool link and step checks. Full factual review pending.
+bulk-qr-labels,/bulk-qr-code-generator,200,True,4,,,Tool link and step checks. Full factual review pending.
+wifi-qr,/wifi-qr-code-generator,200,True,4,,,Tool link and step checks. Full factual review pending.
+whatsapp-qr,/whatsapp-qr-code-generator,200,True,4,,,Tool link and step checks. Full factual review pending.
+upi-qr-safety,/upi-qr-code-generator,200,True,4,,,Tool link and step checks. Full factual review pending.
+compress-image-to-target-size,/image-compressor,200,True,4,Compress Image,,Tool link and step checks. Full factual review pending.
+convert-jpg-png,/image-converter,200,True,4,Convert Now,,Tool link and step checks. Full factual review pending.
+resize-images,/image-resizer,200,True,4,Resize Image,,Tool link and step checks. Full factual review pending.
+image-formats,/image-converter,200,True,4,,,Tool link and step checks. Full factual review pending.
+pixels-resolution-dpi,/passport-size-photo-maker,200,True,4,,,Tool link and step checks. Full factual review pending.
+remove-photo-background,/remove-image-background,200,True,4,,,Tool link and step checks. Full factual review pending.
+passport-size-photo,/passport-size-photo-maker,200,True,4,,,Tool link and step checks. Full factual review pending.
+create-passport-photo-sheet,/8-passport-size-photos,200,True,4,,,Tool link and step checks. Full factual review pending.
+share-event-photos-privately,/quickevent,200,True,4,,,Tool link and step checks. Full factual review pending.
+guest-download-permissions,/quickevent,200,True,4,,,Tool link and step checks. Full factual review pending.
+organize-quickevent,/quickevent,200,True,4,,,Tool link and step checks. Full factual review pending.
+resolve-transfer-problems,/receive,200,True,5,,,Tool link and step checks. Full factual review pending.
+webp-for-transparent-graphics,/png-to-webp,200,True,4,,,Tool link and step checks. Full factual review pending.
+compress-pdf,/compress-pdf,200,True,4,Compress PDF,,Tool link and step checks. Full factual review pending.
+combine-split-pdfs,/merge-pdf,200,True,4,,,Tool link and step checks. Full factual review pending.
+photo-for-application-forms,/passport-size-photo-maker,200,True,4,,,Tool link and step checks. Full factual review pending.
+report-private-sharing,/report-abuse,200,True,5,,,Tool link and step checks. Full factual review pending.

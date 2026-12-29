@@ -90,10 +90,19 @@
 .selection-actions .btn { flex:1 1 auto; min-width:0; padding-inline:8px; }
 
 .secure-transfer .upload-details:not([hidden]) { display:block; width:100%; font-variant-numeric:tabular-nums; }
+.secure-transfer .upload-count { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; margin-bottom:10px; font-size:14px; }
+.secure-transfer #sendingName, .secure-transfer .upload-stat { min-width:0; overflow-wrap:anywhere; }
+.secure-transfer .upload-stat-value { line-height:1.4; }
 .secure-transfer .upload-progress-header { gap:12px; margin-bottom:8px; text-align:left; }
 #uploadPercent { color:var(--primary-2); }
 .upload-details #progress { display:block; margin:0 0 12px; }
 .secure-transfer .upload-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.secure-transfer #dropzone:has(#progress[value="100"]) .upload-stats {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.secure-transfer #dropzone:has(#progress[value="100"]) .upload-stat:has(#uploadSpeed) {
+  display:none;
+}
 @media(max-width:540px) {
   .secure-transfer .upload-card, .secure-transfer .upload-box { padding:10px; }
   .selection-actions .btn { gap:5px; padding-inline:5px; font-size:13px; }
@@ -144,5 +153,19 @@
 @media(max-width:540px) {
   .secure-transfer .status-row { justify-content:center; gap:6px; }
   .secure-transfer .status-chip { padding:6px 9px; }
+  [data-direction=send] .status-chip { padding-inline:6px; }
   .secure-transfer .upload-box { padding:14px 8px; }
+}
+
+/* Keep the help links below the pending sender panel during HTTPS setup.
+   A failed connection or a no-script visit must still show help immediately. */
+@media (scripting: enabled) {
+    [data-direction=send] #secureError[hidden] ~ #workspace[hidden] + .transfer-info {
+        margin-top: min(90svh, 52rem);
+    }
+    /* The QR prompt, code input and pairing controls occupy about 20rem
+       plus panel spacing. Reserve only while the secure client starts. */
+    [data-direction=receive] #secureError[hidden] ~ #workspace[hidden] + .transfer-info {
+        margin-top: 23rem;
+    }
 }

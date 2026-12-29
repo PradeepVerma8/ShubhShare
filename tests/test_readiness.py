@@ -98,7 +98,7 @@ class Readiness(unittest.TestCase):
                     if slug in publishing.MANUAL_GUIDES:
                         self.assertLess(page.text.index('id="guide-unit"'),page.text.index("Privacy and safety"))
                         self.assertGreater(page.text.index('id="guide-privacy"'),page.text.index("Privacy and safety"))
-                    self.assertEqual(page.text.count("googlesyndication.com"), int(slug not in publishing.MANUAL_GUIDES))
+                    self.assertEqual(page.text.count("googlesyndication.com"), 0)
                 for path in ["/", "/guides", "/guides/missing"]:
                     self.assertNotIn("G-TESTONLY",self.get(path).text)
                 for key in ("Sec-GPC","DNT","Authorization","Sec-Purpose"):
@@ -132,7 +132,7 @@ class Readiness(unittest.TestCase):
                         ADSENSE_VERIFICATION_ENABLED="1", ADSENSE_ADS_TXT_ENABLED="1",
                         ADSENSE_ENABLED="0", ADSENSE_ADS_TXT_RECORD=""), patch.object(publishing, "ROOT", self.site.root):
             self.assertEqual(self.get("/").text.count('name="google-adsense-account" content="ca-pub-9876543210987654"'), 1)
-            self.assertEqual(self.get("/").text.count("adsbygoogle.js"), 1)
+            self.assertEqual(self.get("/").text.count("adsbygoogle.js"), 0)
             seller = self.get("/ads.txt")
             self.assertEqual((seller.status_code, seller.mimetype), (200, "text/plain"))
             self.assertEqual(seller.text, "google.com, pub-9876543210987654, DIRECT, f08c47fec0942fa0\n")
@@ -219,7 +219,13 @@ class Readiness(unittest.TestCase):
         for path in ("/", "/send", "/about", "/file-transfer", "/help",
                      "/guides/transfer-phone-to-laptop", "/guides/resolve-transfer-problems"):
             page = self.get(path).text
-            self.assertIn(f"up to {MAX_FILES:,} files per upload", page, path)
+            if path == "/send":
+                self.assertIn(f"up to {MAX_FILES:,} files per upload", page, path)
+                self.assertNotIn('id="liveMode"', page)
+                self.assertIn('id="uploadedCount"', page)
+                self.assertIn('id="liveMode"', self.get("/send?mode=direct").text)
+            else:
+                self.assertIn(f"up to {MAX_FILES:,} files per upload", page, path)
             self.assertNotIn("transfer batches are limited to", page, path)
         self.assertIn("/contact#support-form", self.get("/about").text)
         with patch.dict(os.environ, SITE_OPERATOR="Example & Team", POLICIES_REVIEWED="0"):

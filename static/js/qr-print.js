@@ -1,4 +1,4 @@
-import {panel,out,box,node,button,field,save,blob,picture,canvas,decode,qr,run} from "./qr-core.js"
+import {counted,panel,out,box,node,button,field,save,blob,picture,canvas,decode,qr,run} from "./qr-core.js"
 
 const formats={"A4":[210,297],"A5":[148,210],Letter:[215.9,279.4],"Business card":[90,55],"Table stand":[105,148],"Product label":[70,50],"Shop poster":[297,420],Custom:[210,297]}
 const data=field(panel,"One value per line","textarea")
@@ -100,7 +100,7 @@ async function render(){
         await new Promise(r=>setTimeout(r,0))
     }
     if(id!==version)return
-    out.append(node("p",count+" verified · "+cols+" columns × "+rows+" rows per sheet · "+pages+" pages"))
+    out.append(node("p",count+" verified · "+counted(cols,"column")+" × "+counted(rows,"row")+" per sheet · "+counted(pages,"page")))
     const actions=box(out,"actions")
     async function pdf(print){
         const popup=print?window.open("","_blank"):null

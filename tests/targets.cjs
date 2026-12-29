@@ -68,6 +68,12 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, size, shot, assert
         console.log(kb,result)
         assert.deepEqual(result.slice(0,2),[512,600])
         assert.equal(result[3].includes("Target size not reached"),result[2]>kb*1024)
+        if (/unchanged|larger/.test(result[3])) {
+            const expected = result[2] > kb * 1024
+                ? /Keep the original.*smaller dimensions/
+                : /Within target.*Original ready to download/
+            assert.match(result[3], expected)
+        }
     }
     await openPage("/pdf-to-image")
     await evaluate(async ()=>{

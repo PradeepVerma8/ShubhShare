@@ -13,15 +13,13 @@
     </nav>
     <div id="tool-menu" hidden>
       <a class="qs-directory" href="{{ url_for('seo_info_all_tools') }}">{{ icon('grid',18) }}View all tools</a>
+      {%- set menu_links = public_menu_links(registry) %}
       {% macro tool_group(heading) %}
-      {% set keys = tool_menu[heading] %}
+      {% set links = menu_links[heading] %}
       <details data-family="{{ heading }}"{% if heading == 'QR tools' %} class="qs-qr-group"{% endif %}>
         <summary>{{ heading }}</summary>
         <div{% if heading == 'QR tools' %} class="qs-qr-links"{% endif %}>
-        {% for key in keys if key in registry %}
-        {% set item = registry[key] %}
-        <a class="tone-{{ item.color }}" data-tool-id="{{ key }}" data-mode="{{ item.seo.mode }}" href="{{ item.public_url }}">{{ icon(item.icon,18) }}{{ item.name }}</a>
-        {% endfor %}
+        {{ links }}
         {% if heading == 'QuickEvent' %}
         <a href="{{ url_for('quickevent_home', _anchor='guest-help') }}">{{ icon('help',18) }}Guest instructions</a>
         {% endif %}
@@ -61,11 +59,11 @@
 <nav class="mobile-dock" aria-label="Quick navigation">
   <a href="{{ '#primary-content' if is_home else url_for('home') }}"{% if is_home %} aria-current="location"{% endif %}>{{ icon('house') }}{{ dock_label('Home','होम') }}</a>
   <a href="{{ url_for('seo_info_all_tools') }}"{% if request.endpoint == 'seo_info_all_tools' %} aria-current="page"{% endif %}>{{ icon('grid') }}{{ dock_label('Tools','टूल') }}</a>
-  <a href="{{ registry['qr-scan'].public_url }}"{% if current_key == 'qr-scan' %} aria-current="page"{% endif %}>{{ icon('qr-scan') }}{{ dock_label('Scan','स्कैन') }}</a>
+  <a href="{{ registry['qr-scan'].public_url }}"{% if current_key == 'qr-scan' %} aria-current="page"{% endif %}>{{ icon('qr-scan') }}{{ dock_label('Scan QR','QR स्कैन') }}</a>
   {% if is_home %}
   <button type="button" id="dock-stars" aria-controls="qs-shortcuts">{{ icon('star') }}{{ dock_label('Favorites','पसंदीदा') }}</button>
   {% else %}
   <a href="{{ url_for('home', _anchor='qs-shortcuts') }}">{{ icon('star') }}{{ dock_label('Favorites','पसंदीदा') }}</a>
   {% endif %}
 </nav>
-<script src="{{ url_for('static', filename='js/navigation.js', v=7) }}" defer></script>
+{% if request.endpoint != "home" %}<script src="{{ url_for('static', filename='js/navigation.js', v=7) }}" defer></script>{% endif %}

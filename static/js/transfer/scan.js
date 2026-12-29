@@ -1,4 +1,4 @@
-// Never navigate to decoded URLs. Accept only an invitation for this origin.
+// Accept only fixed-format invitations for this origin.
 window.setupPairScanner = (accept, signal) => {
     const get = id => document.getElementById(id);
     const video = get("pairVideo");
@@ -52,6 +52,12 @@ window.setupPairScanner = (accept, signal) => {
                     const qr = decode(ctx.getImageData(0,0,w,h).data, w, h);
                     if (qr) {
                         stop();
+                        const multi = location.origin + (qr.data.startsWith(location.origin + "/transfer/live#") ? "/transfer/live#" : "/transfer/multi#");
+                        if (qr.data.startsWith(multi) && /^[a-f0-9]{32}\.[a-zA-Z0-9_-]{43}$/.test(qr.data.slice(multi.length))) {
+                            if (multi.endsWith("/transfer/multi#")) return accept("multi."+qr.data.slice(multi.length), true);
+                            location.assign(qr.data);
+                            return;
+                        }
                         const prefix = location.origin + "/receive#";
                         if (!qr.data.startsWith(prefix)) return note("Use a transfer QR from this site or enter the code below.");
                         return accept(qr.data.slice(prefix.length));

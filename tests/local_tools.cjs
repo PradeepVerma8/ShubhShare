@@ -56,6 +56,28 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, assert, size, slee
     await convert("compress")
     assert(await evaluate("filesSaved[3].size < pdf.size"))
     console.log("PDF merge, individual split, ZIP, size reduction and page counts passed")
+    await openPage("/converter?tool=pdf-image")
+    await evaluate(async () => {
+        const {jsPDF} = await toolLibrary("jspdf")
+        const doc = new jsPDF()
+        for (let page = 1; page <= 250; page++) doc.addPage()
+        const input = document.getElementById("fileInput")
+        const files = new DataTransfer()
+        files.items.add(new File([doc.output("blob")], "too-many.pdf", {type:"application/pdf"}))
+        const terminate = Worker.prototype.terminate
+        window.pdfWorkerReleased = false
+        Worker.prototype.terminate = function() {
+            window.pdfWorkerReleased = true
+            return terminate.call(this)
+        }
+        input.files = files.files
+        input.dispatchEvent(new Event("change", {bubbles:true}))
+    })
+    await wait("document.body.innerText.includes('250-page rendering limit')", "Page limit")
+    await wait("window.pdfWorkerReleased", "Rejected PDF worker cleanup")
+    assert(await evaluate("document.getElementById('convertNow').disabled"))
+    console.log("251-page PDF rejected and worker released")
+
     await openPage("/qr-generator?type=upi")
     await evaluate(() => {
         window.exportsSaved = []

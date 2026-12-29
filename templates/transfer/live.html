@@ -1,0 +1,37 @@
+{% from 'components/ui.html' import icon %}
+{% macro control(op,text,symbol) %}<button type="button" class="btn secondary" data-ms="{{ op }}">{{ icon(symbol,18) }}<span>{{ text }}</span></button>{% endmacro %}
+<section class="card card-body ms" id="msPanel">
+
+  <div id="msLive" hidden>
+    <div>
+
+      <strong id="msTime" hidden></strong><p id="msCount"></p>
+      <p id="msStatus" role="status"></p>
+      <div class="ms-row">{{ control('sound','Sound ON','play') }}{{ control('locked','Lock QR','shield') }}{{ control('open','Unlock QR','shield') }}{{ control('stop','Stop Sharing','close') }}</div>
+      <details><summary>Advanced settings</summary>
+        <label><input type="checkbox" id="msManual"> Manual approval</label>
+        <div class="ms-row"><label>Optional PIN <input id="msPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6-digit PIN"></label>
+        {{ control('settings','Set PIN','shield') }}{{ control('clear','Clear PIN','close') }}</div>
+        <p>Changing PIN clears pending requests.</p>
+        <div class="ms-row">{{ control('regenerate','Regenerate QR','convert') }}{{ control('extend','Extend by 5 Minutes','plus') }}{{ control('paused','Pause Joining','clock') }}</div>
+      </details>
+    </div>
+    <div><h3>Live transfer status</h3><p id="msStats"></p>
+      <div id="msNotice" role="log" aria-live="polite"></div>
+      <div id="msBulk" class="ms-row">{{ control('approveAll','Approve All','check') }}{{ control('rejectAll','Reject All Pending','close') }}</div>
+      <div id="msPeople"></div>
+      <template id="msPerson"><article><strong></strong><p></p><progress max="100" aria-label="Verified bytes"></progress><div class="ms-row">{{ control('approve','Approve','check') }}{{ control('reject','Reject','close') }}</div><details><summary>Advanced settings</summary>{{ control('remove','Remove Receiver','close') }}</details></article></template>
+    </div>
+  </div>
+  <p>Up to 10 devices can scan this QR. Connected devices receive all files you send in this session.</p>
+  <details>
+    <summary>{{ icon('shield',18) }} Your Files Stay Yours</summary>
+    <p>Your files are encrypted during transfer and are not stored on our servers. Temporary sharing data is automatically cleared after the session ends.</p>
+    <div class="ms-row">
+      {% for symbol,label in [('shield','Encrypted Transfer'),('file','Zero File Storage'),('check','Automatic Cleanup'),('qr','Up to 10 Devices'),('clock','10-Minute QR')] %}
+      <small>{{ icon(symbol,16) }} {{ label }}</small>
+      {% endfor %}
+    </div>
+  </details>
+  <p>Direct connections may share network addresses with the other device.</p>
+</section>

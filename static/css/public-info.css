@@ -33,6 +33,7 @@
 #privacy-controls button:hover {border-color:var(--primary-2)}
 .notice-buttons {margin-top:14px}
 #choice-status:empty {margin:0}
+.guide-reserve { min-height:300px; display:flow-root; }
 .guide-sponsor {text-align:center; margin-block:64px}
 #guide-unit {margin-block:48px; padding-block:28px; border-block:1px solid var(--border)}
 #guide-unit small {display:block; margin-bottom:20px; color:var(--muted)}

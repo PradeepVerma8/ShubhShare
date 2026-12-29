@@ -1,4 +1,5 @@
 export const $ = id=>document.getElementById(id)
+export const counted = (n,word)=>n+" "+word+(n===1?"":"s")
 export const {mode,ref}=$("primary-content").dataset
 export const panel=$("panel"), out=$("results"), msg=$("message")
 export function node(tag,text="",cls="") {

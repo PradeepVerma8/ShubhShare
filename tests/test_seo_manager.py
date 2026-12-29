@@ -31,6 +31,16 @@ class Manager(unittest.TestCase):
         from config import seo_manager
         self.seo = seo_manager
 
+    def test_sitemap_reuses_supplied_registry(self):
+        with self.app.test_request_context("/", base_url=self.base):
+            with patch.object(self.seo, "origin", wraps=self.seo.origin) as origin:
+                expected = self.seo.sitemap()
+                origin.assert_called_once_with()
+            pages = self.seo.registry()
+            with patch.object(self.seo, "registry", side_effect=AssertionError("duplicate registry build")):
+                self.assertEqual(self.seo.sitemap(pages), expected)
+                self.assertEqual(self.seo.sitemap({})["count"], 0)
+
     def get(self, path):
         return self.client.get(path, base_url=self.base)
 

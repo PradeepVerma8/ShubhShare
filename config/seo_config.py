@@ -724,7 +724,7 @@ SEO_INFO_PAGES = {
         "faqs": [
             ("What is SHUBH SHARE?", "An independent set of six online tools for temporary transfers, document scanning, QR codes, file conversion, portrait layouts and event galleries."),
             ("Is SHUBH SHARE free to use?", "The tools here have no checkout or payment step. Your network, printing and Google Drive storage may have separate costs."),
-            ("Do I need an account?", "The five browser and transfer tools work without sign-in. QuickEvent organizers connect Google Drive. Invited guests use the link and PIN."),
+            ("Do I need an account?", "The five browser and transfer tools work without sign-in. QuickEvent organizers connect Google Drive. Guests open the invitation. A PIN is required for a protected gallery unless the session is already unlocked."),
             ("How does file transfer work?", "Connect both browsers over HTTPS. A private sender QR carries the invitation and secret key. For code pairing, enter the six digits on the receiver and select Connect Device. Upload Files sends an encrypted copy. Download on the receiving device."),
             ("How long are transferred files available?", "Until download confirmation, cancellation or 30 minutes of inactivity. Check that the saved copy opens before deleting the original."),
             ("Can the devices use different networks?", "Yes, when both can reach the same public HTTPS site. A localhost address belongs to the device that opens it."),

@@ -22,11 +22,6 @@
         data-csrf="{{ session['quickevent_csrf'] }}"
         data-login="{{ url_for('quickevent_admin_login' if session.get('quickevent_admin') else 'quickevent_home', expired=1) }}"></script>
 {% endif %}
-{# Manual guide placements already have a consent-controlled loader. #}
-{% if not private_seo and not placement %}
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1435470932355467"
-     crossorigin="anonymous"></script>
-{% endif %}
 <title>{{ page.title }}</title>
 <meta name="description" content="{{ page.description }}">
 <meta name="robots" content="{{ 'noindex,nofollow,noarchive' if private_seo else page.robots }}">

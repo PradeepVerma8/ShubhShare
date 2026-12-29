@@ -72,5 +72,6 @@
     if ("ResizeObserver" in window) new ResizeObserver(scheduleUpdate).observe(document.body);
     const toast = document.querySelector(".toast-region");
     if (toast) new MutationObserver(scheduleUpdate).observe(toast, { childList: true });
-    updatePosition();
+    // CSS already hides the button at the top. The initial ResizeObserver
+    // notification and pageshow cover first layout and history restoration.
 })();

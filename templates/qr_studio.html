@@ -2,10 +2,9 @@
 <html lang="en" data-theme="dark">
 <head>
 {% include "components/seo_head.html" %}
-<script src="/static/js/theme.js?v=3"></script>
-{% for css in ['style','quickqr','seo-content','site-footer','platform','workspace','qr-studio'] %}<link rel="stylesheet" href="/static/css/{{ css }}.css">{% endfor %}
+{% import "components/tool_assets.html" as assets %}
+{{ assets.head("qr") }}
 <meta name="qr-csrf" content="{{ csrf_value() }}">
-{% include "components/mobile_styles.html" %}
 </head>
 {% from 'components/ui.html' import icon %}
 <body class="page-enter">
@@ -27,6 +26,7 @@
 <output role="status" id="message"></output>
 <div id="results" class="stack"></div>
 </section>
+{% include "components/qr_notes.html" %}
 {% if mode != 'access' %}{% include "components/qr_directory.html" %}{% endif %}
 </main>
 <template id="studioIcons">{% for k in ['arrow','check','copy','download','close','print','delete','plus','camera','search','upload','clock','file','settings','user','back','star','shield','qr'] %}<span data-icon="{{ k }}">{{ icon(k,18) }}</span>{% endfor %}</template>
@@ -35,7 +35,7 @@
 <script src="/static/vendor/qr-code-styling/qr-code-styling.js"></script>
 <script src="/static/js/tool-libraries.js?v=2"></script>
 <script src="/static/js/qr-vcard.js"></script>
-<script type="module" src="/static/js/qr-{{ 'local' if mode in ['doctor','safety-scanner','print-studio'] else 'hosted' }}.js"></script>
+<script type="module" src="/static/js/qr-{{ 'local' if mode in ['doctor','safety-scanner','print-studio'] else 'hosted' }}.js?v=3"></script>
 {% endif %}
 {% include "components/site_footer.html" %}
 </body></html>

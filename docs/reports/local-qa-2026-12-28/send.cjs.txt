@@ -1,0 +1,45 @@
+const {chromium}=require('playwright-core'),{spawn,execFileSync}=require('child_process'),fs=require('fs');
+(async()=>{
+const server=spawn('.venv/Scripts/python.exe',['-c',`import sys,os
+sys.path.insert(0,"tests")
+import transfer_server
+from jinja2 import ChoiceLoader, FileSystemLoader, PrefixLoader
+orig=transfer_server.PublicSite.setUp
+def setup(self):
+ orig(self)
+ if "${process.argv[2]}"=="base":
+  self.app.jinja_loader=ChoiceLoader([PrefixLoader({"components": FileSystemLoader(r"${__dirname}")}),self.app.jinja_loader])
+transfer_server.PublicSite.setUp=setup
+transfer_server.run()`],{env:{...process.env,TEST_PUBLIC_PAGES:'1'}})
+server.stderr.pipe(process.stderr)
+try{
+const url='https://127.0.0.1:'+JSON.parse(await new Promise(r=>server.stdout.once('data',r)))[0]
+const browser=await chromium.launch({channel:'chrome',args:['--disable-extensions --proxy-server=http://127.0.0.1:1','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']})
+const page=await browser.newPage({ignoreHTTPSErrors:true})
+
+let baseline=false
+await page.route('**/*',r=>{
+  if(!r.request().url().startsWith(url+"/"))return r.abort()
+  if(baseline && r.request().url().includes("tools-transfer.")) return r.fulfill({path:"static/css/tools-transfer.ded3d88e3834ddd1.css",contentType:"text/css"})
+  return r.continue()
+})
+await page.addInitScript(()=>{
+ window.shifts=[]
+ new PerformanceObserver(l=>l.getEntries().forEach(e=>{
+  if (!e.hadRecentInput) shifts.push([e.value,e.sources.map(x=>x.node?.className)])
+ })).observe({type:'layout-shift',buffered:true})
+})
+await page.goto(url)
+for(const w of [390,768,1440])for(const theme of ["dark","light"])for(const base of [true,false]){
+ baseline=base
+ await page.evaluate(t=>localStorage.setItem("quickshare-theme",t),theme)
+ await page.setViewportSize({width:w,height:850})
+ await page.goto(url+"/send")
+ await page.waitForSelector("#workspace:visible")
+ await page.waitForTimeout(500)
+ console.log(w,theme,base,JSON.stringify(await page.evaluate(()=>[document.documentElement.scrollWidth,workspace.offsetHeight,shifts])))
+ await page.screenshot({path:__dirname+"/send"+w+theme+base+".png"})
+}
+await browser.close()
+}finally{server.stdin.end()}
+})().catch(e=>{console.error(e);process.exit(1)})

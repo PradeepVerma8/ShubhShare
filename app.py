@@ -304,22 +304,14 @@ def _footer_profiles():
     return links
 
 
-def _all_seo_pages():
-    pages = {}
-    pages.update(SEO_TOOL_PAGES)
-    pages.update(SEO_INFO_PAGES)
-    pages.update(SEO_GUIDES)
-    return pages
-
-
 def _page_path(slug, kind=None):
     if kind == "article":
         return "/guides/" + slug
     return "/" + slug
 
 
-def _build_structured_data(page, canonical_url, breadcrumbs):
-    site_url = get_site_base_url() + "/"
+def _build_structured_data(page, canonical_url, breadcrumbs, base_url):
+    site_url = base_url + "/"
     graph = [{
         "@type": "WebSite",
         "@id": site_url + "#website",
@@ -362,7 +354,7 @@ def _build_structured_data(page, canonical_url, breadcrumbs):
                     "@type": "ListItem",
                     "position": position,
                     "name": crumb["label"],
-                    "item": get_site_base_url() + crumb["url"],
+                    "item": base_url + crumb["url"],
                 }
                 for position, crumb in enumerate(breadcrumbs, start=1)
             ],
@@ -394,13 +386,14 @@ def _decorate_seo_page(slug, page, path=None, canonical_path=None):
     base_url = get_site_base_url()
     if page.get("kind") == "article":
         result.update(article_dates(slug, page))
-    settings = seo.apply_page(result, canonical_path) if not private_page() else {}
+    private = private_page()
+    settings = seo.apply_page(result, canonical_path) if not private else {}
     enabled = public_indexing() and settings.get("index", True)
     if slug in publishing.POLICIES and not publishing.notice()["ready"]:
         enabled = False
 
     result["robots"] = public_robots(enabled)
-    if private_page():
+    if private:
         result["robots"] = "noindex,nofollow,noarchive"
         # Saved tool presets may reference their clean public landing page.
         presets = {"/converter": {"tool"}, "/passport": {"tab"}, "/qr-generator": {"tab", "type"}}
@@ -425,10 +418,14 @@ def _decorate_seo_page(slug, page, path=None, canonical_path=None):
         crumbs.append({"label": page["h1"], "url": canonical_path})
     result["breadcrumbs"] = crumbs if len(crumbs) > 1 else []
 
-    all_pages = _all_seo_pages()
     related_pages = []
     for related_slug in page.get("related", []):
-        related = all_pages.get(related_slug)
+        # Preserve the guide > info > tool precedence without copying the catalogs.
+        related = SEO_GUIDES.get(related_slug, SEO_INFO_PAGES.get(related_slug, SEO_TOOL_PAGES.get(related_slug)))
+        # Merge and Split link to the compressor itself, even though the
+        # compression guide now shares the tool's slug.
+        if related_slug == "compress-pdf" and page.get("kind") == "tool":
+            related = SEO_TOOL_PAGES[related_slug]
         if not related:
             continue
         related_pages.append({
@@ -436,9 +433,9 @@ def _decorate_seo_page(slug, page, path=None, canonical_path=None):
             "description": related["description"],
             "url": _page_path(related_slug, related.get("kind")),
         })
-    result["related_pages"] = seo.related(canonical_path, settings, related_pages) if not private_page() else related_pages
+    result["related_pages"] = seo.related(canonical_path, settings, related_pages) if not private else related_pages
     result["structured_data"] = (
-        _build_structured_data(result, result["canonical_url"], result["breadcrumbs"])
+        _build_structured_data(result, result["canonical_url"], result["breadcrumbs"], base_url)
         if enabled and result["canonical_url"] and settings.get("schema", True)
         else None
     )
@@ -462,19 +459,8 @@ def _shared_seo_page():
             "related": [],
         }
         return _decorate_seo_page("quickevent", page, path=path, canonical_path=path)
-    if path == "/converter":
-        page = SEO_TOOL_PAGES["image-converter"]
-        return _decorate_seo_page(
-            "image-converter", page, path=path, canonical_path="/image-converter"
-        )
-    if path == "/passport":
-        page = SEO_TOOL_PAGES["passport-size-photo-maker"]
-        return _decorate_seo_page(
-            "passport-size-photo-maker",
-            page,
-            path=path,
-            canonical_path="/passport-size-photo-maker",
-        )
+    # Converter and passport routes already supply the selected preset as
+    # seo_page. Decorating a default here would also overwrite its SEO flags.
     if path in PRIVATE_INDEX_PATHS or any(path.startswith(prefix) for prefix in PRIVATE_INDEX_PREFIXES):
         title = {
             "/send": "Send Files",
@@ -517,6 +503,19 @@ def _shared_seo_page():
     }
 
 
+@lru_cache(maxsize=2)
+def _menu_links(icons, visible_keys):
+    # Only startup registry fields and SVGs belong here. Keep the restricted
+    # transfer registry separate and render request-dependent links in site_nav.
+    render = icons.module.menu_links
+    registry = {key: TOOLS[key] for key in visible_keys}
+    return {heading: render(keys, registry) for heading, keys in MENU.items()}
+
+
+def _public_menu_links(registry):
+    return _menu_links(app.jinja_env.get_template("components/ui.html"), tuple(registry))
+
+
 @app.context_processor
 def inject_seo_context():
     policy = publishing.notice()
@@ -538,6 +537,7 @@ def inject_seo_context():
         "seo_meta": _shared_seo_page(),
         "registry": {k:v for k,v in TOOLS.items() if k != "analytics"} if request.endpoint in TRANSFER_ENDPOINTS else TOOLS,
         "tool_menu": MENU,
+        "public_menu_links": _public_menu_links,
         "current_key": next((k for k, t in TOOLS.items() if request.path in (t["route"], t["public_url"])), ""),
         "google_site_verification": os.environ.get("GOOGLE_SITE_VERIFICATION", "").strip(),
         "bing_site_verification": os.environ.get("BING_SITE_VERIFICATION", "").strip(),
@@ -759,9 +759,22 @@ def quickevent_forbidden(error):
     ), 403
 
 
+@lru_cache(maxsize=1)
+def _public_tool_cards(template, icons):
+    # Only the startup registry and SVG macro enter this fragment. No request
+    # context, session, SEO settings or surrounding page HTML is retained.
+    module = template.make_module({"tools": TOOLS, "icon": icons.module.icon}, shared=True)
+    return module.cards(), module.cards(True)
+
+
 @app.route("/")
 def home():
-    return render_template("home.html", tools=TOOLS)
+    # Template identity changes when the Jinja loader reloads either file.
+    get_template = app.jinja_env.get_template
+    primary, extra = _public_tool_cards(
+        get_template("components/home_tools.html"), get_template("components/ui.html")
+    )
+    return render_template("home.html", tools=TOOLS, primary_cards=primary, extra_cards=extra)
 
 
 @app.route("/how-it-works")
@@ -940,8 +953,17 @@ def compress_public(response):
     asset = request.endpoint == "static" and response.mimetype in {
         "text/css", "application/javascript", "text/javascript", "image/svg+xml"
     }
-    public_home = request.endpoint == "home" and not session and not request.query_string
-    if not (asset or public_home) or response.status_code not in (200, 304):
+    # Only anonymous, clean URLs with public, token-free markup. In particular
+    # exclude QR workspaces, support forms, transfer pages and event sessions.
+    endpoint = request.endpoint or ""
+    public_html = (
+        response.mimetype == "text/html" and not request.query_string and not session
+        and not response.cache_control.private and "Set-Cookie" not in response.headers
+        and (endpoint in {"home", "how_it_works", "seo_guide", "converter", "passport"}
+             or endpoint.startswith("seo_info_") and request.path.strip("/") not in support.FORMS
+             or endpoint.startswith("seo_tool_") and request.path not in QR_PAGES)
+    )
+    if not (asset or public_html) or response.status_code not in (200, 304):
         return
     response.vary.add("Accept-Encoding")
     if (request.method != "GET" or response.status_code != 200 or request.headers.get("Range")
@@ -951,6 +973,9 @@ def compress_public(response):
     if asset:
         etag, _ = response.get_etag()
         file = getattr(response.response, "file", None)
+        # Gunicorn wraps send_file streams in FileWrapper.filelike.
+        if file is None:
+            file = getattr(response.response, "filelike", None)
         filename = getattr(file, "name", None)
         if not etag or not isinstance(filename, str):
             return
@@ -1006,6 +1031,9 @@ def security_headers(response):
         long_lived = request.path.startswith(("/static/vendor/", "/static/quickevent/"))
         response.headers["Cache-Control"] = "public, max-age=604800" if long_lived else "public, max-age=300"
 
+        if re.fullmatch(r"/static/(css|js)/(?:home|tools-[a-z]+)[.][0-9a-f]{16}[.]\1", request.path):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+
     seo.apply_images(response)
     compress_public(response)
     return response
@@ -1021,11 +1049,14 @@ if __name__ == "__main__":
     print(f"         {SITE_NAME} SERVER")
     print("====================================")
     print("Laptop: http://127.0.0.1:5000")
-    print(f"Local Network: http://{get_ip()}:5000")
+    bind_host = "127.0.0.1" if TUNNEL_HOST else os.environ.get("QUICKSHARE_BIND_HOST", "0.0.0.0")
+    if bind_host == "0.0.0.0":
+        print(f"Local Network: http://{get_ip()}:5000")
 
     if PUBLIC_URL:
-        print("Mode: ONLINE")
-        print(f"Public Website: {PUBLIC_URL}")
+        print(f"Configured public URL (availability unverified): {PUBLIC_URL}")
+        if TUNNEL_HOST:
+            print("For public access, run Start_Public_QuickShare.bat and keep it open.")
     else:
         print("Mode: LOCAL")
     print("File transfers require HTTPS.")
@@ -1036,7 +1067,7 @@ if __name__ == "__main__":
     print("====================================\n")
 
     app.run(
-        host="127.0.0.1" if TUNNEL_HOST else os.environ.get("QUICKSHARE_BIND_HOST", "0.0.0.0"),
+        host=bind_host,
         port=5000,
         debug=False,
         threaded=True,

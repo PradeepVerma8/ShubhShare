@@ -30,6 +30,7 @@ def destination(value):
         url = urlsplit(value)
         host = url.hostname or ""
         check(url.scheme == "https" and url.port in (443, None) and url.username is None
+              and len(host) <= 253 and url.netloc.lower() in (host, host + ":443")
               and re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", host)
               and not host.endswith((".local", ".internal", ".localhost", ".lan"))
               and not re.search(r"[\s\\\x00-\x1f\x7f]|%0[ad]", value, re.I),
@@ -55,8 +56,10 @@ def requirements(rows):
         maximum = number(row, "max", 1, 2048)
         result.append(dict(name=text(row, "name", 70, True), format=fmt, max=maximum,
                            min=number(row, "min", 0, maximum), required=row.get("required") is True,
-                           width=number(row, "width", 0, 4000), height=number(row, "height", 0, 4000),
-                           pages=number(row, "pages", 1, 30, 10), instructions=text(row, "instructions", 400),
+                           width=0 if fmt == "PDF" else number(row, "width", 0, 4000),
+                           height=0 if fmt == "PDF" else number(row, "height", 0, 4000),
+                           pages=number(row, "pages", 1, 30, 10) if fmt == "PDF" else 10,
+                           instructions=text(row, "instructions", 400),
                            filename=text(row, "filename", 70)))
     return result
 
@@ -94,8 +97,13 @@ def config(db, owner, kind, data):
             return {"format": text(data, "format", 8)}
         return {"message": text(data, "message", 4000, True)}
     if kind == "dynamic":
-        fallback = text(data, "fallback", 1800)
-        later = text(data, "later", 1800)
+        def address(obj, key, required=False):
+            value = text(obj, key, 1800, required)
+            check(value == obj.get(key, ""), "Remove spaces or control characters from the address.")
+            return destination(value) if value else ""
+
+        fallback = address(data, "fallback")
+        later = address(data, "later")
         switch = number(data, "switch")
         check(bool(later) == bool(switch), "Set both the scheduled URL and time.")
         schedule = data.get("schedule", [])
@@ -106,10 +114,10 @@ def config(db, owner, kind, data):
             check(isinstance(change, dict))
             when = number(change, "at", 1)
             check(previous and when > previous, "Enter destinations in chronological order.")
-            changes.append(dict(at=when, url=destination(text(change, "url", 1800, True))))
+            changes.append(dict(at=when, url=address(change, "url", True)))
             previous = when
-        return dict(url=destination(text(data, "url", 1800, True)), schedule=changes,
-                    fallback=fallback and destination(fallback), later=later and destination(later), switch=switch)
+        return dict(url=address(data, "url", True), schedule=changes,
+                    fallback=fallback, later=later, switch=switch)
     if kind == "smart-event":
         event = text(data, "event", 100)
         if event:

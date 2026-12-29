@@ -912,12 +912,6 @@
         }
     }
 
-    function formatSize(bytes) {
-        if (bytes < 1024) return bytes + " B";
-        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-        return (bytes / (1024 * 1024)).toFixed(2) + " MB";
-    }
-
     function bindCustomization() {
         // Bulk generation shares the style settings with the single generator.
         const styleChanged = () => {
@@ -1063,6 +1057,13 @@
         button.append(icon.cloneNode(true), label);
     }
 
+    function scanContent(value) {
+        const content = document.createElement("pre");
+        content.className = "scan-result-content";
+        content.textContent = value;
+        return content;
+    }
+
     function setScanResult(payload) {
         state.scanResult = payload;
         const type = detectQRType(payload);
@@ -1094,19 +1095,14 @@
         } else if (type === "Phone" && /^tel:\+?\d{5,15}$/i.test(payload)) {
             const number = payload.slice(4);
             state.scanResult = number;
-            const content = document.createElement("pre");
-            content.className = "scan-result-content";
-            content.textContent = number;
+            const content = scanContent(number);
             const link = document.createElement("a");
             link.className = "btn secondary";
             link.href = "tel:" + number;
             resultAction(link, "qrOpenIcon", "Open dialpad");
             body.append(content, link);
         } else if (type === "URL") {
-            const content = document.createElement("pre");
-            content.className = "scan-result-content";
-            content.textContent = payload;
-            body.appendChild(content);
+            body.appendChild(scanContent(payload));
             const button = document.createElement("button");
             button.type = "button";
             button.className = "btn secondary";
@@ -1123,10 +1119,7 @@
             grid.innerHTML = '<div class="scan-detail"><span>UPI ID</span><strong>' + escapeHtml(params.get("pa") || "") + '</strong></div><div class="scan-detail"><span>Payee name</span><strong>' + escapeHtml(params.get("pn") || "") + '</strong></div><div class="scan-detail"><span>Amount</span><strong>' + escapeHtml(params.get("am") || "Not specified") + '</strong></div>';
             body.appendChild(grid);
         } else if (type === "Contact") {
-            const content = document.createElement("pre");
-            content.className = "scan-result-content";
-            content.textContent = payload;
-            body.appendChild(content);
+            body.appendChild(scanContent(payload));
             const button = document.createElement("button");
             button.type = "button";
             button.className = "btn secondary";
@@ -1134,10 +1127,7 @@
             button.addEventListener("click", () => downloadBlob(new Blob([payload], { type: "text/vcard" }), "QuickQR_Contact.vcf"));
             body.appendChild(button);
         } else {
-            const content = document.createElement("pre");
-            content.className = "scan-result-content";
-            content.textContent = payload;
-            body.appendChild(content);
+            body.appendChild(scanContent(payload));
         }
         document.getElementById("scanResultCard").hidden = false;
         document.getElementById("qrScanStatus").textContent = "QR code scanned successfully.";

@@ -11,12 +11,12 @@
             ...algorithm, modulusLength:3072, publicExponent:new Uint8Array([1,0,1])
         }, false, ["encrypt","decrypt"]);
         const {n} = await crypto.subtle.exportKey("jwk", pair.publicKey);
-        const {id} = await api("/transfer/request-access", {publicKey:n, batch});
+        const {id, batch:assigned} = await api("/transfer/request-access", {publicKey:n, batch});
         return {
             id,
             async open(envelope) {
                 const bytes = Uint8Array.from(atob(envelope.replace(/-/g,"+").replace(/_/g,"/")), c=>c.charCodeAt(0));
-                const raw = await crypto.subtle.decrypt({name:algorithm.name, label:label(room,batch,id)}, pair.privateKey, bytes);
+                const raw = await crypto.subtle.decrypt({name:algorithm.name, label:label(room,batch || assigned,id)}, pair.privateKey, bytes);
                 try { return await SealedFiles.readKey(new TextDecoder().decode(raw)); }
                 finally { new Uint8Array(raw).fill(0); }
             }

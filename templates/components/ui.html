@@ -99,3 +99,10 @@
   {% if answer is not none %}<p>{{ answer }}</p>{% else %}{{ caller() }}{% endif %}
 </details>
 {%- endmacro %}
+
+{% macro menu_links(keys, registry) -%}
+{% for key in keys if key in registry %}
+        {% set item = registry[key] %}
+        <a class="tone-{{ item.color }}" data-tool-id="{{ key }}" data-mode="{{ item.seo.mode }}" href="{{ item.public_url }}">{{ icon(item.icon,18) }}{{ item.name }}</a>
+        {% endfor %}
+{%- endmacro %}

@@ -1,0 +1,23 @@
+﻿import os,sys,subprocess,socket,tempfile,pathlib
+import psycopg
+bin=pathlib.Path('local/aws-test/node_modules/@embedded-postgres/windows-x64/native/bin').resolve()
+with socket.socket() as sock:
+ sock.bind(('127.0.0.1',0))
+ port=sock.getsockname()[1]
+with tempfile.TemporaryDirectory() as folder:
+ root=pathlib.Path(folder)
+ data=root/'data'
+ def run(*args):subprocess.run(args,check=True,stdout=open(pathlib.Path(__file__).with_suffix(".out"),"ab"),stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
+ run(bin/'initdb.exe','-D',data,'-U','postgres','-A','trust','--no-locale','-E','UTF8','--no-sync')
+ def pg(*args):run(bin/'pg_ctl.exe','-D',data,'-w',*args)
+ pg('-l',root/'server.log','-o',f'-h 127.0.0.1 -p {port} -F','start')
+ try:
+  url=f'postgresql://postgres@127.0.0.1:{port}/'
+  with psycopg.connect(url+'postgres',autocommit=True) as c:
+   c.execute('CREATE DATABASE recovery')
+   c.execute('CREATE DATABASE store')
+  os.environ.update(SS_LOCAL_PG_PORT=str(port), QE_RECOVERY_TEST_POSTGRES=url+'recovery',QE_DISPOSABLE_POSTGRES_URL=url+'store',PYTHON_DOTENV_DISABLED='1', PYTHONPATH='tests;'+os.environ['PYTHONPATH'])
+  run(sys.executable,'-B','-m','unittest','-v','test_aws.Deployment.test_postgres','test_drive_recovery.RecoveryTests.test_postgres_recovery','test_drive_store.StoreTests.test_postgres')
+ finally:pg('-m','fast','stop')
+
+

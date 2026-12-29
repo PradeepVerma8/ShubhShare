@@ -38,7 +38,7 @@ def origin():
 def registry():
     pages = {"/": dict(HOME_PAGE, kind="home"), "/quickevent": dict(
         h1="QuickEvent", kind="tool", title=f"QuickEvent – Share Event Photos and Videos | {SITE_NAME}",
-        description="Create a private event gallery with your own albums and event details. Share photos and videos with guests using a QR code and PIN.")}
+        description="Create an event gallery with your own albums. Invite guests by link or QR code and choose whether to require an event PIN.")}
     pages.update({p: TOOLS[p.split("/")[-1]]["seo"] for p in PUBLIC})
     for prefix, group in (("/", SEO_TOOL_PAGES), ("/", SEO_INFO_PAGES), ("/guides/", SEO_GUIDES)):
         for slug, item in group.items():
@@ -173,10 +173,11 @@ def metadata(page, path, item):
 def apply_page(page, path):
     config = store.config()
     item = config["pages"].get(path, {})
-    if path not in registry():
+    pages = registry()
+    if path not in pages:
         g.seo_noindex = True
         return {"index": False}
-    if item.get("canonical") and (item["canonical"] not in registry() or
+    if item.get("canonical") and (item["canonical"] not in pages or
                                   eligible(item["canonical"], publishing.notice()["ready"], config)):
         item = {**item, "canonical": path}
     page.update(metadata(page, path, item))
@@ -270,18 +271,21 @@ def serialize(entries, version):
     return data, errors, store.now()
 
 
-def sitemap():
+def sitemap(pages=None):
+    base_url = origin()
     ready = publishing.notice()["ready"]
     config = store.config()
     excluded = {p: "Restricted route or prefix" for p in PRIVATE}
     excluded.update({p: "Alias or private workspace" for p in ["/scanner", "/qr-generator", "/converter", "/passport"]})
     entries = []
     failures = store.read("scan_failures", {})
-    if (failures.get("origin") == origin() and failures.get("version") == config["version"]
+    if (failures.get("origin") == base_url and failures.get("version") == config["version"]
             and failures.get("until", 0) > time.time()):
         excluded.update(failures.get("paths", {}))
-    adapter = current_app.url_map.bind(origin()[8:], url_scheme="https") if has_app_context() else None
-    for p, page in registry().items():
+    adapter = current_app.url_map.bind(base_url[8:], url_scheme="https") if has_app_context() else None
+    if pages is None:
+        pages = registry()
+    for p, page in pages.items():
         if adapter:
             try:
                 endpoint, _ = adapter.match(p, method="GET")
@@ -297,7 +301,7 @@ def sitemap():
             excluded[p] = reason
         else:
             date = article_dates(p[8:], page)["updated"] if p.startswith("/guides/") else ""
-            entries.append((origin() + p, date))
+            entries.append((base_url + p, date))
     xml, errors, generated = serialize(tuple(entries), config["version"])
     return dict(xml=xml, errors=errors, generated=generated, excluded=excluded, count=len(entries))
 
@@ -334,7 +338,7 @@ def state(days):
     from config import seo_google
     pages = registry()
     config = store.config()
-    report = sitemap()
+    report = sitemap(pages)
     report["xml"] = report["xml"].decode()
     result = {}
     for path, page in pages.items():
@@ -383,10 +387,13 @@ def action():
                 raise ValueError(" ".join(result["errors"]))
             return jsonify(ok=True)
         if name.startswith("google_"):
-            if name == "google_submit" and (not indexing_enabled() or not publishing.production_origin(current_app, request)
-                                            or sitemap()["errors"]):
+            if name == "google_submit" and not (indexing_enabled() and publishing.production_origin(current_app, request)):
                 raise ValueError("Enable and validate the production sitemap first.")
-            paths = set(registry()) - set(sitemap()["excluded"])
+            pages = registry()
+            report = sitemap(pages)
+            if name == "google_submit" and report["errors"]:
+                raise ValueError("Enable and validate the production sitemap first.")
+            paths = set(pages) - set(report["excluded"])
             if name == "google_inspect" and not (indexing_enabled() and publishing.production_origin(current_app, request)):
                 raise ValueError("Inspection requires the published production origin.")
             return jsonify(seo_google.action(name[7:], data, paths))

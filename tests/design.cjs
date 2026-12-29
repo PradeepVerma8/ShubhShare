@@ -21,7 +21,8 @@ require("./transfer_browser.cjs")(async ({openPage,size,evaluate,shot,assert,sen
                 missing:[...document.images].filter(i=>i.complete&&!i.naturalWidth).map(i=>i.src),
                 grid:[...document.querySelectorAll(".qs-item:not([hidden])")].map(a=>a.dataset.key).join()
             }))
-            const order = w < 760 ? "scan,pdf-merge,qr,convert,qr-scan,photo" : "scan,pdf-merge,convert,qr,qr-scan,photo"
+            // The directory now has six primary and three secondary shortcuts at every breakpoint.
+            const order = "scan,pdf-merge,image-compressor,image-resizer,qr,photo,pdf-compress,image-converter,qr-scan"
             if(state.dock !== (w < 760 ? 4 : 0)||state.overflow>0||state.missing.length||state.grid!==order) failed.push([w,state])
             await shot(theme+w+(h===920?"tall":""))
             if([390,1440].includes(w) && h!==920) {

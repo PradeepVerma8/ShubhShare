@@ -1438,6 +1438,14 @@
         updateButtons();
     }
 
+    async function encodeEditedCanvas(canvas, mime) {
+        try {
+            return await canvasBlob(canvas, mime, 0.92);
+        } finally {
+            clearCanvas(canvas);
+        }
+    }
+
     function canvasBlob(canvas, mime, quality) {
         return new Promise((resolve, reject) => {
             canvas.toBlob((blob) => {
@@ -1652,6 +1660,22 @@
         });
     }
 
+    function drawCutMarks(context, x, y, width, height, scaleX) {
+        const mark = Math.max(2, scaleX * 1.5);
+        context.strokeStyle = "#202938";
+        context.lineWidth = Math.max(0.35, scaleX * 0.12);
+        context.beginPath();
+        context.moveTo(x - mark, y); context.lineTo(x - 1, y);
+        context.moveTo(x, y - mark); context.lineTo(x, y - 1);
+        context.moveTo(x + width + 1, y); context.lineTo(x + width + mark, y);
+        context.moveTo(x + width, y - mark); context.lineTo(x + width, y - 1);
+        context.moveTo(x - mark, y + height); context.lineTo(x - 1, y + height);
+        context.moveTo(x, y + height + 1); context.lineTo(x, y + height + mark);
+        context.moveTo(x + width + 1, y + height); context.lineTo(x + width + mark, y + height);
+        context.moveTo(x + width, y + height + 1); context.lineTo(x + width, y + height + mark);
+        context.stroke();
+    }
+
     function drawPassportSheetPage(context, canvasWidth, canvasHeight, layout, image, pageIndex) {
         const scaleX = canvasWidth / layout.paperWidth;
         const scaleY = canvasHeight / layout.paperHeight;
@@ -1669,19 +1693,7 @@
                 context.strokeRect(x, y, width, height);
             }
             if (layout.cutLines) {
-                const mark = Math.max(2, scaleX * 1.5);
-                context.strokeStyle = "#202938";
-                context.lineWidth = Math.max(0.35, scaleX * 0.12);
-                context.beginPath();
-                context.moveTo(x - mark, y); context.lineTo(x - 1, y);
-                context.moveTo(x, y - mark); context.lineTo(x, y - 1);
-                context.moveTo(x + width + 1, y); context.lineTo(x + width + mark, y);
-                context.moveTo(x + width, y - mark); context.lineTo(x + width, y - 1);
-                context.moveTo(x - mark, y + height); context.lineTo(x - 1, y + height);
-                context.moveTo(x, y + height + 1); context.lineTo(x, y + height + mark);
-                context.moveTo(x + width + 1, y + height); context.lineTo(x + width + mark, y + height);
-                context.moveTo(x + width, y + height + 1); context.lineTo(x + width, y + height + mark);
-                context.stroke();
+                drawCutMarks(context, x, y, width, height, scaleX);
             }
         });
     }
@@ -2411,12 +2423,7 @@
         const canvas = await getEditedCanvas(false);
         const dimensions = { width: canvas.width, height: canvas.height };
         const mime = dom.outputFormat.value;
-        let blob;
-        try {
-            blob = await canvasBlob(canvas, mime, 0.92);
-        } finally {
-            clearCanvas(canvas);
-        }
+        const blob = await encodeEditedCanvas(canvas, mime);
         if (!operation.isCurrent()) return;
         replaceOutput(blob, mime, `${dimensions.width} × ${dimensions.height} px · ${humanBytes(blob.size)}`);
         operation.finish();
@@ -2465,12 +2472,7 @@
         const operation = startOperation("Resizing photo...");
         const { canvas, source, target } = makeResizedCanvas();
         const mime = dom.outputFormat.value;
-        let blob;
-        try {
-            blob = await canvasBlob(canvas, mime, 0.92);
-        } finally {
-            clearCanvas(canvas);
-        }
+        const blob = await encodeEditedCanvas(canvas, mime);
         if (!operation.isCurrent()) return;
         const message = `${source.width} × ${source.height} px → ${target.width} × ${target.height} px · ${humanBytes(blob.size)}`;
         setDimensionInfo(message);
@@ -2637,19 +2639,7 @@
                 context.strokeRect(x, y, width, height);
             }
             if (dom.printCutLines.checked) {
-                const mark = Math.max(2, scaleX * 1.5);
-                context.strokeStyle = "#202938";
-                context.lineWidth = Math.max(0.35, scaleX * 0.12);
-                context.beginPath();
-                context.moveTo(x - mark, y); context.lineTo(x - 1, y);
-                context.moveTo(x, y - mark); context.lineTo(x, y - 1);
-                context.moveTo(x + width + 1, y); context.lineTo(x + width + mark, y);
-                context.moveTo(x + width, y - mark); context.lineTo(x + width, y - 1);
-                context.moveTo(x - mark, y + height); context.lineTo(x - 1, y + height);
-                context.moveTo(x, y + height + 1); context.lineTo(x, y + height + mark);
-                context.moveTo(x + width + 1, y + height); context.lineTo(x + width + mark, y + height);
-                context.moveTo(x + width, y + height + 1); context.lineTo(x + width, y + height + mark);
-                context.stroke();
+                drawCutMarks(context, x, y, width, height, scaleX);
             }
         }
     }
@@ -2816,23 +2806,20 @@
         let borderSquare = 0;
         let borderCount = 0;
         const stride = Math.max(1, Math.floor(Math.max(width, height) / 160));
+        function sampleBorder(x, y) {
+            const i = (y * width + x) * 4;
+            const value = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
+            borderSum += value;
+            borderSquare += value * value;
+            borderCount++;
+        }
         for (let x = 0; x < width; x += stride) {
-            for (const y of [0, height - 1]) {
-                const i = (y * width + x) * 4;
-                const value = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
-                borderSum += value;
-                borderSquare += value * value;
-                borderCount += 1;
-            }
+            sampleBorder(x, 0);
+            sampleBorder(x, height - 1);
         }
         for (let y = stride; y < height - 1; y += stride) {
-            for (const x of [0, width - 1]) {
-                const i = (y * width + x) * 4;
-                const value = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
-                borderSum += value;
-                borderSquare += value * value;
-                borderCount += 1;
-            }
+            sampleBorder(0, y);
+            sampleBorder(width - 1, y);
         }
         const borderVariance = borderCount
             ? Math.max(0, borderSquare / borderCount - Math.pow(borderSum / borderCount, 2))

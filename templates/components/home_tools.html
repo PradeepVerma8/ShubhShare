@@ -1,3 +1,6 @@
+{% macro t(en, hi) -%}
+<span data-hi="{{ hi }}">{{ en }}</span>
+{%- endmacro %}
 {# The nine featured links are always usable without JavaScript. Other modes appear on search. #}
 {% macro card(key, symbol, group, href, name, hindi, words='', primary=false) -%}
 <a class="qs-item tone-{{ symbol }}" href="{{ href }}" data-key="{{ key }}" data-name="{{ name }}"
@@ -14,18 +17,18 @@
  'pdf-compress': ('Compress PDF', 'Reduce PDF file size.'),
  'image-compressor': ('Compress Image', 'Choose a target file size.'),
  'image-resizer': ('Resize Image', 'Adjust width and height.'),
- 'convert': ('Convert files', 'Convert between popular file formats.'),
+ 'image-converter': ('Image Converter', 'Change image formats.'),
  'qr': ('Create QR', 'Generate a QR code for links, text, or files.'),
  'qr-scan': ('Scan QR', 'Scan any QR code instantly.'),
  'photo': ('Passport photos', 'Create passport-size photos with the right size.')
 } %}
 {% macro cards(more=false) %}
-{% set extra = ['pdf-compress','convert','qr-scan'] %}
+{% set extra = ['pdf-compress','image-converter','qr-scan'] %}
 {% set keys = extra if more else featured|reject('in', extra)|list + tools.keys()|reject('in', featured)|list %}
-{% for key in keys %}
+{% for key in keys if key != 'convert' %}
 {% set item = tools[key] %}
 {% set name = featured[key][0] if key in featured else item.name %}
 {{ card(key, 'merge' if key == 'pdf-merge' else item.icon, item.groups, item.public_url, name,
-        item.hindi, item.keywords, key in featured) }}
+        item.hindi, item.keywords ~ ('|Convert Files|' ~ tools.convert.hindi ~ '|' ~ tools.convert.keywords if key == 'image-converter' else ''), key in featured) }}
 {% endfor %}
 {% endmacro %}

@@ -22,6 +22,7 @@ frontend:
       commands:
         - mkdir -p dist/static
         - cp -R static/. dist/static/
+        - cp ads.txt dist/ads.txt
   artifacts:
     baseDirectory: dist
     files:

@@ -1,0 +1,33 @@
+Guide,Tool,Steps,Unique intro,Check,Troubleshooting,Privacy,FAQs,Related slugs valid,Editorial status
+transfer-phone-to-laptop,/send,4,True,Which copy did you open?,True,True,2,True,PARTIAL
+transfer-laptop-to-phone,/send,4,True,Check the timetable offline,True,True,2,True,PARTIAL
+share-files-by-qr,/send,4,True,A quick way to identify the QR,True,True,2,True,PARTIAL
+temporary-file-sharing,/send,4,True,When files disappear,True,True,2,True,PARTIAL
+protect-documents-online,/scanner,4,True,Check what the recipient can recover,True,True,2,True,PARTIAL
+scan-documents-mobile,/scanner,4,True,Use a small detail as a focus test,True,True,2,True,PARTIAL
+extract-text-from-images,/scanner,4,True,Check the characters that matter,True,True,2,True,PARTIAL
+scans-to-pdf,/scanner,4,True,Find a missing reverse side,True,True,2,True,PARTIAL
+multiple-jpg-to-pdf,/jpg-to-pdf,4,True,Keep two kinds of order separate,True,True,2,True,PARTIAL
+pdf-pages-to-images,/pdf-to-image,4,True,Check page numbering before a batch,True,True,2,True,PARTIAL
+generate-test-qr,/url-qr-code-generator,4,True,Test the link as a visitor,True,True,2,True,PARTIAL
+read-qr-screenshot,/qr-code-scanner,4,True,If two codes appear in one screenshot,True,True,2,True,PARTIAL
+bulk-qr-labels,/bulk-qr-code-generator,4,True,Match the printed card to the file,True,True,2,True,PARTIAL
+wifi-qr,/wifi-qr-code-generator,4,True,Retire an old guest card,True,True,2,True,PARTIAL
+whatsapp-qr,/whatsapp-qr-code-generator,4,True,Proofread a draft without sending it,True,True,2,True,PARTIAL
+upi-qr-safety,/upi-qr-code-generator,4,True,Inspect a displayed copy,True,True,2,True,PARTIAL
+compress-image-to-target-size,/image-compressor,4,True,Compare the byte count,True,True,2,True,PARTIAL
+convert-jpg-png,/image-converter,4,True,Choose a background deliberately,True,True,2,True,PARTIAL
+resize-images,/image-resizer,4,True,Calculate what a square crop removes,True,True,2,True,PARTIAL
+image-formats,/image-converter,4,True,Compare like with like,True,True,2,True,PARTIAL
+pixels-resolution-dpi,/passport-size-photo-maker,4,True,Check a second print size,True,True,2,True,PARTIAL
+remove-photo-background,/remove-image-background,4,True,Find accidental holes,True,True,2,True,PARTIAL
+passport-size-photo,/passport-size-photo-maker,4,True,Read width and height in the right order,True,True,2,True,PARTIAL
+create-passport-photo-sheet,/8-passport-size-photos,4,True,Check the space between copies,True,True,2,True,PARTIAL
+share-event-photos-privately,/quickevent,4,True,Test with the organizer signed out,True,True,2,True,PARTIAL
+guest-download-permissions,/quickevent,4,True,Separate viewing from saving,True,True,2,True,PARTIAL
+organize-quickevent,/quickevent,4,True,Catch an album mix-up early,True,True,2,True,PARTIAL
+resolve-transfer-problems,/receive,5,True,Identify the last successful step,True,True,2,True,PARTIAL
+webp-for-transparent-graphics,/png-to-webp,4,True,Tell a shadow from an opaque border,True,True,2,True,PARTIAL
+combine-split-pdfs,/merge-pdf,4,True,Inspect the extracted pages separately,True,True,2,True,PARTIAL
+photo-for-application-forms,/passport-size-photo-maker,4,True,Check the file selected by the form,True,True,2,True,PARTIAL
+report-private-sharing,/report-abuse,5,True,Which reference should I keep?,True,True,2,True,PARTIAL

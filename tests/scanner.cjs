@@ -127,7 +127,11 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, size, shot, sleep,
     await evaluate("pageList.querySelector('[data-page-action=edit]').click()")
     await wait("editorWrap.classList.contains('active') && applyPageBtn.innerText.includes('Update')")
     await evaluate("editorStage.scrollIntoView({block:'center',behavior:'instant'})")
-    await sleep(250)
+    await wait(`[...editorStage.querySelectorAll('.crop-handle')].length===4 &&
+        [...editorStage.querySelectorAll('.crop-handle')].every(handle=>{
+            const r=handle.getBoundingClientRect()
+            return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===handle
+        })`)
     const targets=[[.15,.1],[.85,.1],[.9,.9],[.1,.9]]
     for(const [i,target] of targets.entries()){
         const [x,y,endX,endY]=await evaluate((i,[u,v])=>{
@@ -141,8 +145,8 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, size, shot, sleep,
         await mouse("mouseMoved",endX,endY)
         await mouse("mouseReleased",endX,endY)
     }
-    await evaluate("applyPageBtn.click()")
-    await wait("!editorWrap.classList.contains('active') && !downloadPdfBtn.hasAttribute('href')")
+    await evaluate("window.originalScan=pageList.querySelector('img').src;applyPageBtn.click()")
+    await wait("!editorWrap.classList.contains('active') && !downloadPdfBtn.hasAttribute('href') && pageList.querySelector('img')?.src!==window.originalScan && pageList.querySelector('img')?.naturalWidth>0")
     const [w,h]=(await dimensions())[0]
     assert(Math.abs(w-2400)<30 && Math.abs(h-1448)<30,"Corner selection produced "+w+" x "+h)
     await evaluate("window.previousPage=pageList.querySelectorAll('img')[2].src;pageList.querySelectorAll('[data-page-action=right]')[2].click()")

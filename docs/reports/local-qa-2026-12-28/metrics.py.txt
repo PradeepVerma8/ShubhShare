@@ -1,0 +1,26 @@
+﻿import os,json,statistics as st,re
+from pathlib import Path
+from PIL import Image
+d=Path(__file__).parent
+for prefix in ['base','after']:
+ if (d/f'{prefix}.log').exists():
+  s=(d/f'{prefix}.log').read_text(encoding='utf16')
+  widths=re.findall(r'(dark|light) (\d+) \[\s*(\d+)',s)
+  print(prefix,len(widths),[x for x in widths if int(x[2])>int(x[1])],s.count('ad parser'))
+ for device in ['desktop','mobile']:
+  vals=[]
+  for f in sorted(d.glob(prefix+device+'?.json')):
+   r=json.loads(f.read_text())
+   a=r['audits']
+   requests=a['network-requests']['details']['items']
+   assert all(i['url'].startswith(('https://127.0.0.1:','data:','blob:')) for i in requests)
+   vals.append([*[round(r['categories'][c]['score']*100) for c in ['performance','accessibility','best-practices','seo']],*[round(a[k]['numericValue']/1000,2) for k in ['first-contentful-paint','largest-contentful-paint']],round(a['cumulative-layout-shift']['numericValue'],4),round(a['total-blocking-time']['numericValue']),next((i['transferSize'] for i in requests if 'event-prints' in i['url']),0)])
+  print(prefix,device,len(vals),[v[0] for v in vals],list(map(st.median,zip(*vals))))
+if (d/'afterdark1440.png').exists():
+ out=Image.new('RGB',(1284,4*426))
+ for n,theme in enumerate(['light','dark']):
+  for j,prefix in enumerate(['base','after']):
+   for x,w in [(0,360),(180,768),(564,1440)]:
+    im=Image.open(d/f'{prefix}{theme}{w}.png')
+    out.paste(im.resize((w//2,425)),(x,(2*n+j)*426))
+ out.save(d/'compare.jpg',quality=87)

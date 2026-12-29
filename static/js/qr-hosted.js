@@ -1,4 +1,4 @@
-import {mode,ref,panel,out,msg,node,box,button,field,link,save,run} from "./qr-core.js"
+import {counted,mode,ref,panel,out,node,box,button,field,link,save,run} from "./qr-core.js"
 import {date,api,displayCode} from "./qr-client.js"
 
 const stages=["Before","Event day","During","After"]
@@ -136,10 +136,10 @@ function editor(existing){
             const time=field(row,"Next change (IST)","datetime-local",local(item.at))
             const url=field(row,"New HTTPS destination","url",item.url)
             row.read=()=>({at:stamp(time.value),url:url.value})
-            button(row,"Remove",()=>row.remove(),"delete")
+            button(row,"Remove",()=>{row.remove();invalidate()},"delete")
         }
         ;(cfg.schedule||[]).forEach(change)
-        button(form,"Add later change",()=>change(),"clock")
+        button(form,"Add later change",()=>{change();invalidate()},"clock")
         if(record.versions)form.append(node("pre",record.versions.map(v=>date(v.changed)+" · "+v.destination).join("\n")))
     }else if(mode==="it-support"){
         form.append(node("p","Only the public name appears on the issue page. Asset details below are private."))
@@ -151,7 +151,7 @@ function editor(existing){
         add("override","Stage",["Auto",...stages])
         stages.forEach((s,i)=>add(s,s+" · public message","textarea",cfg.notes?.[i]||""))
         link(form,"Manage private gallery in QuickEvent","/quickevent")
-    }else{
+    }else if(mode==="multi-action"||mode==="digital-card"){
         if(mode==="digital-card"){
             link(form,"Create an offline vCard instead","/qr-generator?type=contact")
             const row=box(form)
@@ -172,21 +172,77 @@ function editor(existing){
         ;(cfg.actions|| (mode==="multi-action"?[{}]:[])).forEach(append)
         button(form,"Add action",()=>append(),"plus")
     }
+    // Preview rendering is synchronous. Never keep a second copy of private inputs.
+    let previewVisible=false
+    function invalidate(){
+        if(previewVisible)out.replaceChildren()
+        previewVisible=false
+    }
+    for(const event of ["input","change","paste","reset","drop","animationstart"])
+        form.addEventListener(event,e=>{
+            invalidate()
+            if(e.target.type==="url"){
+                e.target.removeAttribute("aria-invalid")
+                e.target.parentElement.querySelector(".url-error")?.remove()
+            }
+            if(attachment)queueMicrotask(()=>inputs.message.disabled=!!attachment.files.length)
+        },true)
+    function validateDestinations(){
+        for(const field of form.querySelectorAll('input[type="url"]')){
+            const value=field.value
+            if(!value&&(field===inputs.fallback||field===inputs.later))continue
+            try{
+                const parsed=new URL(value)
+                if(/^https:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?::443)?(?:[/?#]|$)/i.test(value)
+                    &&parsed.hostname.length<=253&&!/\.(local|internal|localhost|lan)$/i.test(parsed.hostname)
+                    &&!/[\s\\\x00-\x1f\x7f]|%0[ad]/i.test(value))continue
+            }catch{}
+            const message="Enter a valid HTTPS address, such as https://example.com."
+            field.parentElement.querySelector(".url-error")?.remove()
+            field.parentElement.append(node("small",message,"url-error"))
+            field.setAttribute("aria-invalid","true")
+            field.focus()
+            throw Error(message)
+        }
+    }
     function read(){
+        if(schedule)validateDestinations()
         const result={kind:mode,id:record.id||""}
         for(const [k,v] of Object.entries(inputs))result[k]=v.type==="number"?Number(v.value):v.type==="datetime-local"?stamp(v.value):v.value
-        if(schedule)result.schedule=[...schedule.children].map(c=>c.read())
+        if(schedule){
+            result.schedule=[...schedule.children].map(c=>c.read())
+            if(!!result.switch!==!!result.later)throw Error("Set both the scheduled URL and time.")
+            let previous=result.switch
+            for(const item of result.schedule){
+                if(!previous||!(item.at>previous))throw Error("Enter destinations in chronological order.")
+                previous=item.at
+            }
+        }
         if(actions)result.actions=[...actions.children].map(c=>c.read())
         return result
+    }
+    function validatePrivateCode(){
+        const {minutes,cap,pin,message}=inputs
+        if(!Number.isInteger(+minutes.value)||+minutes.value<1||+minutes.value>1440)
+            throw Error("Choose 1 to 1440 whole minutes.")
+        if(!Number.isInteger(+cap.value)||+cap.value<1||+cap.value>20)
+            throw Error("Choose 1 to 20 whole reveals.")
+        if(pin.value&&!/^[0-9]{4,12}$/.test(pin.value))throw Error("Use 4 to 12 digits for the PIN.")
+        const file=attachment.files[0]
+        if(file){
+            if(!file.size||file.size>2097152)throw Error("Choose a non-empty file up to 2 MB.")
+            if(!["image/png","image/jpeg","application/pdf"].includes(file.type))
+                throw Error("Select a PNG, JPEG or PDF.")
+        }else if(!message.value.trim())throw Error("Enter a message or choose a file.")
+        else if([...message.value.trim()].length>4000)throw Error("Use up to 4000 characters.")
     }
     if(mode==="one-time")button(form,"Preview",()=>{
         const minutes=Number(inputs.minutes.value), cap=Number(inputs.cap.value)
         out.replaceChildren()
-        if(!Number.isInteger(minutes)||minutes<1||minutes>1440||!Number.isInteger(cap)||cap<1||cap>20){
-            out.append(node("p","Choose 1–1440 minutes and 1–20 reveals."))
-            return
-        }
+        validatePrivateCode()
+        previewVisible=true
         const hi=document.documentElement.lang==="hi"
+        if(cap>1)out.append(node("strong",hi?"सीमित उपयोग वाला QR":"Limited-use QR"))
         out.append(node("p",hi
             ? "बनाने के बाद अवधि: "+minutes+" मिनट · पिन: "+(inputs.pin.value?"हाँ":"नहीं")+" · पढ़ने की सीमा: "+cap
             : "Expires "+minutes+(minutes===1?" minute":" minutes")+" after creation · PIN: "+
@@ -195,10 +251,19 @@ function editor(existing){
     if(actions||mode==="dynamic")button(form,"Preview",()=>{
         out.replaceChildren()
         if(actions)card(out,read(),true)
-        else out.append(node("pre",read().title+"\n"+read().url))
+        else {
+            const data=read()
+            out.append(node("pre",data.title+"\n"+data.url))
+        }
+        previewVisible=true
     },"search")
+    form.append(node("p",temporary(mode)
+        ? "This saves data on the server. Share the private link only with intended recipients."
+        : "Publishing saves these details on the server. Anyone with the link can access the published information. Manage or delete it in My QR Dashboard."))
     button(form,record.id?"Save changes":temporary(mode)?"Create private code":"Publish QR",async()=>{
+        if(mode==="one-time")validatePrivateCode()
         const recordData=read()
+        invalidate()
         const file=attachment?.files[0]
         if(file){
             if(file.size>2097152)throw Error("Maximum file size is 2 MB.")
@@ -225,7 +290,7 @@ async function dashboard(){
     button(controls,"Search",()=>{page=0;return list()},"search")
     button(panel,"Assets shared with me",async()=>{
         const {items}=await api("manage",{action:"staff-assets"})
-        out.replaceChildren(node("h2",items.length+" shared assets"))
+        out.replaceChildren(node("h2",counted(items.length,"shared asset")))
         for(const asset of items)button(out,asset.title+" · "+asset.role,()=>tickets(asset.id),"settings")
     },"user")
     link(panel,"Visit analytics","/qr/analytics")
@@ -239,7 +304,7 @@ async function dashboard(){
             const row=box(out,"stack","article")
             row.append(node("h3",item.title+" · "+kind),
                 node("p",[item.blocked?"Disabled":item.active?"Active":item.enabled?"Expired or exhausted":"Paused",
-                    date(item.created),"Expiry · "+date(item.expires),item.visits+(kind==="one-time"?" reveals":" visits")].join(" · ")))
+                    date(item.created),"Expiry · "+date(item.expires),counted(item.visits,kind==="one-time"?"reveal":"visit")].join(" · ")))
             const actions=box(row,"actions")
             if(!temporary(kind)){
                 link(actions,"Edit","/qr/"+kind+"?edit="+id)

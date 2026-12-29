@@ -10,14 +10,15 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, assert, size, send
     const issues = []
     for (const [path, active] of Object.entries(pages)) {
         await openPage(path)
+        assert(await evaluate(()=>document.readyState==="complete" &&
+            [...document.querySelectorAll('link[rel="stylesheet"]')].every(link=>link.sheet)),
+            "Navigation assets missing on "+path)
         const current = await evaluate(() => [...document.querySelectorAll("#qs-nav > [aria-current]")].map(a=>a.textContent).join())
         if (current !== active) issues.push([path,current])
         for (const width of [320,360,390,768,1024,759,760,1366,1440,1920]) {
             await size(width)
-            // Let the breakpoint listener move and close the menu before keyboard input.
-            if (path === "/" && [390,768,1366].includes(width)) {
-                await evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve(true))))
-            }
+            // Wait for the breakpoint listener before measuring every page.
+            await evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve(true))))
             for (const theme of ["dark","light"]) {
                 const bad = await evaluate(theme => {
                     const find = s => document.querySelector(s)
@@ -35,7 +36,16 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, assert, size, send
                     if (menu.getAttribute("aria-expanded")!=="false") bad.push("outside")
                     return bad
                 },theme)
-                if (bad.length) issues.push([path,width,theme,bad])
+                if (bad.length) {
+                    const snapshot=await evaluate(()=>({
+                        ready:document.readyState, width:document.documentElement.scrollWidth,
+                        theme:document.documentElement.dataset.theme,
+                        missingCSS:[...document.querySelectorAll('link[rel="stylesheet"]')].filter(l=>!l.sheet).map(l=>l.pathname),
+                        boxes:[...document.querySelectorAll(".qs-top .brand,#qs-nav > [data-section],.qs-nav-end > *")]
+                            .map(n=>[n.id||n.className,n.offsetWidth,n.offsetHeight])
+                    }))
+                    issues.push([path,width,theme,bad,snapshot])
+                }
                 if (path === "/quickevent" && process.env.TEST_SHOTS && [390,768,1366].includes(width)) await shot("event-"+theme+width)
                 if (path === "/" && [390,768,1366].includes(width)) {
                     if (process.env.TEST_SHOTS) await shot(theme+width)
@@ -66,6 +76,7 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, assert, size, send
     await openPage("/")
     assert.equal(await evaluate("document.querySelector('.qs-login').getAttribute('href')"),"/quickevent#organizer-login")
     assert.equal(await evaluate("[...document.querySelectorAll('#tool-menu a')].find(a=>a.pathname==='/quickevent').pathname"),"/quickevent")
+    if (issues.length) console.error(JSON.stringify(issues.slice(0,2)))
     assert.deepEqual(issues,[])
     await size(390)
     await sleep(150)

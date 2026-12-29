@@ -1,4 +1,18 @@
 /* This sheet is loaded only by the Classic homepage. */
+.home-help {
+    margin-top: 20px;
+    padding: clamp(14px, 2vw, 24px);
+    border: 1px solid var(--hero-border);
+    background: var(--hero-start);
+    color: var(--text);
+    border-radius: 18px;
+    line-height: 1.6;
+}
+.home-help h2 { font-size: 1.15rem; margin: 0; }
+.home-help p { margin: 8px 0 12px; max-width: 82ch; }
+.home-help summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+.home-help details { border-top: 1px solid var(--hero-border); }
+.home-help a { display: inline-block; text-decoration: underline; padding-bottom: 10px; }
 .qs-home {
     font-family:Inter,"Nirmala UI","Segoe UI",system-ui,sans-serif;
     --content:min(1160px, 100% - 2 * clamp(10px, 2.4vw, 50px));
@@ -13,7 +27,7 @@
 .qs-home .qs-main { width:var(--content); margin:12px auto clamp(16px,2.4vw,28px); }
 .qs-home .qs-main :is(h1,h2,h3,p,ol,ul) { margin:0; }
 .qs-home .qs-main h2 { font-size:clamp(22px,2.1vw,26px); line-height:1.25; letter-spacing:-.035em; font-weight:720; }
-.qs-home .qs-main h3 { font-size:16px; line-height:1.35; letter-spacing:-.015em; font-weight:650; }
+.qs-home .qs-main h3, .qs-home .ss-transfer-info h2 { font-size:16px; line-height:1.35; letter-spacing:-.015em; font-weight:650; }
 .qs-home .qs-main a { text-decoration:none; }
 .qs-home .qs-main :is(a,button) {
     transition:background-color .17s, color .17s, border-color .17s, box-shadow .17s, transform .17s;

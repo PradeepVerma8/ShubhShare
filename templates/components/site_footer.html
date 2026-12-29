@@ -11,7 +11,7 @@
     <div class="qs-footer-grid">
       <div class="qs-footer-brand">
         <a class="brand" href="{{ url_for('home') }}" aria-label="{{ site_name }} home">{{ site_name }}</a>
-        <p>Transfer files, prepare documents and share event albums from your Google Drive.</p>
+        <p class="qs-footer-description">Transfer files, prepare documents and <span>share event albums from your Google Drive.</span></p>
         {% if quickevent_banner_enabled %}
         <p class="mobile-home-copy">{{ t('Share files instantly.', 'फ़ाइलें तुरंत शेयर करें।') }}<br>QuickEvent · {{ t('Every moment. One QR code.', 'हर पल। एक QR कोड।') }}</p>
         {% endif %}
@@ -84,4 +84,4 @@
   </div>
 </footer>
 <button type="button" class="qs-back-top" id="qsBackTop" aria-label="Back to top" title="Back to top" hidden>{{ icon('up',22) }}</button>
-<script src="{{ url_for('static', filename='js/site-footer.js', v=5) }}" defer></script>
+{% if request.endpoint != "home" %}<script src="{{ url_for('static', filename='js/site-footer.js', v=5) }}" defer></script>{% endif %}

@@ -1,3 +1,4 @@
+const mobileCSS = require("node:fs").readFileSync(require.resolve("../static/css/mobile-nav.css"), "utf8")
 process.env.TEST_PUBLIC_PAGES='1'
 require('./transfer_browser.cjs')(async({send,openPage,evaluate,shot,sleep,assert})=>{
     await send('Network.enable')
@@ -16,8 +17,23 @@ require('./transfer_browser.cjs')(async({send,openPage,evaluate,shot,sleep,asser
         for(const path of ['/','/all-tools']){
             await openPage(path)
             await sleep(300)
-            const read=()=>evaluate(()=>[document.documentElement.clientWidth,document.documentElement.scrollWidth,
-                visualViewport.scale,scrollX,window.overflowFrames,!!document.head.querySelector('link[href*="mobile-nav.css"]')])
+            const read = () => evaluate((css, home) => {
+                // Home bundles mobile-nav. Check the loaded rules, including their order.
+                const expected = new CSSStyleSheet()
+                expected.replaceSync(css)
+                const rules = Array.from(expected.cssRules, rule => rule.cssText)
+                const loaded = Array.from(document.styleSheets).some(sheet => {
+                    if (sheet.disabled || !sheet.href || !document.head.contains(sheet.ownerNode)) return false
+                    const name = new URL(sheet.href).pathname
+                    if (home ? !/^\/static\/css\/home\.[a-f0-9]{16}\.css$/.test(name)
+                             : name !== "/static/css/mobile-nav.css") return false
+                    const actual = Array.from(sheet.cssRules, rule => rule.cssText)
+                    return rules.length > 0 && actual.some((rule, i) => rule === rules[0] &&
+                        rules.every((value, j) => actual[i + j] === value))
+                })
+                return [document.documentElement.clientWidth, document.documentElement.scrollWidth,
+                    visualViewport.scale, scrollX, window.overflowFrames, loaded]
+            }, mobileCSS, path === "/")
             const metrics=await read()
             console.log(width,path,metrics)
             assert.equal(metrics[0],metrics[1])

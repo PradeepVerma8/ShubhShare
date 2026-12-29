@@ -1,16 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
-    {% include "components/seo_head.html" %}
-    <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/quickqr.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/seo-content.css', v=2) }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/site-footer.css', v=15) }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=20) }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
-<link rel="stylesheet" href="/static/css/qr-studio.css">
-{% include "components/mobile_styles.html" %}
+{% set workspace = "qr" %}
+{% include "components/workspace_head.html" %}
 </head>
 {% set tool_id, tool_name, tool_desc, steps = "qr", "QuickQR", "Create a QR code for a link, text, Wi-Fi or other details.", ["Choose a QR type", "Enter your information", "Generate and save your code"] %}
 {% from 'components/ui.html' import icon as action_icon %}
@@ -114,7 +106,7 @@
 
                 <aside class="quickqr-card quickqr-preview-card">
                     <output class="studio" id="qrDetails"></output>
-                    <div class="preview-wrap"><div id="qrPreview" class="qr-preview" aria-label="QR code preview"></div></div>
+                    <div class="preview-wrap"><div id="qrPreview" class="qr-preview" role="img" aria-label="QR code preview"></div></div>
                     <div id="qrStatus" class="qr-status" role="status" hidden></div>
                     <button id="testQrBtn" type="button" class="btn secondary test-btn" disabled>{{ action_icon('qr',18) }}Test QR Code</button>
                     <p id="testResult" class="test-result" aria-live="polite"></p>
@@ -226,14 +218,6 @@
 
 <div id="toastRegion" class="toast-region" aria-live="polite"></div>
 <meta name="transfer-csrf" content="{{ transfer_csrf }}">
-<script src="{{ url_for('static', filename='vendor/qr-code-styling/qr-code-styling.js') }}"></script>
-<script src="{{ url_for('static', filename='js/tool-libraries.js',v=2) }}"></script>
-<script src="{{ url_for('static', filename='js/transfer/handoff.js') }}"></script>
-<script src="{{ url_for('static', filename='js/tool-router.js', v=2) }}"></script>
-<script src="/static/js/qr-vcard.js"></script>
-<script src="{{ url_for('static', filename='js/quickqr.js', v=20) }}" data-transfer-mb="{{ transfer_limit_mb|default(10) }}"></script>
-<script src="/static/js/qr-design.js"></script>
-<script src="/static/js/hindi.js"></script><script src="/static/js/qr-directory.js"></script>
 {% include "components/site_footer.html" %}
 </body>
 </html>

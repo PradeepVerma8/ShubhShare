@@ -1,0 +1,100 @@
+/* Keep the original artwork and badge colors against quieter surfaces. */
+.qs-home {
+    --content:calc(100% - 2 * clamp(10px, 3.2vw, 20px));
+    --mobile-banner:linear-gradient(115deg, #282744, #403964);
+}
+[data-theme=dark] .qs-home {
+    --mobile-banner:linear-gradient(115deg, #1c1d35, #302c4c);
+}
+.qs-home .qs-main { margin-top:12px }
+.qs-home .qs-top .brand-mark { box-shadow:none }
+.qs-home .qs-main :is(.ss-transfer-row, .ss-qe-banner) {
+    background:var(--mobile-banner);
+    border:1px solid #9891c033;
+    border-radius:14px;
+    box-shadow:none;
+}
+.qs-home .qs-main .ss-qe-banner {
+    background-image:url("../images/share-wave.svg"), var(--mobile-banner);
+}
+.qs-home .ss-transfer-row { padding:4px 10px 12px }
+.qs-home .transfer-art { width:clamp(124px, 35vw, 158px) }
+.qs-home .transfer-copy .qs-actions {
+    grid-template-columns:minmax(0, 1fr) minmax(0, 1.12fr);
+    gap:8px;
+}
+.qs-home .transfer-copy .qs-actions a {
+    min-height:46px;
+    height:auto;
+    padding:8px 4px;
+    border-radius:9px;
+    box-shadow:none;
+    line-height:1.3;
+    font-weight:600;
+}
+.qs-home .transfer-copy .qs-actions a:first-child { background:#684bc1; color:white }
+.qs-home .transfer-copy .qs-actions a + a { border-color:#c5bfe4; background:#ffffff09 }
+.qs-home .qs-main .qs-search { border-color:var(--border); border-radius:10px }
+.qs-home .qs-search:focus-within { outline:2px solid var(--primary-2); outline-offset:1px }
+.qs-home #qs-query { font-size:16px; min-width:0 }
+.qs-home .qs-grid { gap:10px }
+.qs-home .qs-grid .qs-item {
+    padding:11px 6px;
+    gap:7px;
+    border-radius:11px;
+    justify-content:center;
+}
+.qs-home .qs-grid .qs-item .qs-badge {
+    width:38px;
+    height:38px;
+    border-radius:11px;
+    box-shadow:none;
+}
+.qs-home .qs-grid .qs-item .qs-badge svg { width:22px; height:22px }
+.qs-home .qs-grid .qs-item h3 { font-weight:600; line-height:1.4 }
+.qs-home .view-tools { margin-block:4px 8px }
+.qs-home .ss-qe-banner-actions {
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:6px;
+}
+.qs-home .ss-qe-banner-actions a {
+    margin:0;
+    min-height:44px;
+    white-space:normal;
+    line-height:1.35;
+    text-align:center;
+    justify-content:center;
+}
+.qs-home .qs-main :is(.ss-explore,.qs-filters,#qs-shortcuts) :is(button,a) {
+    min-height:44px;
+    max-width:100%;
+    white-space:normal;
+    overflow-wrap:anywhere;
+}
+@media (max-width:359px) {
+    .qs-home .transfer-copy .qs-actions a { font-size:13px; gap:3px }
+    .qs-home .transfer-copy .qs-actions svg { width:16px; height:16px }
+    .qs-home .ss-qe-banner-actions a { padding-inline:2px; font-size:13px }
+}
+@media (min-width:540px) {
+    .qs-home .qs-grid { grid-template-columns:repeat(3, minmax(0, 1fr)) }
+}
+/* Share the space needed for the dock across the three popular rows and
+   their surrounding gaps. Keep the hit areas and artwork at full size. */
+@media (max-width:539px) {
+    .qs-home .qs-main {
+        --tighten:clamp(0px, (820px + var(--dock) - 100dvh) / 7, 6px);
+        margin-top:calc(12px - var(--tighten));
+    }
+    .qs-home .qs-board-head {
+        gap:calc(12px - var(--tighten));
+        margin-bottom:calc(12px - var(--tighten));
+    }
+    .qs-home #ss-results {
+        row-gap:calc(10px - var(--tighten) / 2);
+    }
+    .qs-home #ss-results .qs-item {
+        padding-block:calc(11px - var(--tighten));
+    }
+}

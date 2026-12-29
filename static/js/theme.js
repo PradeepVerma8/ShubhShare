@@ -11,7 +11,9 @@
     }
     function known(ids) {
         const keys = new Set(document.querySelector(".qs-top")?.dataset.registry?.split(" ") || []);
-        return [...new Set(ids)].filter(id => keys.has(id));
+        // Older favorites and recent lists used the generic converter alias.
+        return [...new Set(Array.from(ids, id => id === "convert" ? "image-converter" : id))]
+            .filter(id => keys.has(id));
     }
     window.qsPrefs = {
         read(key) {

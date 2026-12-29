@@ -58,7 +58,8 @@ require("./transfer_browser.cjs")(async ({openPage, send, evaluate, assert, slee
         "/guides/report-private-sharing","/all-tools","/help","/quickevent/admin/login","/send","/receive","/scanner","/qr-generator","/converter","/passport","/quickevent"]) {
         await openPage(path)
         await layout(path)
-        assert(await evaluate("!document.querySelector('.adsbygoogle, script[src*=googletagmanager], script[src*=googlesyndication]:not([src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1435470932355467'])')"),path)
+        assert(await evaluate(() => !document.querySelector(
+            ".adsbygoogle, script[src*=googletagmanager], script[src*=googlesyndication]")), path)
         if (["/contact","/report-abuse","/data-deletion","/copyright"].includes(path)) {
             await size(360)
             const valid = await evaluate(() => {
@@ -93,12 +94,23 @@ require("./transfer_browser.cjs")(async ({openPage, send, evaluate, assert, slee
             assert(await evaluate(() => {
                 const button = document.getElementById("qsBackTop")
                 const rect = button.getBoundingClientRect()
-                const legal = document.querySelector(".qs-footer-base nav")
-                const security = legal.querySelector('a[href="/security-policy"]')
-                return security?.innerText === "Security Policy" && legal.getBoundingClientRect().bottom <= rect.top + 1 &&
-                    document.documentElement.clientWidth - rect.right <= 24 && innerHeight - rect.bottom <= 24 &&
+                const trigger = document.querySelector(".footer-policies")
+                const dock = document.querySelector(".mobile-dock").getBoundingClientRect()
+                return trigger.offsetHeight >= 44 && trigger.getBoundingClientRect().bottom <= rect.top + 1 &&
+                    document.documentElement.clientWidth - rect.right <= 24 &&
+                    dock.top >= rect.bottom && dock.top - rect.bottom <= 24 &&
+                    button.contains(document.elementFromPoint(rect.x+22,rect.y+22)) &&
                     button.querySelector("svg") && button.getAttribute("aria-label") === "Back to top"
             }), "Mobile footer links and back-to-top position")
+            await evaluate("document.querySelector('.footer-policies').click()")
+            assert(await evaluate(() => {
+                const legal=document.querySelector("#policy-sheet[open] nav")
+                const link=legal?.querySelector('a[href="/security-policy"]')
+                return link?.innerText==="Security Policy" && link.offsetHeight>0 &&
+                    [...legal.querySelectorAll("a")].every(a=>a.offsetWidth && a.pathname.startsWith("/"))
+            }), "Mobile legal links must be visible in the policy dialog")
+            await key("Escape")
+            await wait("!document.querySelector('#policy-sheet').open","close legal links")
             await click("qs-menu")
             assert(await evaluate("document.getElementById('qs-nav').classList.contains('is-open')"))
             await wait("getComputedStyle(qsBackTop).visibility === 'hidden'", "hide arrow while menu is open")
@@ -161,8 +173,9 @@ require("./transfer_browser.cjs")(async ({openPage, send, evaluate, assert, slee
             await set("websiteUrl","https://example.org/second")
             await click("generateBtn")
             assert(await evaluate("!document.getElementById('testResult').textContent"))
-            await evaluate("document.getElementById('testQrBtn').click(); document.getElementById('foregroundPicker').dispatchEvent(new Event('input'))")
-            assert(await evaluate(empty))
+            // Inspect invalidation in the same event loop turn, before a valid
+            // live preview can regenerate while Chrome waits for the next CDP call.
+            assert(await evaluate("document.getElementById('testQrBtn').click(); document.getElementById('foregroundPicker').dispatchEvent(new Event('input')); "+empty))
             await sleep(500)
             assert(await evaluate("!document.getElementById('testResult').textContent"))
             await set("websiteUrl","javascript:alert(1)")

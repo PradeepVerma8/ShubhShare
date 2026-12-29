@@ -70,14 +70,22 @@ require("./transfer_browser.cjs")(async({openPage,evaluate,sleep,size,shot,asser
     await evaluate(()=>{const names=["Rows per page","Columns"]; for(const el of panel.querySelectorAll('input'))if(names.some(n=>el.parentElement.innerText.includes(n)))el.value=2})
     await click("Preview and verify")
     await wait("results.innerText.includes('2 verified')")
+    assert(await evaluate("results.innerText.includes('1 page') && !results.innerText.includes('1 pages')"))
     if(process.env.TEST_SHOTS){
-        await send("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:process.env.TEST_SHOTS})
+        // A repeated Chrome download can acquire a numeric suffix in a shared
+        // folder. Never accept another run's PDF as this run's result.
+        const fs=require("node:fs"),path=require("node:path")
+        const folder=fs.mkdtempSync(path.resolve(process.env.TEST_SHOTS,"labels-"))
+        await send("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:folder})
         await click("PDF")
         await wait("busy.hidden")
-        const dest=require("path").join(process.env.TEST_SHOTS,"labels.pdf")
+        const dest=path.join(folder,"labels.pdf")
         assert.equal(await evaluate("message.value"),"")
-        for(let i=0;i<100&&!require("fs").existsSync(dest);i++)await sleep(150)
-        assert(require("fs").statSync(dest).size>1000)
+        for(let i=0;i<200&&!fs.existsSync(dest);i++)await sleep(150)
+        assert(fs.existsSync(dest),"Print Studio did not finish downloading labels.pdf")
+        const pdf=fs.readFileSync(dest)
+        assert(pdf.length>1000 && pdf.subarray(0,5).toString()==="%PDF-")
+        assert(pdf.subarray(-1024).includes("%%EOF"))
     }
     await openPage("/qr/smart-form")
     await wait("!!panel.querySelector('input')")

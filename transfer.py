@@ -254,7 +254,11 @@ def register(app, folder):
         # strand a newly created room without its cookie.
         if sending and request.is_secure:
             session.setdefault("transfer_owner", secrets.token_urlsafe(32))
+        elif request.is_secure:
+            session.setdefault("ms_device", secrets.token_urlsafe(32))
         return render_template("index.html" if sending else "receive.html", sending=sending,
+                               unified=sending and request.is_secure and request.args.get("mode") == "direct",
+                               multiscan_enabled=sending and request.is_secure,
                                transfer_csrf=csrf() if request.is_secure else "",
                                part_bytes=PART_BYTES, limit=TRANSFER_LIMIT_BYTES)
 
@@ -270,12 +274,19 @@ def register(app, folder):
     def start():
         data = body()
         operation = checked(data["operation"]) if "operation" in data else None
-        with transaction() as (db, _):
+        with transaction() as (db, root):
             if limited(db, "start", 30, 60):
                 return jsonify(error="Slow down and try again."), 429
             owner = session.setdefault("transfer_owner", secrets.token_urlsafe(32))
             room = db.execute("SELECT * FROM ss1_rooms WHERE owner=?", (digest(owner),)).fetchone()
             now = time.time()
+            # Only reset the batch shown in the reloaded tab. A retry must
+            # leave the newly issued room and its invitation intact.
+            if (room and data.get("begin") is True and room["batch"]
+                    and data.get("resetBatch") == room["batch"]):
+                db.execute("UPDATE ss1_rooms SET expires=0 WHERE id=?", (room["id"],))
+                purge(db, root)
+                room = None
             if not room:
                 if db.execute("SELECT COUNT(*) AS total FROM ss1_rooms").fetchone()["total"] >= 10000:
                     abort(503)
@@ -396,7 +407,7 @@ def register(app, folder):
                 abort(409)
             return jsonify(success=True)
 
-    def upload_part():
+    def upload_part(multi=False):
         """Stage sequential encrypted records. Publish all files in one transaction."""
         tid = checked(request.headers.get("X-Transfer-ID"))
         batch = checked(request.headers.get("X-Batch-ID"))
@@ -406,7 +417,7 @@ def register(app, folder):
             abort(400)
 
         def check_upload(db):
-            room = authorized(db)
+            room = multiscan.staging(db, tid) if multi else authorized(db)
             if room["batch"] != batch or upload_number != room["sent"] + 1:
                 abort(409)
             return room
@@ -489,12 +500,15 @@ def register(app, folder):
                 return jsonify(error="Upload failed"), 500
             if last:
                 db.execute("UPDATE ss1_objects SET proof=? WHERE id=?", (proof, fid))
-            deadline = keep_active(db, room)
+            # Follow-up uploads must not reset the MultiScan room's fixed lifetime.
+            deadline = room["expires"] if multi and room["sent"] else keep_active(db, room)
             if publish:
                 base = (upload_number - 1) * MAX_FILES
                 db.execute("""UPDATE ss1_objects SET ordinal=?-ordinal-1,deadline=?
                               WHERE room=? AND batch=? AND ordinal<0""", (base, deadline, tid, batch))
                 db.execute("UPDATE ss1_rooms SET sent=? WHERE id=?", (upload_number, tid))
+                if multi and upload_number > 1:
+                    multiscan.append_files(db, root, room, base)
             else:
                 idle = time.time() + SESSION_LIFETIME
                 db.execute("UPDATE ss1_objects SET deadline=? WHERE room=? AND ordinal<0", (idle, tid))
@@ -768,7 +782,11 @@ def register(app, folder):
         session.pop("transfer_owner" if ending else "transfer_receiver", None)
         return jsonify(success=True)
 
-    routes = [
+    import multiscan
+    import transfer_live
+    routes = multiscan.routes(transaction, upload_part) + [
+        ("/transfer/live", "live_page", transfer_live.page, "GET"),
+        ("/transfer/live/api", "live_api", transfer_live.api, "POST"),
         ("/send", "sender", page, "GET"), ("/receive", "receive", page, "GET"),
         ("/pair", "pair", page, "GET"), ("/connect", "connect", connect, "GET POST"),
         ("/transfer/session", "bootstrap_transfer", bootstrap, "GET"),
@@ -796,7 +814,7 @@ def register(app, folder):
             return
         if not request.is_secure:
             abort(403)
-        request.max_content_length = {"upload": MAX_REQUEST, "confirm_download": 16384}.get(request.endpoint, 4096)
+        request.max_content_length = {"live_api": 16384, "multi_upload": MAX_REQUEST, "upload": MAX_REQUEST, "confirm_download": 16384}.get(request.endpoint, 4096)
         if request.method == "POST":
             expected = session.get("transfer_csrf")
             supplied = request.headers.get("X-Transfer-CSRF", "")
@@ -813,7 +831,7 @@ def register(app, folder):
         if request.endpoint in endpoints:
             response.headers.update({
                 "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; "
-                    "style-src 'self'; img-src 'self' data: blob:; font-src 'self'; "
+                    "media-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; "
                     "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; worker-src 'none'",
                 "Cross-Origin-Opener-Policy": "same-origin",
                 "Cross-Origin-Resource-Policy": "same-origin",

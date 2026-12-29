@@ -9,6 +9,9 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS ss1_rooms(
     id CHAR(32) PRIMARY KEY, owner CHAR(64) UNIQUE, ticket CHAR(32) UNIQUE, code CHAR(6) UNIQUE,
     pair_until DOUBLE, expires DOUBLE, batch CHAR(32), sent INTEGER);
+CREATE TABLE IF NOT EXISTS ss_multi(
+    room CHAR(32) PRIMARY KEY, payload MEDIUMTEXT NOT NULL,
+    FOREIGN KEY(room) REFERENCES ss1_rooms(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS ss1_grants(
     token CHAR(64) PRIMARY KEY, room CHAR(32), seen DOUBLE,
     FOREIGN KEY(room) REFERENCES ss1_rooms(id) ON DELETE CASCADE);
@@ -25,6 +28,9 @@ CREATE TABLE IF NOT EXISTS ss1_names(
     FOREIGN KEY(id) REFERENCES ss1_objects(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS ss1_limits(bucket VARCHAR(80) PRIMARY KEY, hits INTEGER, until_time DOUBLE);
 """
+
+
+SCHEMA = SCHEMA.replace("MEDIUMTEXT", "TEXT") if os.getenv("SHUBH_TRANSFER_BACKEND") != "mysql" else SCHEMA
 
 
 def backend():
@@ -97,11 +103,11 @@ def store(folder):
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("PRAGMA secure_delete=ON")
-        if db.execute("PRAGMA user_version").fetchone()[0] < 3:
+        if db.execute("PRAGMA user_version").fetchone()[0] < 4:
             db.executescript("BEGIN IMMEDIATE;" + SCHEMA + """
                 CREATE INDEX IF NOT EXISTS objects_room ON ss1_objects(room);
                 CREATE INDEX IF NOT EXISTS grants_room ON ss1_grants(room);
-                PRAGMA user_version=3;
+                PRAGMA user_version=4;
                 COMMIT;
             """)
         db.execute("BEGIN IMMEDIATE")

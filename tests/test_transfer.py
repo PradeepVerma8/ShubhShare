@@ -55,6 +55,17 @@ class TransferTest(unittest.TestCase):
         response = self.post(client or self.rec, "/connect", {"code": self.info["code"]})
         self.assertEqual(response.status_code, 200)
 
+    def test_reload_replaces_room_and_does_not_repeat_reset_on_retry(self):
+        self.pair()
+        original = self.info
+        data = dict(begin=True, resetBatch=original["batch"], operation=secrets.token_hex(16))
+        fresh = self.post(self.sender, "/transfer/start", data).json
+        self.assertNotEqual(fresh["id"], original["id"])
+        self.assertNotEqual(fresh["ticket"], original["ticket"])
+        self.assertEqual(self.post(self.sender, "/transfer/start", data).json["id"], fresh["id"])
+        self.assertEqual(self.post(self.stranger, "/connect", {"ticket":original["ticket"]}).status_code, 403)
+        self.assertFalse(self.rec.get("/transfer/resume", base_url=HTTPS, headers=self.rec.auth).json)
+
     def part(self, raw=b"private document"):
         fid, proof = secrets.token_hex(16), secrets.token_urlsafe(24)
         iv = secrets.token_bytes(12)

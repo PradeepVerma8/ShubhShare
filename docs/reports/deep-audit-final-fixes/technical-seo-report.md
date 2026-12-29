@@ -1,0 +1,3 @@
+# Technical SEO
+
+scripts/deep_inventory.py uses the repository's temporary test site with public metadata simulated. 101 sitemap entries and 111 audited paths returned no incorrect sitemap canonical paths or non-200 inventory responses. Of 8,282 internal anchor links checked, none pointed to a missing static fragment or returned HTTP 400 or greater. All 63 directory destinations were included. Redirect status is retained in the CSV. The script checks anchor elements in server HTML. Client-generated destinations, redirect semantics and the content of every CTA require separate review. This simulation makes no change to live indexing.

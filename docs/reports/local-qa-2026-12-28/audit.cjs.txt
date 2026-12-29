@@ -1,0 +1,37 @@
+const {chromium}=require('playwright-core'),{spawn,execFileSync}=require('child_process'),fs=require('fs');
+(async()=>{
+const server=spawn('.venv/Scripts/python.exe',['-c',`import sys,os
+sys.path.insert(0,"tests")
+import transfer_server
+from jinja2 import ChoiceLoader, FileSystemLoader, PrefixLoader
+orig=transfer_server.PublicSite.setUp
+def setup(self):
+ orig(self)
+ if "${process.argv[2]}"=="base":
+  self.app.jinja_loader=ChoiceLoader([PrefixLoader({"components": FileSystemLoader(r"${__dirname}")}),self.app.jinja_loader])
+transfer_server.PublicSite.setUp=setup
+transfer_server.run()`],{env:{...process.env,TEST_PUBLIC_PAGES:'1'}})
+server.stderr.pipe(process.stderr)
+try{
+const url='https://127.0.0.1:'+JSON.parse(await new Promise(r=>server.stdout.once('data',r)))[0]
+const browser=await chromium.launch({channel:'chrome',args:['--disable-extensions --proxy-server=http://127.0.0.1:1','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']})
+const page=await browser.newPage({ignoreHTTPSErrors:true})
+await page.route('**/*',r=>r.request().url().startsWith(url+'/')?r.continue():r.abort())
+const c=await page.context().newCDPSession(page);await c.send('Network.enable');c.on('Network.requestWillBeSent',e=>{if(e.request.url.includes('adsbygoogle')) console.log('ad',e.initiator.type,e.documentURL)})
+await page.addInitScript(()=>{new PerformanceObserver(l=>window.lcp=l.getEntries().at(-1).element?.outerHTML.slice(0,100)).observe({type:'largest-contentful-paint',buffered:true})})
+for(let path of ['/cookies','/privacy-policy','/guides','/text-qr-code-generator','/qr-code-scanner','/qr/digital-card','/quickevent','/merge-pdf','/split-pdf','/compress-pdf']){
+await page.goto(url+path)
+if(path.endsWith('-pdf')){
+await page.evaluate(async()=>{let dt=new DataTransfer();dt.items.add(new File([await new Promise(r=>document.createElement('canvas').toBlob(r))],'test.png',{type:'image/png'}));document.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt}))})
+await page.waitForTimeout(350);console.log(path,await page.locator('.selected-file').count())}}
+for(let theme of ['light','dark'])for(let width of [320,360,375,390,412,480,768,1024,1280,1366,1440,1920]){
+await page.evaluate(t=>localStorage.setItem("quickshare-theme",t),theme);await page.emulateMedia({colorScheme:theme});await page.setViewportSize({width,height:850});await page.goto(url);await page.waitForTimeout(220)
+console.log(theme,width,await page.evaluate(()=>[document.documentElement.scrollWidth,document.querySelector('.ss-qe-banner img')?.width,window.lcp,document.documentElement.dataset.theme]))
+if([360,768,1440].includes(width))await page.screenshot({path:__dirname+'/'+process.argv[2]+theme+width+'.png'})}
+await browser.close()
+for(let device of ['desktop','mobile'])for(let i=0;i<3;i++){
+let file=__dirname+'/'+process.argv[2]+device+i+'.json'
+execFileSync(process.execPath,[require.resolve('lighthouse/cli/index.js'),url,'--quiet','--output=json','--output-path='+file,'--chrome-flags=--headless --ignore-certificate-errors --disable-extensions --proxy-server=http://127.0.0.1:1','--blocked-url-patterns=*googlesyndication*,*doubleclick*',...(device==='desktop'?['--preset=desktop']:[])],{stdio:'inherit'})
+console.log(file,require(file).categories.performance.score)}
+}finally{server.stdin.end()}
+})().catch(e=>{console.error(e);process.exit(1)})

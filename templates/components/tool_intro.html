@@ -13,6 +13,14 @@
   </div>
   {% if tool_id in ('convert','qr','photo') %}
   <details class="workflow-steps" open>
+    {# Decide the initial layout before parsing the instructions. #}
+    <script>
+      if (matchMedia("(max-width:759px), (max-height:800px)").matches) {
+        document.currentScript.parentElement.open = false;
+      } else {
+        document.currentScript.parentElement.classList.add("expanded-steps");
+      }
+    </script>
     <summary>{{ icon('help',17) }} How to get started</summary>
   {% endif %}
   {% if tool_id != 'transfer' %}

@@ -7,13 +7,26 @@
         const clear = get('qs-clear');
         const filters = [...document.querySelectorAll('[data-category]')];
         const tools = [...document.querySelectorAll('.qs-item')].map(card => ({
-            ...indexCard(card), title:card.querySelector('h3 span')
+            card, group:(card.dataset.group || "").split(" "), title:card.querySelector('h3 span')
         }));
+        // Category and favorite views need no keyword normalization. Preserve
+        // object identity because the visible set also drives keyboard routing.
+        let indexed = false;
+        function searchIndex() {
+            if (!indexed) {
+                for (const item of tools) Object.assign(item, indexCard(item.card));
+                indexed = true;
+            }
+            return tools;
+        }
         const categories = get('ss-categories');
         const more = get('ss-more');
         const secondaryCards = more ? [...more.children] : [];
         const grid = get('ss-results');
         const filterPanel = get('ss-filters');
+        const suggestions = document.querySelector(".qs-suggestions");
+        const feedback = get("qs-feedback");
+        const heading = get("qs-all").querySelector("span");
         get('explore-tools').addEventListener('click', event => {
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
@@ -30,13 +43,16 @@
         function update() {
             const query = normalize(search.value);
             const searching = Boolean(search.value.trim());
-            if (!searching) ranked(tools, "");
+            if (!searching && indexed) ranked(tools, "");
             const favorites = category === 'favorites' ? window.qsPrefs.read('favorites') : null;
-            visible = searching ? (query ? ranked(tools, query) : []) : tools.filter(({card, group}) =>
+            visible = searching ? (query ? ranked(searchIndex(), query) : []) : tools.filter(({card, group}) =>
                 category === 'primary' ? card.hasAttribute('data-primary') : favorites ? favorites.includes(card.dataset.key) : category === 'all' || group.includes(category));
             const count = visible.length;
             const matches = new Set(visible);
-            for (const tool of tools) tool.card.hidden = !matches.has(tool);
+            for (const tool of tools) {
+                const hidden = !matches.has(tool);
+                if (tool.card.hidden !== hidden) tool.card.hidden = hidden;
+            }
             // Keep each shortcut in the search index once, even across the two rows.
             const popular = !searching && category === 'primary';
             const before = category === 'primary' ? more : grid;
@@ -53,17 +69,23 @@
                 while (next?.hidden) next = next.nextElementSibling;
             }
             clear.hidden = !search.value;
-            get('qs-no-results').hidden = count !== 0;
-            const feedback = get("qs-feedback");
+            const empty = get('qs-no-results');
+            empty.hidden = count !== 0;
+            if (!count) {
+                const favoritesOnly = !searching && category === 'favorites';
+                for (const selector of ['h3','p','button > [data-empty-label]']) {
+                    const [generic, favorite] = empty.querySelectorAll(selector);
+                    generic.hidden = favoritesOnly;
+                    favorite.hidden = !favoritesOnly;
+                }
+            }
             feedback.hidden = !searching && category === "primary";
             const sameFormat = query === "jpg to jpg";
             feedback.dataset.hi = count + " शॉर्टकट" + (sameFormat ? " · JPG और JPEG एक ही फ़ॉर्मैट हैं।" : "");
             feedback.textContent = count + (count === 1 ? " shortcut" : " shortcuts") +
                 (sameFormat ? " · JPG and JPEG are the same format." : "");
-            const heading = get("qs-all").querySelector("span");
             heading.dataset.hi = searching ? "खोज के नतीजे" : category === "primary" ? "लोकप्रिय टूल" : "टूल शॉर्टकट";
             heading.textContent = searching ? "Search results" : category === "primary" ? "Popular tools" : "Tool shortcuts";
-            const suggestions = document.querySelector(".qs-suggestions");
             if (suggestions) suggestions.hidden = searching || category !== "primary";
         }
         function selectCategory(key) {
@@ -150,28 +172,37 @@
 
         // Use the existing preference IDs, including the single file-transfer shortcut.
         const shortcuts = new Map();
+        const favoriteList = get('ss-favorites');
+        const star = get('qs-shortcuts').querySelector('h3 svg');
+        const buttons = document.createDocumentFragment();
         for (const tool of tools) {
             const {key} = tool.card.dataset;
-
             const button = document.createElement('button');
+            const label = document.createElement('span');
             button.type = 'button';
             button.className = 'qs-favorite';
-            button.append(get('qs-shortcuts').querySelector('h3 svg').cloneNode(true), document.createElement('span'));
-            get('ss-favorites').append(button);
-            shortcuts.set(key, {...tool, button});
-            button.addEventListener('click', () => {
-                const favorites = new Set(window.qsPrefs.read('favorites'));
-                const adding = !favorites.has(key);
-                if (adding) favorites.add(key);
-                else favorites.delete(key);
-                window.qsPrefs.write('favorites', [...favorites]);
-                refresh();
-                get('qs-feedback').hidden = false;
-                delete get('qs-feedback').dataset.hi;
-                get('qs-feedback').textContent = tool.title.textContent + (adding
-                    ? ' added to favorites' : ' removed from favorites');
-            });
+            button.dataset.favorite = key;
+            button.append(star.cloneNode(true), label);
+            buttons.append(button);
+            shortcuts.set(key, {...tool, button, label});
         }
+        favoriteList.append(buttons);
+        favoriteList.addEventListener('click', event => {
+            const key = event.target.closest('.qs-favorite')?.dataset.favorite;
+            const tool = shortcuts.get(key);
+            if (!tool) return;
+            const favorites = new Set(window.qsPrefs.read('favorites'));
+            const adding = !favorites.has(key);
+            if (adding) favorites.add(key);
+            else favorites.delete(key);
+            window.qsPrefs.write('favorites', [...favorites]);
+            refresh();
+            const feedback = get('qs-feedback');
+            feedback.hidden = false;
+            delete feedback.dataset.hi;
+            feedback.textContent = tool.title.textContent + (adding
+                ? ' added to favorites' : ' removed from favorites');
+        });
         function showShortcuts(target, keys, hint) {
             target.replaceChildren();
             for (const key of keys) {
@@ -188,11 +219,11 @@
             if (!target.children.length) target.textContent = hint;
         }
         function refresh() {
-            if (category === 'favorites') update();
             const favorites = window.qsPrefs.read('favorites');
-            for (const [key, {button, title}] of shortcuts) {
-                button.setAttribute('aria-pressed', String(favorites.includes(key)));
-                button.querySelector('span').textContent = title.textContent;
+            for (const [key, {button, title, label}] of shortcuts) {
+                const pressed = String(favorites.includes(key));
+                if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+                if (label.textContent !== title.textContent) label.textContent = title.textContent;
             }
             showShortcuts(get('qs-stars'), favorites, 'Choose tools in Manage favorites.');
             showShortcuts(get('qs-recents'), window.qsPrefs.read('recent'),
@@ -209,7 +240,7 @@
         function remember() {
             const value = search.value;
             const known = /^[\p{L}\p{M}\d -]{1,80}$/u.test(value) &&
-                normalize(value).split(' ').every(word => word.length <= 20 && tools.some(t => t.keywords.includes(word)));
+                normalize(value).split(' ').every(word => word.length <= 20 && searchIndex().some(t => t.keywords.includes(word)));
             history.replaceState({homeTools:{
                 query:known ? value : '', category, filters:!get('ss-filters').hidden,
                 shortcuts:!get('qs-shortcuts').hidden, scroll:window.scrollY
@@ -235,7 +266,11 @@
             if (event.target.closest('a[href]')) remember();
         }, true);
         window.addEventListener('pagehide', remember);
-        window.addEventListener('pageshow', () => { refresh(); restore(); });
+        window.addEventListener('pageshow', event => {
+            // DOMContentLoaded already initialized a fresh document.
+            if (event.persisted) refresh();
+            restore();
+        });
         window.addEventListener('popstate', restore);
         window.addEventListener('storage', refresh);
         if (window.matchMedia('(max-width: 767px)').matches) setPanel(categories, false);

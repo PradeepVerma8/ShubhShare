@@ -1,1 +1,2 @@
 scripts/ec2-db.sh text eol=lf
+ads.txt text eol=lf

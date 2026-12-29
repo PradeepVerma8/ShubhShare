@@ -1,0 +1,1 @@
+{"scores": {"performance": 0.8, "accessibility": 1, "best-practices": 1, "seo": 1, "agentic-browsing": 1}, "metrics": {"largest-contentful-paint": "3.2\u00a0s", "cumulative-layout-shift": "0.008", "total-blocking-time": "20\u00a0ms", "first-contentful-paint": "2.9\u00a0s", "speed-index": "8.7\u00a0s"}, "version": "13.9.1", "errors": null}

@@ -79,9 +79,7 @@
         const tools = document.querySelector('#tools');
         const links = nav.querySelectorAll('[data-section]');
         let previous;
-        const highlight = () => {
-            const threshold = bar.offsetHeight + 90;
-            const current = tools.getBoundingClientRect().top <= threshold && tools.getBoundingClientRect().bottom > threshold ? 'tools' : 'home';
+        const highlight = current => {
             if (current === previous) return;
             previous = current;
             for (const link of links) {
@@ -89,9 +87,38 @@
                 else link.removeAttribute('aria-current');
             }
         };
-        highlight();
-        window.addEventListener('scroll', highlight, { passive: true });
-        window.addEventListener('resize', highlight);
+        // Track a one-pixel band below the sticky header. Reading geometry on
+        // pageshow forced a full layout before the first paint on cold loads.
+        if ('IntersectionObserver' in window && 'ResizeObserver' in window) {
+            let observer, headerHeight, margin;
+            function observeSection() {
+                if (headerHeight === undefined) return;
+                const top = headerHeight + 90;
+                const next = `-${top}px 0px ${top + 1 - innerHeight}px 0px`;
+                if (margin === next) return;
+                margin = next;
+                observer?.disconnect();
+                observer = new IntersectionObserver(entries => {
+                    const entry = entries[entries.length - 1];
+                    highlight(entry.isIntersecting ? 'tools' : 'home');
+                }, {rootMargin: margin});
+                observer.observe(tools);
+            }
+            new ResizeObserver(([entry]) => {
+                headerHeight = Math.round(entry.borderBoxSize?.[0]?.blockSize ?? bar.offsetHeight);
+                observeSection();
+            }).observe(bar);
+            window.addEventListener('resize', observeSection);
+        } else {
+            const measure = () => {
+                const threshold = bar.offsetHeight + 90;
+                const bounds = tools.getBoundingClientRect();
+                highlight(bounds.top <= threshold && bounds.bottom > threshold ? 'tools' : 'home');
+            };
+            window.addEventListener('pageshow', measure);
+            window.addEventListener('scroll', measure, { passive: true });
+            window.addEventListener('resize', measure);
+        }
     }
     if (location.hash === "#organizer-login") document.getElementById("organizer-login")?.focus();
     function recordTool() {

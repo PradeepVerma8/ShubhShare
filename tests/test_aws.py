@@ -103,7 +103,10 @@ class Deployment(unittest.TestCase):
         schema = "aws_test_" + secrets.token_hex(8)
         with patch.dict(os.environ, DATABASE_URL=url, SHUBH_TRANSFER_BUCKET="test",
                         SHUBH_TRANSFER_BACKEND="postgres", SHUBH_SUPPORT_BACKEND="postgres",
-                        APP_ENV="development", PGOPTIONS="", PGSERVICE="", PGHOSTADDR="127.0.0.1"):
+                        APP_ENV="development", PGOPTIONS="", PGHOSTADDR="127.0.0.1"):
+            # libpq treats an empty PGSERVICE as a request for a service named "".
+            # patch.dict restores any original service after the loopback test.
+            os.environ.pop("PGSERVICE", None)
             with aws_store.connection() as db:
                 db.execute("CREATE SCHEMA " + schema)
             try:

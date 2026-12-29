@@ -22,12 +22,16 @@
   <div class="qs-help-body">
     {% if tool_id == 'transfer' %}
     <ul class="qs-help-tips">
-      {% if sending %}
+      {% if unified %}
+      {% call tip('files') %}Choose up to 1,000 files together. Share the same QR with up to 10 devices. Select <strong>Upload Files</strong>, then <strong>Add More Files</strong> to send again.{% endcall %}
+      {% call tip('clock') %}Receivers join automatically unless you enable manual approval. Keep both tabs open. The 10-minute timer controls new admissions. Active transfers can finish after it expires.{% endcall %}
+      {% call tip('shield') %}Keep the invitation private. If someone else sees it, regenerate the QR and remove any unexpected receivers.{% endcall %}
+      {% elif sending %}
       {% call tip('files') %}Choose up to 1,000 files per upload. Large files travel in encrypted parts. The total size depends on free space on the server and receiving device.{% endcall %}
       {% call tip('clock') %}If the receiver is still waiting, confirm who connected and select <strong>Upload Files</strong>. Keep both tabs open while the devices connect.{% endcall %}
       {% call tip('shield') %}Keep the QR, link and one-time code private. If someone else saw them, reload this page before uploading.{% endcall %}
       {% else %}
-      {% call tip('clock') %}Connected but still waiting? Ask the sender to select <strong>Upload Files</strong>. When pairing by code, you can turn off automatic downloads before connecting. Large transfers may need a manual save.{% endcall %}
+      {% call tip('clock') %}Keep both tabs open while the sender approves your request. For older pairing codes, the sender may need to select <strong>Upload Files</strong>. Large transfers may need a manual save.{% endcall %}
       {% call tip('shield') %}Confirm the sender and file type. The service cannot inspect encrypted files. Leave unexpected files unopened and use the report reference to flag a concern.{% endcall %}
       {% call tip('files') %}Some risky filenames end in <code>.download</code>. Even without that ending, cancel any program, script or macro you did not expect.{% endcall %}
       {% call tip('download') %}<strong>Download All</strong> saves the available files in one ZIP. Files with the same name go in separate folders. For a single large file, choose <strong>Save as</strong> when prompted.{% endcall %}

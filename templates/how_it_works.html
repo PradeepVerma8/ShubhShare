@@ -3,12 +3,8 @@
 <head>
 {% include "components/seo_head.html" %}
 <link rel="preload" href="{{ url_for('static', filename='quickevent/inter.woff2') }}" as="font" type="font/woff2" crossorigin>
-<script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
-{% for file in ['style','site-footer','platform'] %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=20 if file == 'platform' else 15 if file == 'site-footer' else 8) }}">
-{% endfor %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home-classic.css', v=24) }}">
-{% include "components/mobile_styles.html" %}
+{% import "components/tool_assets.html" as assets %}
+{{ assets.head("how") }}
 </head>
 <body class="qs-home">
 {% from "components/ui.html" import icon %}
@@ -22,7 +18,7 @@
     <p>{{ t('Send and receive files with a QR code or a 6-digit code.', 'QR कोड या 6 अंकों के कोड का इस्तेमाल करें।') }}</p>
     <div class="ss-transfer-info">
       <div>
-      <h3>{{ t('Share Files. Scan Documents.', 'फ़ाइल भेजें। दस्तावेज़ स्कैन करें।') }} <strong>{{ t('Convert Images & PDFs.', 'फ़ोटो और PDF बदलें।') }}</strong></h3>
+      <h2>{{ t('Share Files. Scan Documents.', 'फ़ाइल भेजें। दस्तावेज़ स्कैन करें।') }} <strong>{{ t('Convert Images & PDFs.', 'फ़ोटो और PDF बदलें।') }}</strong></h2>
       <p>{{ t('Make a QR code, prepare a photo for print or share a private event gallery.', 'QR कोड बनाएँ, फ़ोटो प्रिंट के लिए तैयार करें या निजी इवेंट गैलरी शेयर करें।') }}</p>
       <div class="ss-limits">
         <span>{{ icon('files',17) }}{{ t('Up to 1,000 files','अधिकतम 1,000 फ़ाइलें') }}</span>
@@ -80,7 +76,7 @@
         <dt>QuickEvent</dt>
         <dd>{{ t('Create your own albums, upload event photos and videos, and share galleries by QR code.', 'अपने एल्बम बनाएँ, इवेंट की फ़ोटो और वीडियो अपलोड करें और QR कोड से गैलरी साझा करें।') }}
           {{ t('Share event photos and videos in a private gallery.', 'इवेंट की फ़ोटो और वीडियो निजी गैलरी में शेयर करें।') }}
-          {{ t('Guests scan the QR code and enter a PIN.', 'मेहमान QR कोड स्कैन करके PIN डालें।') }}</dd>
+          {{ t('Guests open the invitation link or scan the QR code. Anyone with a link-only invitation can view permitted albums. Enter the PIN only if the organizer enabled protection and the session is still locked.', 'मेहमान लिंक खोलें या QR कोड स्कैन करें। बिना PIN वाले लिंक से कोई भी साझा किए गए एल्बम देख सकता है। PIN तभी डालें जब आयोजक ने सुरक्षा चालू की हो और सत्र पहले से अनलॉक न हो।') }}</dd>
       </dl>
     </details>
     <details>

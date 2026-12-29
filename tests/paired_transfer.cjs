@@ -127,9 +127,16 @@ require("./transfer_browser.cjs")(async ({browserEndpoint, send, openPage, evalu
         assert(await evaluate("!document.querySelector('#accessDialog,#copyKey,#allowDevice')"))
         await wait(()=>evaluate("copyCode.disabled && !renew.hidden"),"one time code consumed")
         assert(await receiver("!document.querySelector('#secret,#useKey')"))
-        await call("Page.reload")
-        await wait(()=>receiver("performance.getEntriesByType('navigation')[0].type==='reload'"),"new document")
-        await wait(()=>receiver("!!document.querySelector('#connected:not([hidden])') && !protection.hidden && unlock.hidden"),"refresh pairs again without prompts")
+        async function refreshAndPair() {
+            await call("Page.reload")
+            await wait(()=>receiver("!!document.querySelector('#workspace:not([hidden]) #pairPanel:not([hidden])') && connected.hidden && !liveFiles.children.length"),"refresh clears receiver")
+            await evaluate("renew.click()")
+            await wait(()=>evaluate("!copyCode.disabled && pairCode.textContent.length===6"),"new pairing code")
+            const next=await evaluate("pairCode.textContent")
+            await receiver("autoDownload.click();document.getElementById('connection-code').value="+JSON.stringify(next)+";connectDevice.click()")
+            await wait(()=>receiver("!connected.hidden && unlock.hidden && (!protection.hidden || !transferDone.hidden)"),"pair after refresh")
+        }
+        await refreshAndPair()
         for(const names of [["sample.png"],["sample.pdf"],["tiny.txt"],["small.jpg"],previous,["sample.png","sample.pdf",unicodeFile]]){
             if(names[0]!=="sample.png"||names.length>1){
                 assert(await evaluate("!browseBtn.disabled && !browseBtn.hidden && uploadBtn.disabled && uploadLabel.textContent==='Upload Files'"))
@@ -144,7 +151,8 @@ require("./transfer_browser.cjs")(async ({browserEndpoint, send, openPage, evalu
                 await evaluate("window.finishUpload()")
             }
             await wait(()=>evaluate("transferDone.hidden && progress.value===100"),"encrypted upload")
-            assert(await evaluate("progress.hidden && uploadDetails.hidden && document.getElementById('status').innerText==='Uploaded successfully — Waiting for receiver.'"))
+            assert.equal(await evaluate("uploadedCount.textContent"), names.length+" / "+names.length)
+            assert(await evaluate("progress.hidden && uploadDetails.hidden && !uploadDetails.getClientRects().length && document.getElementById('status').innerText==='Uploaded successfully — Waiting for receiver.'"))
             const pending = names.includes(unicodeFile) ? [...previous,...names] : names
             await wait(()=>receiver("document.querySelectorAll('#liveFiles .file-actions .btn:enabled').length>0 && downloadAll.innerText.includes('("+pending.length+")')"),"files available")
             await wait(async()=>JSON.stringify(await receiver("[...liveFiles.querySelectorAll('.file-name')].map(el=>el.textContent)"))===JSON.stringify(pending),"original filenames before download")
@@ -195,13 +203,15 @@ require("./transfer_browser.cjs")(async ({browserEndpoint, send, openPage, evalu
         await wait(()=>evaluate(mixed),"sender cleared after receiver cancellation")
         await wait(()=>receiver(mixed),"distinct receipt and cancellation on receiver")
         assert(!fs.existsSync(path.join(dir,"skip.pdf")))
-        await call("Page.reload")
-        await wait(()=>receiver("!!document.querySelector('#connected:not([hidden])') && "+mixed),"cancelled item stays removed on reload")
+        await refreshAndPair()
+        await wait(()=>receiver(mixed),"cancelled item stays removed after pairing again")
         await select(["skip.pdf"])
         await evaluate("uploadBtn.click()")
         await wait(()=>receiver("liveFiles.children.length===1 && liveFiles.innerText.includes('skip.pdf')"),"same name can be shared again")
         await receiver("liveFiles.querySelector('.cancel-file').click()")
-        await wait(()=>evaluate("!liveFiles.children.length && transferSummary.textContent==='1 download acknowledged · 2 cancelled'"),"repeat cancel")
+        // Renewing the code starts a new sender summary. The receiver still sees the batch history.
+        await wait(()=>evaluate("!liveFiles.children.length && transferSummary.textContent==='1 cancelled'"),"repeat cancel after renewal")
+        await wait(()=>receiver("!liveFiles.children.length && transferSummary.textContent==='1 download acknowledged · 2 cancelled'"),"receiver cancellation history")
         await receiver("disconnectDevice.click()")
         await wait(()=>receiver("!restartTransfer.hidden"),"disconnect after cancellation")
         await receiver("restartTransfer.querySelector('a').click()")

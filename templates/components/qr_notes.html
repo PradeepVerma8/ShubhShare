@@ -1,0 +1,20 @@
+{% set notes = {
+'doctor': ('Why a printed code can fail', 'The score gives each check equal weight, including the original decode, estimated contrast of at least 50%, four clear modules at the edges, four pixels per module and simulated scans. If a pale label fails under blur, export a larger black code on white with a clear border. Test the actual print under glare, even after a perfect score.'),
+'safety-scanner': ('Check the host before opening', 'Read the hostname from the right. In bank.example.invalid the word bank is a subdomain, not proof of ownership. Watch for misspellings, redirects and short links. Local checks cannot verify the operator or predict where a redirect will lead. Confirm payment requests independently.'),
+'smart-form': ('Request only the pages you need', 'Specify the document and accepted size and format. Share the private request only with the intended sender. A successful upload restarts the 30-minute access window. Review the documents in your account. Expired requests await server cleanup. Avoid collecting identity documents for a simple attendance check.'),
+'smart-event': ('Plan the four public messages', 'Enter the day boundary, start and end in India time (UTC+05:30). Test Before, Event day, During and After. If the date moves, revise all three times and check that a manual stage is not overriding Auto. Keep invitations and PINs out of public directions. QuickEvent controls gallery access separately.'),
+'one-time': ('Choose who can reveal the content', 'Choose 1 to 1440 minutes from creation. One reveal is shared across all recipients. Selecting 2 to 20 makes a limited-use QR, with a single counter for everyone. Send the optional 4 to 12 digit PIN separately. Preview shows settings only. A recipient can save a file or copy a message before it expires.'),
+'multi-action': ('Put the most useful action first', 'For a workshop, list the HTTPS agenda before the mailto: help address or tel: desk number. Use Move up to reorder and Remove to drop a stale action. Edit the record in My QR, save and check each destination on a phone. Labels and links are public.'),
+'dynamic': ('Change a destination after printing', 'Start with an HTTPS registration page and schedule the programme in India time. Check the next change after rescheduling. A fallback can handle expiry or a visit limit. Without one, visitors may reach an unavailable code. Test the printed link after editing and remember that test visits can consume the limit.'),
+'print-studio': ('Check the size on paper', 'Measure the label in millimetres. Leave space between copies for cutting and keep a blank border four small QR squares wide. Print one sheet at actual size (100%), measure it and scan a corner label. If it clips, increase the page margin before printing the batch.'),
+'it-support': ('Label equipment without exposing its details', 'Use a public name such as Training printer B. Keep model, serial and location in the private fields. Scan the label and submit a short issue description to the owner. Include the error code, never a password or a photograph of a private document.'),
+'digital-card': ('Decide what a stranger may save', 'Use a work email and public number. Open the published link on a second device and try Save contact to check the downloaded vCard. Edit or delete the hosted record in My QR. Copies already imported into address books will remain there.')
+} %}
+{% if mode in notes %}
+<section class="quickqr-card">
+  <h2>{{ notes[mode][0] }}</h2>
+  <p>{{ notes[mode][1] }}</p>
+  <a href="/guides/read-qr-screenshot">Read a QR screenshot</a> ·
+  <a href="/privacy-policy">Data handling</a> · <a href="/report-abuse">Report abuse</a>
+</section>
+{% endif %}

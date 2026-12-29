@@ -3,24 +3,13 @@
 <head>
 {% include "components/seo_head.html" %}
 <link rel="preload" href="{{ url_for('static', filename='quickevent/inter.woff2') }}" as="font" type="font/woff2" crossorigin>
-<script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
-<script defer src="{{ url_for('static', filename='js/tool-search.js', v=3) }}"></script>
-<script defer src="{{ url_for('static', filename='js/home-classic.js', v=16) }}"></script>
-{% for file in ['style','site-footer','platform'] %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=20 if file == 'platform' else 15 if file == 'site-footer' else 8) }}">
-{% endfor %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home-classic.css', v=25) }}">
+<link rel="preload" href="{{ url_for('static', filename='images/share-wave.svg') }}" as="image" type="image/svg+xml" fetchpriority="high" media="(max-width:759px)">
 {% set quickevent_banner_enabled = true %}
-{% if quickevent_banner_enabled %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/quickevent-banner.css', v=7) }}">
-{% endif %}
-{% include "components/mobile_styles.html" %}
+{% include "components/home_assets.html" %}
 </head>
 <body class="qs-home">
 {% from "components/ui.html" import icon %}
-{% macro t(en, hi) -%}
-<span data-hi="{{ hi }}">{{ en }}</span>
-{%- endmacro %}
+{% from "components/home_tools.html" import t %}
 {% include "components/site_nav.html" %}
 <main id="primary-content" class="qs-main">
   <section class="ss-transfer-row" aria-labelledby="main-heading">
@@ -70,14 +59,16 @@
       </div>
     </div>
     <p id="qs-feedback" role="status" aria-live="polite"></p>
-    {% from "components/home_tools.html" import cards with context %}
+
     <div class="qs-grid" id="ss-results">
-      {{ cards() }}
+      {{ primary_cards }}
     </div>
     <div id="qs-no-results" hidden>
       <h3>{{ t('No matching tools found.', 'कोई टूल नहीं मिला।') }}</h3>
       <p>{{ t('Try UPI, JPG to PDF, scan or passport.', 'PDF, QR या फ़ोटो खोजें।') }}</p>
-      <button type="button">{{ icon('grid',18) }}{{ t('Show all shortcuts','सभी शॉर्टकट दिखाएँ') }}</button>
+      <h3 hidden>{{ t('No favorite tools yet','अभी कोई पसंदीदा टूल नहीं है') }}</h3>
+      <p hidden>{{ t('Use Manage favorites to add or remove tools for quick access.','पसंदीदा टूल प्रबंधित करें से टूल जोड़ें या हटाएँ।') }}</p>
+      <button type="button">{{ icon('grid',18) }}<span data-empty-label>{{ t('Show all shortcuts','सभी शॉर्टकट दिखाएँ') }}</span><span data-empty-label hidden>{{ t('Browse all tools','सभी टूल देखें') }}</span></button>
     </div>
     <div class="view-tools">
       <a href="{{ url_for('seo_info_all_tools') }}">{{ icon('grid',17) }}{{ t('View all tools','सभी टूल') }}{{ icon('arrow',16) }}</a>
@@ -113,14 +104,28 @@
       <button type="button" data-category="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ icon(symbol,16) }}{{ t(title,hindi) }}</button>
       {% endfor %}
     </div>
-    <div class="qs-grid" id="ss-more">{{ cards(true) }}</div>
+    <div class="qs-grid" id="ss-more">{{ extra_cards }}</div>
     <div class="qs-suggestions">
-      {% for key in ["pdf-merge","pdf-split","pdf-compress","qr-scan"] %}
+      {% for key in ["pdf-split","jpg_to_pdf","pdf_to_jpg","png_to_pdf"] %}
       {% set item=tools[key] %}<a href="{{ item.public_url }}">{{ icon(key.split('-')[-1] if key.startswith('pdf-') else item.icon,16) }}{{ t(item.name,item.hindi) }}</a>
       {% endfor %}
     </div>
   </section>
 
+  <section class="home-help">
+    <h2>{{ t("Which tool should I use?", "कौन सा टूल चुनें?") }}</h2>
+    <p>{{ t("To move a file from phone to laptop, open Send on the phone and Receive on the laptop. Pair only with your own screen or a trusted recipient. Open the downloaded copy before deleting the original.", "फ़ोन से लैपटॉप पर फ़ाइल भेजने के लिए फ़ोन पर Send और लैपटॉप पर Receive खोलें। केवल अपनी स्क्रीन या भरोसेमंद व्यक्ति से जुड़ें। मूल फ़ाइल हटाने से पहले डाउनलोड जाँचें।") }}</p>
+    <details>
+      <summary>{{ t("Preparing a form or an application", "फ़ॉर्म या आवेदन तैयार करना") }}</summary>
+      <p>{{ t("Scan class notes or receipts in page order with QuickScan. If camera access is blocked, import photos. Merge office PDFs in QuickConvert. For a job application, compare your QuickPassport export with the requested dimensions and file size. Automatic checks cannot guarantee acceptance.", "QuickScan में नोट्स या रसीदें क्रम से स्कैन करें। कैमरा बंद हो तो तस्वीरें चुनें। QuickConvert में PDF जोड़ें। आवेदन के लिए QuickPassport की तस्वीर का आकार और फ़ाइल साइज़ जाँचें। स्वीकृति की गारंटी नहीं है।") }}</p>
+      <a href="/guides/compress-image-to-target-size">{{ t("Fit an image to a size limit", "तस्वीर का साइज़ घटाएँ") }}</a>
+    </details>
+    <details>
+      <summary>{{ t("Sharing an event safely", "इवेंट सुरक्षित रूप से साझा करें") }}</summary>
+      <p>{{ t("Organizers can print a public schedule with QuickQR. Photographers can share selected albums separately through QuickEvent. Test the invitation while signed out and send any PIN separately. A hosted code uses server storage. Keep private links off public posters.", "QuickQR से सार्वजनिक कार्यक्रम छापें। फ़ोटोग्राफ़र QuickEvent से चुने हुए एल्बम अलग साझा करें। साइन आउट करके निमंत्रण जाँचें और पिन अलग भेजें। होस्टेड कोड सर्वर पर रहते हैं। निजी लिंक पोस्टर पर न डालें।") }}</p>
+      <a href="/guides/share-event-photos-privately">{{ t("Private gallery guide", "निजी गैलरी गाइड") }}</a>
+    </details>
+  </section>
 </main>
 {% include "components/site_footer.html" %}
 </body>

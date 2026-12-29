@@ -1,0 +1,978 @@
+{
+ "tasks": [
+  [
+   [
+    "RunTask",
+    860.83,
+    0.53,
+    "",
+    "",
+    null
+   ],
+   []
+  ],
+  [
+   [
+    "RunTask",
+    495.16,
+    163.88,
+    "",
+    "",
+    null
+   ],
+   [
+    [
+     "Layout",
+     445.69,
+     129.91,
+     "",
+     "",
+     null
+    ],
+    [
+     "UpdateLayoutTree",
+     37.08,
+     23.34,
+     "",
+     "",
+     null
+    ],
+    [
+     "Paint",
+     5.39,
+     5.07,
+     "",
+     "",
+     null
+    ],
+    [
+     "RenderFrameImpl::DidObserveNewFeatureUsage",
+     2.59,
+     0.01,
+     "",
+     "",
+     null
+    ],
+    [
+     "Commit",
+     1.3,
+     0.64,
+     "",
+     "",
+     null
+    ],
+    [
+     "PaintImage",
+     1.29,
+     1.05,
+     "/static/images/share-wave.svg",
+     "",
+     null
+    ],
+    [
+     "PrePaint",
+     1.23,
+     1.23,
+     "",
+     "",
+     null
+    ]
+   ]
+  ],
+  [
+   [
+    "RunTask",
+    358.63,
+    0.29,
+    "",
+    "",
+    null
+   ],
+   []
+  ],
+  [
+   [
+    "RunTask",
+    198.37,
+    0.23,
+    "",
+    "",
+    null
+   ],
+   []
+  ],
+  [
+   [
+    "RunTask",
+    82.87,
+    61.48,
+    "",
+    "",
+    null
+   ],
+   [
+    [
+     "RenderFrameImpl::DidDispatchDOMContentLoadedEvent",
+     54.93,
+     47.01,
+     "",
+     "",
+     null
+    ],
+    [
+     "Layout",
+     51.73,
+     44.98,
+     "",
+     "",
+     null
+    ],
+    [
+     "EvaluateScript",
+     13.15,
+     3.45,
+     "/static/js/home.87c3f22b356297dc.js",
+     "",
+     1
+    ],
+    [
+     "EventDispatch",
+     9.38,
+     6.68,
+     "",
+     "",
+     null
+    ],
+    [
+     "v8.callFunction",
+     8.87,
+     6.17,
+     "/static/js/home.87c3f22b356297dc.js",
+     "",
+     1
+    ],
+    [
+     "FunctionCall",
+     8.83,
+     6.13,
+     "/static/js/home.87c3f22b356297dc.js",
+     "",
+     1
+    ],
+    [
+     "v8.compile",
+     7.28,
+     0.57,
+     "/static/js/home.87c3f22b356297dc.js",
+     "",
+     1
+    ]
+   ]
+  ],
+  [
+   [
+    "RunTask",
+    57.66,
+    19.42,
+    "",
+    "",
+    null
+   ],
+   [
+    [
+     "RenderFrameImpl::CommitNavigation",
+     52.99,
+     18.28,
+     "",
+     "",
+     null
+    ],
+    [
+     "RenderFrameImpl::CommitNavigationWithParams",
+     52.72,
+     18.06,
+     "",
+     "",
+     null
+    ],
+    [
+     "FrameLoader::CommitNavigation",
+     51.9,
+     17.55,
+     "",
+     "",
+     null
+    ],
+    [
+     "DocumentLoader::StartLoadingResponse",
+     33.86,
+     12.8,
+     "",
+     "",
+     null
+    ],
+    [
+     "DocumentLoader::CreateParserPostCommit",
+     33.77,
+     12.76,
+     "",
+     "",
+     null
+    ],
+    [
+     "NavigationBodyLoader::StartLoadingBody",
+     14.96,
+     5.68,
+     "",
+     "",
+     null
+    ],
+    [
+     "NavigationBodyLoader::OnReadable",
+     14.66,
+     5.6,
+     "",
+     "",
+     null
+    ]
+   ]
+  ],
+  [
+   [
+    "RunTask",
+    47.7,
+    11.96,
+    "",
+    "",
+    null
+   ],
+   [
+    [
+     "Commit",
+     0.86,
+     0.49,
+     "",
+     "",
+     null
+    ],
+    [
+     "Paint",
+     0.47,
+     0.46,
+     "",
+     "",
+     null
+    ],
+    [
+     "Layerize",
+     0.41,
+     0.32,
+     "",
+     "",
+     null
+    ],
+    [
+     "Paint",
+     0.4,
+     0.4,
+     "",
+     "",
+     null
+    ],
+    [
+     "HitTest",
+     0.23,
+     0.23,
+     "",
+     "",
+     null
+    ],
+    [
+     "IntersectionObserverController::computeIntersections",
+     0.23,
+     0.05,
+     "",
+     "",
+     null
+    ],
+    [
+     "UpdateLayoutTree",
+     0.16,
+     0.16,
+     "",
+     "",
+     null
+    ]
+   ]
+  ],
+  [
+   [
+    "RunTask",
+    35.24,
+    5.02,
+    "",
+    "",
+    null
+   ],
+   [
+    [
+     "FireAnimationFrame",
+     15.98,
+     2.04,
+     "",
+     "",
+     null
+    ],
+    [
+     "v8.callFunction",
+     15.77,
+     1.96,
+     "/static/js/home.87c3f22b356297dc.js",
+     "m",
+     1
+    ],
+    [
+     "FunctionCall",
+     15.73,
+     1.92,
+     "/static/js/home.87c3f22b356297dc.js",
+     "m",
+     1
+    ],
+    [
+     "Layout",
+     13.56,
+     0.43,
+     "",
+     "",
+     null
+    ],
+    [
+     "Paint",
+     5.18,
+     0.96,
+     "",
+     "",
+     null
+    ],
+    [
+     "Layerize",
+     3.41,
+     0.55,
+     "",
+     "",
+     null
+    ],
+    [
+     "Paint",
+     3.12,
+     0.87,
+     "",
+     "",
+     null
+    ]
+   ]
+  ]
+ ],
+ "scripts": [
+  [
+   "Layout",
+   445.69,
+   129.91,
+   "",
+   "",
+   null
+  ],
+  [
+   "Layout",
+   51.73,
+   44.98,
+   "",
+   "",
+   null
+  ],
+  [
+   "UpdateLayoutTree",
+   37.08,
+   23.34,
+   "",
+   "",
+   null
+  ],
+  [
+   "ParseHTML",
+   17.16,
+   3.22,
+   "",
+   "",
+   null
+  ],
+  [
+   "FunctionCall",
+   15.73,
+   1.92,
+   "/static/js/home.87c3f22b356297dc.js",
+   "m",
+   1
+  ],
+  [
+   "Layout",
+   13.56,
+   0.43,
+   "",
+   "",
+   null
+  ],
+  [
+   "EvaluateScript",
+   13.15,
+   3.45,
+   "/static/js/home.87c3f22b356297dc.js",
+   "",
+   1
+  ],
+  [
+   "EvaluateScript",
+   11.66,
+   1.42,
+   "/",
+   "",
+   45
+  ],
+  [
+   "ParseHTML",
+   10.02,
+   3.78,
+   "",
+   "",
+   null
+  ],
+  [
+   "FunctionCall",
+   8.83,
+   6.13,
+   "/static/js/home.87c3f22b356297dc.js",
+   "",
+   1
+  ],
+  [
+   "v8.compile",
+   7.28,
+   0.57,
+   "/static/js/home.87c3f22b356297dc.js",
+   "",
+   1
+  ],
+  [
+   "Paint",
+   5.42,
+   3.51,
+   "",
+   "",
+   null
+  ],
+  [
+   "Paint",
+   5.39,
+   5.07,
+   "",
+   "",
+   null
+  ],
+  [
+   "ParseHTML",
+   5.36,
+   5.3,
+   "",
+   "",
+   null
+  ],
+  [
+   "Paint",
+   5.18,
+   0.96,
+   "",
+   "",
+   null
+  ],
+  [
+   "UpdateLayoutTree",
+   4.01,
+   3.43,
+   "",
+   "",
+   null
+  ],
+  [
+   "Paint",
+   3.12,
+   0.87,
+   "",
+   "",
+   null
+  ],
+  [
+   "EvaluateScript",
+   2.64,
+   1.91,
+   "",
+   "",
+   null
+  ],
+  [
+   "EvaluateScript",
+   2.17,
+   2.12,
+   "",
+   "",
+   1
+  ],
+  [
+   "UpdateLayoutTree",
+   1.83,
+   1.15,
+   "",
+   "",
+   null
+  ],
+  [
+   "Paint",
+   1.68,
+   0.64,
+   "",
+   "",
+   null
+  ],
+  [
+   "Paint",
+   1.64,
+   0.61,
+   "",
+   "",
+   null
+  ],
+  [
+   "EvaluateScript",
+   1.28,
+   1.01,
+   "/static/js/connectivity.js",
+   "",
+   1
+  ],
+  [
+   "Layout",
+   0.98,
+   0.95,
+   "",
+   "",
+   null
+  ],
+  [
+   "UpdateLayoutTree",
+   0.9,
+   0.89,
+   "",
+   "",
+   null
+  ]
+ ],
+ "audits": {
+  "mainthread-work-breakdown": [
+   {
+    "group": "other",
+    "groupLabel": "Other",
+    "duration": 6740.728000000007
+   },
+   {
+    "group": "styleLayout",
+    "groupLabel": "Style & Layout",
+    "duration": 2236.8320000000003
+   },
+   {
+    "group": "scriptEvaluation",
+    "groupLabel": "Script Evaluation",
+    "duration": 141.31200000000013
+   },
+   {
+    "group": "paintCompositeRender",
+    "groupLabel": "Rendering",
+    "duration": 106.17599999999999
+   },
+   {
+    "group": "parseHTML",
+    "groupLabel": "Parse HTML & CSS",
+    "duration": 92.32400000000003
+   },
+   {
+    "group": "scriptParseCompile",
+    "groupLabel": "Script Parsing & Compilation",
+    "duration": 33.612
+   }
+  ],
+  "bootup-time": [
+   {
+    "url": "Unattributable",
+    "total": 6300.1560000000045,
+    "scripting": 1.1680000000000004,
+    "scriptParseCompile": 0
+   },
+   {
+    "url": "https://127.0.0.1:59710/",
+    "total": 2746.404,
+    "scripting": 65.20399999999998,
+    "scriptParseCompile": 3.696
+   },
+   {
+    "url": "https://127.0.0.1:59710/static/js/home.87c3f22b356297dc.js",
+    "total": 279.464,
+    "scripting": 66.66399999999999,
+    "scriptParseCompile": 29.108
+   }
+  ],
+  "long-tasks": [
+   {
+    "url": "Unattributable",
+    "duration": 3442.9999999999995,
+    "startTime": 2478.6970000000006
+   },
+   {
+    "url": "Unattributable",
+    "duration": 1435,
+    "startTime": 6785.697
+   },
+   {
+    "url": "https://127.0.0.1:59710/",
+    "duration": 990.0000000000005,
+    "startTime": 1260.6970000000001
+   },
+   {
+    "url": "Unattributable",
+    "duration": 793,
+    "startTime": 5992.697
+   },
+   {
+    "url": "Unattributable",
+    "duration": 231.0000000000001,
+    "startTime": 918.697
+   },
+   {
+    "url": "https://127.0.0.1:59710/",
+    "duration": 191,
+    "startTime": 8290.697
+   },
+   {
+    "url": "https://127.0.0.1:59710/static/js/home.87c3f22b356297dc.js",
+    "duration": 166,
+    "startTime": 2312.6970000000006
+   },
+   {
+    "url": "https://127.0.0.1:59710/static/js/home.87c3f22b356297dc.js",
+    "duration": 71,
+    "startTime": 5921.697
+   },
+   {
+    "url": "https://127.0.0.1:59710/static/js/home.87c3f22b356297dc.js",
+    "duration": 70,
+    "startTime": 8220.697
+   },
+   {
+    "url": "https://127.0.0.1:59710/",
+    "duration": 69,
+    "startTime": 1150.6970000000001
+   },
+   {
+    "url": "Unattributable",
+    "duration": 62,
+    "startTime": 2250.6970000000006
+   }
+  ],
+  "unused-javascript": [],
+  "unused-css-rules": [],
+  "render-blocking-insight": [
+   {
+    "url": "https://127.0.0.1:59710/static/css/home.29adf1dc0694c581.css",
+    "totalBytes": 17596,
+    "wastedMs": 169
+   }
+  ],
+  "dom-size-insight": [
+   {
+    "statistic": "Total elements",
+    "value": {
+     "type": "numeric",
+     "granularity": 1,
+     "value": 1600
+    }
+   },
+   {
+    "statistic": "DOM depth",
+    "node": {
+     "type": "node",
+     "lhId": "page-6-path",
+     "path": "1,HTML,1,BODY,1,HEADER,0,DIV,1,NAV,2,DIV,1,DIV,0,DETAILS,1,DIV,0,A,0,svg,0,path",
+     "selector": "div > a.tone-transfer > svg.qs-icon > path",
+     "boundingRect": {
+      "top": 0,
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "width": 0,
+      "height": 0
+     },
+     "snippet": "<path d=\"m21.5 2.5-7 19-4.1-8-8-4.1zM10.4 13.5 21.5 2.5\">",
+     "nodeLabel": "div > a.tone-transfer > svg.qs-icon > path"
+    },
+    "value": {
+     "type": "numeric",
+     "granularity": 1,
+     "value": 11
+    }
+   },
+   {
+    "statistic": "Most children",
+    "node": {
+     "type": "node",
+     "lhId": "page-5-DATALIST",
+     "path": "1,HTML,1,BODY,3,MAIN,1,SECTION,0,DIV,1,DIV,2,DATALIST",
+     "selector": "section#tools > div.qs-board-head > div.qs-search > datalist#tool-hints",
+     "boundingRect": {
+      "top": 0,
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "width": 0,
+      "height": 0
+     },
+     "snippet": "<datalist id=\"tool-hints\">",
+     "nodeLabel": "\n          \n        "
+    },
+    "value": {
+     "type": "numeric",
+     "granularity": 1,
+     "value": 61
+    }
+   }
+  ],
+  "forced-reflow-insight": [
+   {
+    "type": "table",
+    "headings": [
+     {
+      "key": "source",
+      "valueType": "source-location",
+      "label": "Source"
+     },
+     {
+      "key": "reflowTime",
+      "valueType": "ms",
+      "granularity": 1,
+      "label": "Total reflow time"
+     }
+    ],
+    "items": []
+   }
+  ],
+  "network-requests": [
+   {
+    "url": "https://127.0.0.1:59710/",
+    "sessionTargetType": "page",
+    "protocol": "http/1.1",
+    "cache": "none",
+    "rendererStartTime": 0,
+    "networkRequestTime": 1.6930000009015203,
+    "networkEndTime": 251.543000000529,
+    "finished": true,
+    "transferSize": 20828,
+    "resourceSize": 139636,
+    "statusCode": 200,
+    "mimeType": "text/html",
+    "resourceType": "Document",
+    "priority": "VeryHigh",
+    "experimentalFromMainFrame": true,
+    "entity": "127.0.0.1"
+   },
+   {
+    "url": "https://127.0.0.1:59710/static/js/connectivity.js",
+    "sessionTargetType": "page",
+    "protocol": "http/1.1",
+    "cache": "none",
+    "rendererStartTime": 305.3390000006184,
+    "networkRequestTime": 508.61600000038743,
+    "networkEndTime": 826.8650000002235,
+    "finished": true,
+    "transferSize": 1224,
+    "resourceSize": 1445,
+    "statusCode": 200,
+    "mimeType": "text/javascript",
+    "resourceType": "Script",
+    "priority": "Low",
+    "experimentalFromMainFrame": true,
+    "entity": "127.0.0.1"
+   },
+   {
+    "url": "https://127.0.0.1:59710/static/quickevent/inter.woff2",
+    "sessionTargetType": "page",
+    "protocol": "http/1.1",
+    "cache": "none",
+    "rendererStartTime": 306.53500000108033,
+    "networkRequestTime": 510.0680000009015,
+    "networkEndTime": 947.0970000009984,
+    "finished": true,
+    "transferSize": 48940,
+    "resourceSize": 48368,
+    "statusCode": 200,
+    "mimeType": "application/octet-stream",
+    "resourceType": "Font",
+    "priority": "High",
+    "isLinkPreload": true,
+    "experimentalFromMainFrame": true,
+    "entity": "127.0.0.1"
+   },
+   {
+    "url": "https://127.0.0.1:59710/static/images/share-wave.svg",
+    "sessionTargetType": "page",
+    "protocol": "http/1.1",
+    "cache": "none",
+    "rendererStartTime": 306.81100000068545,
+    "networkRequestTime": 526.1540000010282,
+    "networkEndTime": 948.4010000005364,
+    "finished": true,
+    "transferSize": 1512,
+    "resourceSize": 919,
+    "statusCode": 200,
+    "mimeType": "image/svg+xml",
+    "resourceType": "Image",
+    "priority": "High",
+    "isLinkPreload": true,
+    "experimentalFromMainFrame": true,
+    "entity": "127.0.0.1"
+   },
+   {
+    "url": "https://127.0.0.1:59710/static/css/home.29adf1dc0694c581.css",
+    "sessionTargetType": "page",
+    "protocol": "http/1.1",
+    "cache": "none",
+    "rendererStartTime": 306.96900000050664,
+    "networkRequestTime": 585.5400000000373,
+    "networkEndTime": 839.3340000007302,
+    "finished": true,
+    "transferSize": 17596,
+    "resourceSize": 75766,
+    "statusCode": 200,
+    "mimeType": "text/css",
+    "resourceType": "Stylesheet",
+    "priority": "VeryHigh",
+    "experimentalFromMainFrame": true,
+    "entity": "127.0.0.1"
+   },
+   {
+    "url": "https://127.0.0.1:59710/static/js/home.87c3f22b356297dc.js",
+    "sessionTargetType": "page",
+    "protocol": "http/1.1",
+    "cache": "none",
+    "rendererStartTime": 307.2240000003949,
+    "networkRequestTime": 863.4110000003129,
+    "networkEndTime": 1250.2340000001714,
+    "finished": true,
+    "transferSize": 7407,
+    "resourceSize": 19085,
+    "statusCode": 200,
+    "mimeType": "text/javascript",
+    "resourceType": "Script",
+    "priority": "Low",
+    "experimentalFromMainFrame": true,
+    "entity": "127.0.0.1"
+   },
+   {
+    "url": "https://127.0.0.1:59710/static/images/event-prints-360.webp",
+    "sessionTargetType": "page",
+    "protocol": "http/1.1",
+    "cache": "none",
+    "rendererStartTime": 307.3400000007823,
+    "networkRequestTime": 711.3620000006631,
+    "networkEndTime": 983.0420000012964,
+    "finished": true,
+    "transferSize": 24744,
+    "resourceSize": 24180,
+    "statusCode": 200,
+    "mimeType": "image/webp",
+    "resourceType": "Image",
+    "priority": "High",
+    "experimentalFromMainFrame": true,
+    "entity": "127.0.0.1"
+   },
+   {
+    "url": "https://127.0.0.1:59710/static/images/event-info.png",
+    "sessionTargetType": "page",
+    "protocol": "http/1.1",
+    "cache": "none",
+    "rendererStartTime": 307.44700000062585,
+    "networkRequestTime": 761.5790000008419,
+    "networkEndTime": 1139.5890000006184,
+    "finished": true,
+    "transferSize": 1336,
+    "resourceSize": 784,
+    "statusCode": 200,
+    "mimeType": "image/png",
+    "resourceType": "Image",
+    "priority": "High",
+    "experimentalFromMainFrame": true,
+    "entity": "127.0.0.1"
+   },
+   {
+    "url": "https://127.0.0.1:59710/static/manifest.webmanifest",
+    "sessionTargetType": "page",
+    "protocol": "http/1.1",
+    "cache": "none",
+    "rendererStartTime": 370.9980000006035,
+    "networkRequestTime": 838.2230000011623,
+    "networkEndTime": 1213.14100000076,
+    "finished": true,
+    "transferSize": 1282,
+    "resourceSize": 708,
+    "statusCode": 200,
+    "mimeType": "application/manifest+json",
+    "resourceType": "Manifest",
+    "priority": "Medium",
+    "experimentalFromMainFrame": true,
+    "entity": "127.0.0.1"
+   },
+   {
+    "url": "https://127.0.0.1:59710/static/images/favicon.svg",
+    "sessionTargetType": "page",
+    "protocol": "http/1.1",
+    "cache": "none",
+    "rendererStartTime": 3162.678000001237,
+    "networkRequestTime": 3166.279000000097,
+    "networkEndTime": 3314.963000001386,
+    "finished": true,
+    "transferSize": 889,
+    "resourceSize": 298,
+    "statusCode": 200,
+    "mimeType": "image/svg+xml",
+    "resourceType": "Other",
+    "priority": "High",
+    "experimentalFromMainFrame": true,
+    "entity": "127.0.0.1"
+   },
+   {
+    "url": "https://127.0.0.1:59710/static/images/favicon.svg",
+    "sessionTargetType": "page",
+    "protocol": "http/1.1",
+    "cache": "none",
+    "rendererStartTime": 3164.0120000010356,
+    "networkRequestTime": 3167.275000001304,
+    "networkEndTime": 3499.017000000924,
+    "finished": true,
+    "transferSize": 889,
+    "resourceSize": 298,
+    "statusCode": 200,
+    "mimeType": "image/svg+xml",
+    "resourceType": "Other",
+    "priority": "High",
+    "experimentalFromMainFrame": true,
+    "entity": "127.0.0.1"
+   }
+  ]
+ }
+}

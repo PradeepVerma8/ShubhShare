@@ -1,4 +1,22 @@
 "use strict";
+window.assignTransferZipPaths = function (items) {
+    // Keep every basename intact, even on case-insensitive filesystems.
+    const canonical = name => name.normalize("NFC").toLowerCase();
+    const reserved = new Set(items.map(item => canonical(item.name)));
+    const seen = new Set();
+    let copy = 2;
+    for (const item of items) {
+        const name = canonical(item.name);
+        if (seen.has(name)) {
+            while (reserved.has("copy " + copy)) copy++;
+            item.path = "Copy " + copy++ + "/" + item.name;
+        } else {
+            seen.add(name);
+            item.path = item.name;
+        }
+    }
+};
+
 window.startDownloads = function ({headers, room, refresh, ask, keys, activity, unlocked}) {
     const urls = new Set();
     let stopped = false;
@@ -264,31 +282,13 @@ window.startDownloads = function ({headers, room, refresh, ask, keys, activity, 
         setTimeout(() => { if (urls.delete(url)) URL.revokeObjectURL(url); }, 60000);
     }
 
-    function assignZipPaths(items) {
-        // Keep every basename intact, even on case-insensitive filesystems.
-        const canonical = name => name.normalize("NFC").toLowerCase();
-        const reserved = new Set(items.map(item => canonical(item.name)));
-        const seen = new Set();
-        let copy = 2;
-        for (const item of items) {
-            const name = canonical(item.name);
-            if (seen.has(name)) {
-                while (reserved.has("copy " + copy)) copy++;
-                item.path = "Copy " + copy++ + "/" + item.name;
-            } else {
-                seen.add(name);
-                item.path = item.name;
-            }
-        }
-    }
-
     async function saveZip(received, large) {
         // A file can be cancelled while another is loading or while building the ZIP.
         const cancelled = item => item.row.controller.signal.aborted;
         while (true) {
             received = received.filter(item => !cancelled(item));
             if (!received.length) return [];
-            assignZipPaths(received);
+            window.assignTransferZipPaths(received);
             let archive;
             if (large) {
                 archive = await window.buildLargeZip(received);

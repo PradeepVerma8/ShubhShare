@@ -112,6 +112,11 @@ def ads_text(path=None):
     lines = source.read_text(encoding="utf-8-sig").splitlines() if source.is_file() else []
     record = seller_record()
     account = publisher()
+    # The bundled seller is the historical public seller record. Keep this
+    # fallback local to ads.txt and fail closed on invalid explicit settings.
+    if (path is None and not account and not enabled("ADSENSE_ADS_TXT_ENABLED")
+            and not any(setting(k) for k in ("ADSENSE_PUBLISHER_ID", "ADSENSE_CLIENT_ID", "ADSENSE_ADS_TXT_RECORD"))):
+        account = "ca-pub-1435470932355467"
     if record:
         lines.append(record)
     unique = {}

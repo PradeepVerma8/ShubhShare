@@ -2,12 +2,8 @@
 <html lang="en" data-theme="dark">
 <head>
     {% include "components/seo_head.html" %}
-    <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/seo-content.css', v=4) }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/site-footer.css', v=15) }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v=20) }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=5) }}">
+{% import "components/tool_assets.html" as assets %}
+{{ assets.head("public") }}
 {% if policy is defined %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public-info.css', v=4) }}">{% endif %}
 {% if request.endpoint in ('seo_info_help','seo_info_guides','seo_info_contact','seo_info_data_deletion','seo_info_report_abuse','seo_info_copyright') %}
 <script defer src="{{ url_for('static', filename='js/public-info.js', v=3) }}"></script>
@@ -15,6 +11,12 @@
 {% include "components/mobile_styles.html" %}
 </head>
 {% from 'components/ui.html' import icon, question as faq %}
+{% set category_icons = {
+    'File Transfer Tools': ('transfer','transfer'), 'Document Scanner': ('scan','scan'),
+    'QR Code Tools': ('qr','qr'), 'PDF Tools': ('convert','file'),
+    'Image Tools': ('convert','image'), 'Passport Photo Tools': ('photo','photo'),
+    'Event Galleries': ('wedding','gallery')
+} %}
 <body class="page-enter">
 {% include "components/site_nav.html" %}
 <div class="seo-shell" id="primary-content">
@@ -64,12 +66,7 @@
           <div id="guide-list">
             {% for group in tool_groups %}
             <section class="seo-category" id="{{ group.slug }}">
-              {% set tone, symbol = {
-                    'File Transfer Tools': ('transfer','transfer'), 'Document Scanner': ('scan','scan'),
-                    'QR Code Tools': ('qr','qr'), 'PDF Tools': ('convert','file'),
-                    'Image Tools': ('convert','image'), 'Passport Photo Tools': ('photo','photo'),
-                    'Event Galleries': ('wedding','gallery')
-                }.get(group.label, ('transfer','book')) %}
+              {% set tone, symbol = category_icons.get(group.label, ('transfer','book')) %}
                 <h3>{{ icon(symbol) }} {{ group.label }}</h3>
               <div class="guide-grid">
               {% for guide in group.pages %}
@@ -94,15 +91,10 @@
               <button id="directory-clear" type="button" hidden>{{ icon('close',18) }}Clear</button>
               <span id="directory-count" role="status"></span>
             </div>
-            <script defer src="{{ url_for('static', filename='js/tool-search.js', v=3) }}"></script>
+            <script defer src="{{ url_for('static', filename=assets.scripts.directory) }}"></script>
             {% for group in tool_groups %}
             <section id="{{ group.slug }}" class="seo-category">
-                {% set tone, symbol = {
-                    'File Transfer Tools': ('transfer','transfer'), 'Document Scanner': ('scan','scan'),
-                    'QR Code Tools': ('qr','qr'), 'PDF Tools': ('convert','file'),
-                    'Image Tools': ('convert','image'), 'Passport Photo Tools': ('photo','photo'),
-                    'Event Galleries': ('wedding','gallery')
-                }.get(group.label, ('transfer','book')) %}
+                {% set tone, symbol = category_icons.get(group.label, ('transfer','book')) %}
                 <h3>{{ icon(symbol) }} {{ group.label }}</h3>
                 <div class="seo-related-grid directory-cards">
                     {% for tool in group.pages %}
@@ -119,6 +111,9 @@
 
         {% if seo_page.kind == "article" and seo_page.steps %}
         <article class="seo-card guide-body">
+            {% if request.path == '/guides/combine-split-pdfs' %}
+            <p>First <a href="/merge-pdf">merge the PDFs</a>, then <a href="/split-pdf">split selected pages</a> from the saved packet.</p>
+            {% endif %}
             <h2>{{ seo_page.task_heading }}</h2>
             <ol>{% for step in seo_page.steps %}<li>{{ step }}</li>{% endfor %}</ol>
             {% if seo_page.picture %}

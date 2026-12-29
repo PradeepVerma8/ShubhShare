@@ -5,20 +5,23 @@
 {# Clear secrets before loading other scripts. Only the configured HTTPS site can be a destination. #}
 {% set secure_page = transfer_origin ~ url_for('receive' if request.endpoint == 'pair' else request.endpoint)
                      if not request.is_secure and transfer_origin else '' %}
-<script src="{{ url_for('static',filename='js/transfer/session.js', v=23) }}"{% if secure_page %} data-secure-page="{{ secure_page }}"{% endif %}></script>
+<script src="{{ url_for('static',filename='js/transfer/session.js', v=33) }}"{% if secure_page %} data-secure-page="{{ secure_page }}"{% endif %}></script>
 {% include "components/seo_head.html" %}
+{# Transfer CSP permits only external scripts from this origin. #}
 <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
-{% for file in ['style','site-footer','platform','workspace','receive','transfer'] %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/' + file + '.css', v=20 if file == 'platform' else 17 if file == 'transfer' else 15 if file == 'site-footer' else 14 if file == 'receive' else 12) }}">
-{% endfor %}
-<script defer src="{{ url_for('static',filename='js/transfer/crypto.js', v=6) }}"></script>
-<script defer src="{{ url_for('static',filename='js/transfer/pairing.js', v=2) }}"></script>
+{% from "components/tool_assets.html" import styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename=styles.transfer) }}">
+<script defer src="{{ url_for('static',filename='js/transfer/crypto.js', v=7) }}"></script>
+<script defer src="{{ url_for('static',filename='js/transfer/pairing.js', v=3) }}"></script>
 <script defer src="{{ url_for('static',filename='js/transfer/history.js', v=2) }}"></script>
 {% if sending %}
 <script defer integrity="sha384-P7sw4KeI1SDhOs6wYFsBysIIHFqMTgG4y9vunEfL8ZuV0WhnHsh9MRu9Rso17MtY" src="{{ url_for('static',filename='vendor/qr-code-styling/qr-code-styling.js') }}"></script>
 {% else %}
 <script defer src="{{ url_for('static',filename='js/tool-libraries.js',v=2) }}"></script>
-<script defer src="{{ url_for('static',filename='js/transfer/scan.js') }}"></script>
+<script defer src="{{ url_for('static',filename='js/transfer/scan.js', v=4) }}"></script>
+<link rel="stylesheet" href="/static/css/multiscan.css?v=6">
+<link rel="stylesheet" href="/static/css/receiver-panel.css?v=1">
+<script defer src="/static/js/transfer/multiscan.js?v=16"></script>
 <script defer src="{{ url_for('static',filename='js/transfer/large-zip.js', v=1) }}"></script>
 <script defer integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" src="{{ url_for('static',filename='vendor/jszip/jszip.min.js') }}"></script>
 {% endif %}
@@ -73,13 +76,15 @@
   <footer class="transfer-info">
     {% include "components/tool_links.html" %}
     {% include "components/tool_help.html" %}
+    {% if unified %}<p>Keep this tab open until all transfers are complete.</p>{% else %}
     <p>Keep both tabs open to share more files.{% if sending %} Reload Send files before changing recipients.{% endif %}</p>
-    <p>Share only files you have permission to send. The server removes encrypted copies after download confirmation, cancellation or 30 minutes of inactivity.</p>
+    <p class="single-retention">Share only files you have permission to send. The server removes encrypted copies after download confirmation, cancellation or 30 minutes of inactivity.</p>
+    <p class="multi-retention" hidden>MultiScan deletes encrypted copies after all receivers finish and no requests are pending, or within one hour. The sender can stop sharing sooner.</p>{% endif %}
     <p><a href="/terms#permission" target="_blank" rel="noopener noreferrer">Sharing rules</a> · <a href="/report-abuse" target="_blank" rel="noopener noreferrer">Report abuse</a></p>
     <small id="lastTransferUpdate"></small>
   </footer>
 </main>
 {% include "components/site_footer.html" %}
-{% if not sending %}<script defer src="{{ url_for('static',filename='js/receive.js', v=16) }}"></script>{% endif %}
+{% if not sending %}<script defer src="{{ url_for('static',filename='js/receive.js', v=17) }}"></script>{% endif %}
 </body>
 </html>

@@ -53,9 +53,42 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, assert, sleep, err
     const result = await evaluate("ocrText.value")
     assert.match(result,/Page 1\s+MONDAY 0930[\s\S]*printed document[\s\S]*Page 2\s+FRIDAY 1545[\s\S]*printed document/i)
     await evaluate(() => {
+        window.restoreWorker = Tesseract.createWorker
+        Tesseract.createWorker = async () => { throw new TypeError("Network unavailable") }
+        ocrSelectedBtn.click()
+    })
+    await wait("ocrStatus.textContent.includes('OCR failed') && !ocrSelectedBtn.disabled")
+    assert.equal(await evaluate("ocrText.value"),result)
+    await evaluate(() => { Tesseract.createWorker = window.restoreWorker })
+    await evaluate(() => {
         window.confirm = () => true
         clearPagesBtn.click()
     })
     assert.equal(await evaluate("ocrText.value"),"")
     console.log("Real English OCR passed for selected page, ordered pages and clearing.")
+    // Optional local Hindi model from @tesseract.js-data/hin, served by the same fixture.
+    if (process.env.TEST_HINDI_OCR === "1") {
+        await evaluate(async () => {
+            const canvas = document.createElement("canvas")
+            canvas.width = 1200
+            canvas.height = 420
+            const ctx = canvas.getContext("2d")
+            ctx.fillStyle = "white"
+            ctx.fillRect(0,0,1200,420)
+            ctx.fillStyle = "black"
+            ctx.font = "80px Nirmala UI"
+            ctx.fillText("भारत एक देश है",100,170)
+            ctx.fillText("भारत एक देश है",100,300)
+            const files = new DataTransfer()
+            files.items.add(new File([await new Promise(r=>canvas.toBlob(r))],"sample.png",{type:"image/png"}))
+            galleryInput.files = files.files
+            galleryInput.dispatchEvent(new Event("change",{bubbles:true}))
+            ocrLanguage.value = "hin"
+        })
+        await wait("document.querySelectorAll('.page-card').length===1")
+        await evaluate("ocrSelectedBtn.click()")
+        await wait("!ocrSelectedBtn.disabled")
+        assert.match(await evaluate("ocrText.value"), /भारत.*देश/)
+        console.log("Local Hindi OCR passed")
+    }
 })

@@ -56,7 +56,15 @@
     .qs-footer .qs-footer-inner { padding-block:10px 0; }
     .qs-footer .qs-footer-grid { row-gap:6px; }
     .qs-footer .qs-footer-brand { row-gap:0; }
-    .qs-footer .qs-footer-brand p { margin-top:2px; line-height:1.35; }
+    .qs-footer .qs-footer-brand p { width:100%; max-width:none; text-wrap:wrap; margin-top:2px; line-height:1.35; }
+    @media (max-width:480px) {
+        .qs-footer .qs-footer-brand .qs-footer-description {
+            font-size:clamp(13px, 4vw, 16px);
+            line-height:1.45;
+            text-wrap:pretty;
+        }
+        .qs-footer-description span { display:inline-block; max-width:100%; }
+    }
     .qs-footer .qs-footer-grid h2 { margin:1px 0 3px; font-size:14px; }
     .qs-footer .qs-footer-tools ul { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px; }
     .qs-footer .qs-footer-base { padding-top:0; margin-top:4px; }
@@ -163,4 +171,12 @@
     #primary-content .qs-tool-heading .qs-badge { width:38px; height:38px; }
     #primary-content .qs-tool-heading .qs-badge svg { width:24px; height:24px; }
     #primary-content .qs-tool-heading p { font-size:13px; }
+}
+
+/* A phone requesting the desktop site can have a very tall layout viewport. */
+@media screen and (min-width:760px) and (orientation:portrait),
+       screen and (min-width:760px) and (pointer:coarse) {
+    body > .qs-footer { margin-top:0; }
+    .qs-home .qs-main { margin-bottom:14px; }
+    body > .quickevent-page.event-overview main { padding-bottom:16px; }
 }

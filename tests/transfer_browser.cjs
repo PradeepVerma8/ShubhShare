@@ -1,3 +1,4 @@
+if (require.main === module || /(?:large_transfer|paired_transfer|recovery)\.cjs$/.test(process.argv[1])) process.env.TEST_LEGACY_TRANSFER = "1" // Exercise the pre-unification client against unchanged legacy routes.
 const fs = require("node:fs")
 const path = require("node:path")
 const {spawn} = require("node:child_process")
@@ -7,7 +8,7 @@ const {createInterface} = require("node:readline")
 const {tmpdir} = require("node:os")
 const profile = fs.mkdtempSync(path.join(tmpdir(), 'shubh-crypto-'))
 const python = process.env.TEST_PYTHON || (process.platform==='win32'?'.venv\\Scripts\\python.exe':'.venv/bin/python')
-const fixture = spawn(python, ['-B',path.join(__dirname,'transfer_server.py')], {windowsHide:true,stdio:['pipe','pipe','inherit']})
+const fixture = spawn(python, ['-B',path.join(__dirname,'transfer_server.py')], {env:{...process.env, TEST_STATIC_KEEPALIVE:"1"},windowsHide:true,stdio:['pipe','pipe','inherit']})
 const messages=createInterface({input:fixture.stdout})[Symbol.asyncIterator]()
 let home, insecure
 const browser = spawn(process.env.TEST_CHROME || (process.platform === 'win32' ? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" : "chromium"), [
@@ -24,14 +25,39 @@ async function evaluate(func,...args){
     if(response.exceptionDetails) throw Error(response.exceptionDetails.exception?.description||response.exceptionDetails.text)
     return response.result.value
 }
-async function navigate(action) {
+const loadedFrames = new Set()
+const loadChecks = new Set()
+function waitForLoad(loaded) {
+    if (loaded()) return Promise.resolve()
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+            loadChecks.delete(check)
+            reject(new Error("No page load"))
+        }, 24000)
+        function check() {
+            if (!loaded()) return
+            clearTimeout(timer)
+            loadChecks.delete(check)
+            resolve()
+        }
+        loadChecks.add(check)
+    })
+}
+async function navigate(action, matchLoader=false) {
     const old=ready
-    await action()
-    for(let i=0;i<480&&ready===old;i++)await sleep(50)
-    assert(ready>old,"No page load")
+    const navigation=await action()
+    // Page.loadEventFired has no frame ID. A late initial load or another
+    // document must not release a navigation to a different loader.
+    const loaded=()=>matchLoader && navigation?.loaderId ? loadedFrames.has(navigation.loaderId) : ready>old
+    await waitForLoad(loaded)
+    if (navigation?.loaderId) loadedFrames.delete(navigation.loaderId)
     await evaluate("document.fonts.ready.then(()=>true)")
 }
-async function openPage(route='') {await navigate(()=>send("Page.navigate",{url:new URL(route,home).href}))}
+async function openPage(route='') {
+    const url=new URL(route,home)
+    // A deliberate client-side HTTP-to-HTTPS redirect creates a second loader.
+    await navigate(()=>send("Page.navigate",{url:url.href}),url.href===home)
+}
 async function size(width,height=850){
   await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:false})
 }
@@ -59,7 +85,12 @@ async function main(work){
         if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description?.slice(0,140))
         if(m.method==='Runtime.consoleAPICalled' && m.params.type==='error')errors.push(m.params.args[0]?.value?.slice(0,100))
         if(m.method==='Log.entryAdded' && m.params.entry.level==='error') errors.push([m.params.entry.text.slice(0,100),m.params.entry.url?.split('?')[0].split('#')[0]])
-        if(m.method==='Page.loadEventFired')ready++
+        if (m.method === "Page.loadEventFired" ||
+            (m.method === "Page.lifecycleEvent" && m.params.name === "load")) {
+            if (m.method === "Page.loadEventFired") ready++
+            else loadedFrames.add(m.params.loaderId)
+            for (const check of loadChecks) check()
+        }
         if(m.method==='Page.javascriptDialogOpening' && process.env.TEST_SWITCH_CONFIRM==='1' &&
            m.params.message==='Switch tools? Unsaved results and incompatible files will be cleared.') {
             send('Page.handleJavaScriptDialog',{accept:true})
@@ -72,6 +103,7 @@ async function main(work){
         })
     }
     for(const module of ['Page','Runtime','Log','Network'])await send(module+'.enable')
+    await send("Page.setLifecycleEventsEnabled",{enabled:true})
     await send('Network.setCacheDisabled',{cacheDisabled:true})
     // The offline Chrome fixture cannot load third-party advertising scripts.
     await send("Fetch.enable",{patterns:[{urlPattern:"https://pagead2.googlesyndication.com/*"}]})
@@ -172,7 +204,7 @@ if (require.main === module) main(async()=>{
         await click('uploadBtn')
         await wait("document.querySelector('#status').textContent.includes('Uploaded successfully') && transferDone.hidden",'encrypted upload')
     }
-    await send("Fetch.enable",{patterns:[{urlPattern:"https://cdn.jsdelivr.net/npm/tesseract.js*"}]})
+    await send("Fetch.enable",{patterns:[{urlPattern:"https://cdn.jsdelivr.net/npm/tesseract.js*"},{urlPattern:"https://pagead2.googlesyndication.com/*"}]})
     for(const path of ['/scanner','/passport','/converter','/qr-generator']){
         await openPage(path)
         const local=await evaluate(async(raw,name,mime)=>{
@@ -192,7 +224,7 @@ if (require.main === module) main(async()=>{
         },raw,name,mime)
         assert(local,'No local file handoff on '+path)
     }
-    await send("Fetch.disable")
+    await send("Fetch.enable",{patterns:[{urlPattern:"https://pagead2.googlesyndication.com/*"}]})
     await evaluate(`window.savedCsrf = document.querySelector('meta[name="transfer-csrf"]').content;
         document.querySelector('meta[name="transfer-csrf"]').content = "";
         document.querySelector('[data-type=quickshare]').click()`)
@@ -249,7 +281,7 @@ if (require.main === module) main(async()=>{
     await noLeak([sender.key])
     await navigate(()=>send("Page.reload"))
     await intercept()
-    await wait("!!document.querySelector('#liveFiles .btn')",'session resume')
+    await wait("!workspace.hidden && !pairPanel.hidden && connected.hidden && !liveFiles.children.length",'refresh returns to scanner')
     assert(await evaluate("!document.querySelector('#secret,#useKey') && downloadAll.disabled"))
     // The sender has left this single-tab fixture. Exercise a damaged private link.
     const damaged = new URL(decoded)
@@ -300,7 +332,7 @@ if (require.main === module) main(async()=>{
     assert(await evaluate(async raw=>await saves[0].blob.text()===raw+'0',raw))
     await wait("liveFiles.children.length===1 && transferDone.hidden","only the downloaded file removed")
     await navigate(()=>send("Page.reload"))
-    await wait("transferDone.hidden && liveFiles.children.length===1 && downloadAll.disabled","receiver refresh keeps pending file")
+    await wait("!workspace.hidden && !pairPanel.hidden && transferDone.hidden && !liveFiles.children.length && downloadAll.disabled","receiver refresh clears pending list")
     // The original secure link also unlocks the second upload.
     await openPage(new URL(manual.link).pathname + new URL(manual.link).hash)
     await wait("liveFiles.children.length===1 && liveFiles.querySelector('.file-name')?.textContent==="+JSON.stringify(name),"original link unlocks remaining file")
@@ -308,7 +340,7 @@ if (require.main === module) main(async()=>{
     await click("downloadAll")
     await wait("saves.length===1 && !liveFiles.children.length && !transferDone.hidden","remaining file saved and acknowledged")
     await navigate(()=>send("Page.reload"))
-    await wait("!transferDone.hidden && !liveFiles.children.length && !emptyFiles.hidden","receiver refresh stays clear")
+    await wait("!workspace.hidden && !pairPanel.hidden && transferDone.hidden && !liveFiles.children.length","receiver refresh stays clear")
     await openPage('/about')
     await openPage('/receive')
     await wait("!workspace.hidden && !pairPanel.hidden && connected.hidden && !liveFiles.children.length","new visit starts unpaired")

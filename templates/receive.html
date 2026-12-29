@@ -2,6 +2,23 @@
 {% block transfer_panel %}
 {% from 'components/ui.html' import icon as action_icon %}
 {% include "connect.html" %}
+    <section class="ms card card-body ms-inbox" id="msReceiver" aria-labelledby="msHeading" hidden>
+      <header><span class="upload-icon">{{ action_icon('files',24) }}</span>
+        <div><h2 id="msHeading">MultiScan</h2><p id="msNote" role="status"></p></div>
+      </header>
+      <input type="password" inputmode="numeric" autocomplete="off" placeholder="6-digit PIN" aria-label="6-digit PIN" maxlength="6" id="msPin" hidden>
+      <button type="button" class="btn" id="msAll" hidden>{{ action_icon('download',18) }}<span data-hi="सभी डाउनलोड करें">Download All</span><span id="msRemaining"></span></button>
+      <div class="ms-download">
+        <div id="msFileInfo" hidden>
+          <span class="ms-file-symbol">{{ action_icon('file',22) }}</span>
+          <div><strong id="msFiles" dir="auto"></strong><small id="msDetails"></small></div>
+        </div>
+        <progress id="msProgress" hidden aria-label="Download progress"></progress>
+        <button type="button" class="btn" id="msAction" hidden>{{ action_icon('arrow',18) }}{{ action_icon('download',18) }}<span>Join</span></button>
+      </div>
+      <div id="msSaves"></div>
+      <a class="btn secondary" href="/receive">{{ action_icon('qr-scan',18) }}<span data-hi="दूसरा क्यूआर स्कैन करें">Scan another QR</span></a>
+    </section>
     <section id="unlock" class="card card-body" hidden>
       <p id="keyStatus" role="status">Connecting securely…</p>
       <button id="requestAgain" type="button" class="btn secondary" hidden>{{ action_icon('convert',18) }}<span data-hi="फिर से जुड़ें">Retry connection</span></button>

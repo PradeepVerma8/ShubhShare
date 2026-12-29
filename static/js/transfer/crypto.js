@@ -155,5 +155,5 @@
             plain.fill(0);
         }
     }
-    window.SealedFiles = Object.freeze({createBatch, readKey, open, openName, openLabel});
+    window.SealedFiles = Object.freeze({createBatch, readKey, open, openName, openLabel, safeName});
 })();

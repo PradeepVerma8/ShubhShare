@@ -2,7 +2,7 @@
 
 18 December 2026 · PENDING CONFIGURATION
 
-Ads default mein band hain. Verification, seller record aur ad serving teen alag controls hain. Is release mein koi account number, ad slot ya certified provider supply nahi hua. [Local audit](docs/reports/ADSENSE_COMPLIANCE_REPORT.md) aur [PythonAnywhere instructions](PYTHONANYWHERE_DEPLOYMENT.md) pehle dekhein.
+Ads default mein band hain. Verification, seller record aur ad serving teen alag controls hain. Repository ke ads.txt mein ek Google DIRECT seller pehle se hai. Account information se exact ID match karein. Verification ke liye homepage meta tag use karein. Shared head mein ad script na lagayein. Manual guide serving ke liye slot aur verified CMP bridge alag se chahiye. [Local audit](docs/reports/ADSENSE_COMPLIANCE_REPORT.md) aur [PythonAnywhere instructions](PYTHONANYWHERE_DEPLOYMENT.md) pehle dekhein.
 
 ## 1. Public site ready karein
 

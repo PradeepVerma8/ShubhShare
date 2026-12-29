@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ["PYTHON_DOTENV_DISABLED"] = "1"
 from flask import request
 from werkzeug.serving import make_server
+from werkzeug.wrappers import Response
 from test_publishing import PublicSite
 
 
@@ -22,6 +23,7 @@ def run():
     site = PublicSite()
     site.setUp()
     app = site.app
+    app.config["LEGACY_TRANSFER_FIXTURE"] = os.getenv("TEST_LEGACY_TRANSFER") == "1"
 
     @app.context_processor
     def local_transfer_destination():
@@ -89,6 +91,9 @@ def run():
 
     @app.before_request
     def observe():
+        if request.path.startswith(("/transfer/multi", "/transfer/live")):
+            # MultiScan has no fixture wire audit. Avoid retaining chunks and PINs.
+            return
         if request.path.startswith("/quickevent/"):
             return  # Leave raw resumable upload streams untouched.
         body = request.get_data(cache=True)
@@ -123,6 +128,25 @@ def run():
             }:
                 self.close_connection = True
                 return
+            # Werkzeug closes every socket. The cold-cache directory sweep can
+            # otherwise create thousands of short-lived TLS connections on Windows.
+            # Route every request through Flask, including the normal wire audit.
+            if (os.environ.get("TEST_STATIC_KEEPALIVE") == "1" and not self.close_connection
+                    and self.command == "GET" and self.path.startswith("/static/")
+                    and not any(h in self.headers for h in ("Content-Length", "Transfer-Encoding", "Expect"))):
+                self.environ = self.make_environ()
+                with Response.from_app(self.server.app, self.environ) as response:
+                    self.send_response(response.status_code)
+                    for name, value in response.headers:
+                        self.send_header(name, value)
+                    if response.content_length is None or "Transfer-Encoding" in response.headers:
+                        self.send_header("Connection", "close")
+                        self.close_connection = True
+                    self.end_headers()
+                    for chunk in response.iter_encoded():
+                        self.wfile.write(chunk)
+                    self.wfile.flush()
+                return
             return super().run_wsgi()
 
     with make_server("127.0.0.1", 0, app, threaded=True, request_handler=FixtureHandler) as http, \
@@ -140,6 +164,19 @@ def run():
                 if line.strip() == "stop":
                     break
                 data = json.loads(line)
+                if data.get("live"):
+                    from transfer_live import rooms, lock
+                    with lock:
+                        if data.get("expire"):
+                            for room in rooms.values():
+                                room["expires"] = 0
+                        active = len(rooms)
+                    logs = log.getvalue().encode()
+                    print(json.dumps({"active": active, "uploads": len(uploads),
+                                      "leak": any(x.encode() in logs for x in data["markers"]),
+                                      "files": sum(f.is_file() for f in (site.root / "transfer").rglob("*"))}),
+                          flush=True)
+                    continue
                 buffers = wire + [log.getvalue().encode()]
                 # Use the transfer publication lock while auditing files. The receiver
                 # may still be confirming and unlinking them on another thread.

@@ -157,8 +157,11 @@ body :is(.converter-shell,.quickqr-shell,.passport-shell) :is(button,input,summa
 .conversion-actions #conversionProgress:empty { display:none; }
 .workflow-steps summary { cursor:pointer; color:var(--primary-2); padding-block:10px; font-size:14px; }
 .workflow-steps summary svg { vertical-align:middle; }
+.workflow-steps.expanded-steps > summary { display:none; }
 .workflow-steps:not([open]) + .tool-links { margin-top:0; }
-@media(min-width:380px) {
+/* Keep instructions and links on separate lines when the fallback font
+   fits both but the loaded Inter labels wrap. */
+@media(min-width:400px) {
     .qs-tool:has(.workflow-steps:not([open])) {
         display:flex; flex-wrap:wrap; column-gap:20px; align-items:center;
     }
@@ -218,6 +221,10 @@ body :is(.quickqr-card,.converter-card,.passport-card) summary { cursor:pointer;
 }
 
 @media(min-width:700px) and (max-width:960px) {
+    /* Reserve space for the fixed actions when the tablet preview is open. */
+    body:has(.portrait-actions:not([hidden])) #mobilePhotoPreview .image-stage {
+        height:clamp(122px, calc(100svh - 885px), 220px);
+    }
     .passport-controls [data-panel=passport]:not([hidden]) {
         display:grid;
         grid-template-columns:repeat(2,minmax(0,1fr));
