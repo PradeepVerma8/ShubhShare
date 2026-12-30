@@ -3,7 +3,7 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, assert, size, send
     const pages = {
         "/":"Home", "/quickevent":"QuickEvent", "/send":"All Tools", "/receive":"All Tools",
         "/scanner":"All Tools", "/converter":"All Tools", "/passport":"All Tools", "/qr-generator":"All Tools",
-        "/all-tools":"All Tools", "/guides":"", "/about":"", "/contact":"",
+        "/all-tools":"All Tools", "/guides":"Guides", "/guides/compress-pdf":"Guides", "/about":"", "/contact":"",
         "/privacy-policy":"", "/terms":"", "/help":""
     }
     await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]})
@@ -27,7 +27,7 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, assert, size, send
                     if (mobile) menu.click()
                     const items = [...document.querySelectorAll("#qs-nav > [data-section]")]
                     const bad = []
-                    if (items.map(a=>a.textContent).join() !== "Home,All Tools,QuickEvent") bad.push("labels")
+                    if (items.map(a=>a.textContent).join() !== "Home,All Tools,Guides,QuickEvent") bad.push("labels")
                     if (find("#qs-language") || document.documentElement.dataset.theme !== theme) bad.push("preferences")
                     const boxes = [find(".qs-top .brand"),...items,...find(".qs-nav-end").children].filter(n=>n.offsetWidth).map(n=>n.getBoundingClientRect())
                     if (boxes.some((a,i)=>a.height<44 || a.left<0 || a.right>innerWidth || boxes.slice(i+1).some(b=>a.x<b.right-1 && b.x<a.right-1 && a.y<b.bottom-1 && b.y<a.bottom-1))) bad.push("bounds")
@@ -96,5 +96,5 @@ require("./transfer_browser.cjs")(async ({openPage, evaluate, assert, size, send
     await sleep(200)
     assert(await evaluate("location.hash==='#guest-help' && document.querySelectorAll('#guest-help li').length===3"))
     assert(await evaluate("document.querySelectorAll('.qs-task-help details').length===4"))
-    console.log("Navigation passed on 15 pages, 10 widths, both themes")
+    console.log("Navigation passed on", Object.keys(pages).length, "pages, 10 widths, both themes")
 })

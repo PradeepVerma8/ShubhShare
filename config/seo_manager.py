@@ -15,7 +15,7 @@ from werkzeug.exceptions import HTTPException
 from config import publishing, seo_store as store
 from config.seo_config import (HOME_PAGE, SEO_TOOL_PAGES, SEO_INFO_PAGES, SEO_GUIDES,
     SITE_NAME, SOCIAL_IMAGE_PATH, get_site_base_url, indexing_enabled)
-from config.guides import article_dates
+from config.guides import article_dates, is_published
 from config.tools import TOOLS
 from config.qr_tools import PUBLIC
 
@@ -44,14 +44,14 @@ def registry():
         for slug, item in group.items():
             path = prefix + slug
             if (PATH.fullmatch(path) and not path.startswith(PRIVATE + ("/quickevent/", "/scanner", "/qr-generator"))
-                    and item.get("published") is not False and item.get("status") not in ("draft", "private")):
+                    and is_published(item)):
                 pages[path] = item
     return pages
 
 
 def eligible(path, ready, config):
     item = config["pages"].get(path, {})
-    if not ready and path[1:] in publishing.POLICIES:
+    if path[1:] in publishing.POLICIES and not publishing.public_notice_indexing(ready):
         return "Policy review pending"
     if not item.get("index", True):
         return "Noindex"

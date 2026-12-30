@@ -21,7 +21,7 @@
 <script defer src="{{ url_for('static',filename='js/transfer/scan.js', v=4) }}"></script>
 <link rel="stylesheet" href="/static/css/multiscan.css?v=6">
 <link rel="stylesheet" href="/static/css/receiver-panel.css?v=1">
-<script defer src="/static/js/transfer/multiscan.js?v=16"></script>
+<script defer src="/static/js/transfer/multiscan.js?v=17"></script>
 <script defer src="{{ url_for('static',filename='js/transfer/large-zip.js', v=1) }}"></script>
 <script defer integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" src="{{ url_for('static',filename='vendor/jszip/jszip.min.js') }}"></script>
 {% endif %}
@@ -76,11 +76,11 @@
   <footer class="transfer-info">
     {% include "components/tool_links.html" %}
     {% include "components/tool_help.html" %}
-    {% if unified %}<p>Keep this tab open until all transfers are complete.</p>{% else %}
+    {% if unified %}<p>Direct Live starts with 10 minutes for new receivers. Keep both tabs open until all transfers finish.</p>{% else %}
     <p>Keep both tabs open to share more files.{% if sending %} Reload Send files before changing recipients.{% endif %}</p>
-    <p class="single-retention">Share only files you have permission to send. The server removes encrypted copies after download confirmation, cancellation or 30 minutes of inactivity.</p>
-    <p class="multi-retention" hidden>MultiScan deletes encrypted copies after all receivers finish and no requests are pending, or within one hour. The sender can stop sharing sooner.</p>{% endif %}
-    <p><a href="/terms#permission" target="_blank" rel="noopener noreferrer">Sharing rules</a> · <a href="/report-abuse" target="_blank" rel="noopener noreferrer">Report abuse</a></p>
+    <p class="single-retention">Share only files you have permission to send. Single Share allows 5 minutes to pair. File access ends on download confirmation, cancellation or 30 minutes of inactivity.</p>
+    <p class="multi-retention" hidden>MultiScan clears completed uploads when no receivers are active or waiting. Access lasts at most one hour from publication. The sender can stop sharing sooner.</p>{% endif %}
+    <p><a href="/terms#permission" target="_blank" rel="noopener noreferrer">Sharing rules</a> · <a href="/how-it-works#transfer-modes" target="_blank" rel="noopener noreferrer">Compare transfer modes</a> · <a href="/report-abuse" target="_blank" rel="noopener noreferrer">Report abuse</a></p>
     <small id="lastTransferUpdate"></small>
   </footer>
 </main>

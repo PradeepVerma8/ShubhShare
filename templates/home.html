@@ -114,7 +114,8 @@
 
   <section class="home-help">
     <h2>{{ t("Which tool should I use?", "कौन सा टूल चुनें?") }}</h2>
-    <p>{{ t("To move a file from phone to laptop, open Send on the phone and Receive on the laptop. Pair only with your own screen or a trusted recipient. Open the downloaded copy before deleting the original.", "फ़ोन से लैपटॉप पर फ़ाइल भेजने के लिए फ़ोन पर Send और लैपटॉप पर Receive खोलें। केवल अपनी स्क्रीन या भरोसेमंद व्यक्ति से जुड़ें। मूल फ़ाइल हटाने से पहले डाउनलोड जाँचें।") }}</p>
+    <p>{{ t("SHUBH SHARE helps students, families and event organizers move files and prepare documents. To send a file from your phone, open Send there and Receive on your laptop. Pair the devices with the QR code or six-digit code. In a standard transfer, your browser encrypts files before sending them to temporary server storage. Open the downloaded copy before deleting the original.", "SHUBH SHARE से विद्यार्थी, परिवार और आयोजक फ़ाइलें भेज सकते हैं और दस्तावेज़ तैयार कर सकते हैं। फ़ोन पर Send और लैपटॉप पर Receive खोलें। QR या छह अंकों के कोड से जुड़ें। सामान्य ट्रांसफ़र में ब्राउज़र फ़ाइलों को अस्थायी सर्वर पर भेजने से पहले एन्क्रिप्ट करता है। मूल फ़ाइल हटाने से पहले डाउनलोड की हुई कॉपी खोलें।") }}</p>
+    <p>{{ t("QuickScan turns photos into pages. QuickConvert resizes images and combines PDFs in your browser. For a wedding or school event, QuickEvent uses the server to manage invitations and lets organizers share albums stored in Google Drive. The guides below walk through each task and show how to check your results.", "QuickScan से फ़ोटो को पेज में बदलें। QuickConvert ब्राउज़र में तस्वीरों का आकार बदलता है और PDF जोड़ता है। शादी या स्कूल के कार्यक्रम के लिए QuickEvent सर्वर पर निमंत्रण सँभालता है और Google Drive में रखे एल्बम साझा करने देता है। नीचे दिए गाइड में हर काम और उसके नतीजे जाँचने के तरीके हैं।") }}</p>
     <details>
       <summary>{{ t("Preparing a form or an application", "फ़ॉर्म या आवेदन तैयार करना") }}</summary>
       <p>{{ t("Scan class notes or receipts in page order with QuickScan. If camera access is blocked, import photos. Merge office PDFs in QuickConvert. For a job application, compare your QuickPassport export with the requested dimensions and file size. Automatic checks cannot guarantee acceptance.", "QuickScan में नोट्स या रसीदें क्रम से स्कैन करें। कैमरा बंद हो तो तस्वीरें चुनें। QuickConvert में PDF जोड़ें। आवेदन के लिए QuickPassport की तस्वीर का आकार और फ़ाइल साइज़ जाँचें। स्वीकृति की गारंटी नहीं है।") }}</p>
@@ -126,6 +127,24 @@
       <a href="/guides/share-event-photos-privately">{{ t("Private gallery guide", "निजी गैलरी गाइड") }}</a>
     </details>
   </section>
+  {% if featured_guides %}
+  <section id="helpful-guides" aria-labelledby="guide-title">
+    <div class="home-guide-heading">
+      <h2 id="guide-title">{{ t("Helpful Guides", "उपयोगी गाइड") }}</h2>
+      <a href="{{ url_for('seo_info_guides') }}">{{ icon('book',18) }}{{ t("View All Guides", "सभी गाइड देखें") }}</a>
+    </div>
+    <div class="home-guide-grid">
+      {% for slug, symbol, guide, updated in featured_guides %}
+      <a href="{{ url_for('seo_guide', slug=slug) }}">
+        <span>{{ icon(symbol,20) }}{{ guide.category }}</span>
+        <h3>{{ guide.h1 }}</h3>
+        <p>{{ guide.description }}</p>
+        {% if updated %}<small>{{ t("Updated", "अपडेट") }} <time datetime="{{ updated }}">{{ updated }}</time></small>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
 </main>
 {% include "components/site_footer.html" %}
 </body>

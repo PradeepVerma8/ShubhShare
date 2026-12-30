@@ -25,6 +25,13 @@ def enabled(key):
     return setting(key).lower() in {"1", "true"}
 
 
+def public_notice_indexing(reviewed=None):
+    """Allow public information pages independently of operational policy approval."""
+    if enabled("SEO_PUBLIC_NOTICES"):
+        return True
+    return notice()["ready"] if reviewed is None else reviewed
+
+
 def email(key):
     value = setting(key)
     domain = value.rpartition("@")[2].lower()

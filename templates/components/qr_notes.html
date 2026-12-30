@@ -3,18 +3,43 @@
 'safety-scanner': ('Check the host before opening', 'Read the hostname from the right. In bank.example.invalid the word bank is a subdomain, not proof of ownership. Watch for misspellings, redirects and short links. Local checks cannot verify the operator or predict where a redirect will lead. Confirm payment requests independently.'),
 'smart-form': ('Request only the pages you need', 'Specify the document and accepted size and format. Share the private request only with the intended sender. A successful upload restarts the 30-minute access window. Review the documents in your account. Expired requests await server cleanup. Avoid collecting identity documents for a simple attendance check.'),
 'smart-event': ('Plan the four public messages', 'Enter the day boundary, start and end in India time (UTC+05:30). Test Before, Event day, During and After. If the date moves, revise all three times and check that a manual stage is not overriding Auto. Keep invitations and PINs out of public directions. QuickEvent controls gallery access separately.'),
-'one-time': ('Choose who can reveal the content', 'Choose 1 to 1440 minutes from creation. One reveal is shared across all recipients. Selecting 2 to 20 makes a limited-use QR, with a single counter for everyone. Send the optional 4 to 12 digit PIN separately. Preview shows settings only. A recipient can save a file or copy a message before it expires.'),
+'one-time': ('Choose who can reveal the content', 'Choose 1 to 1440 minutes from creation. A temporary transfer shares files during a time window. This QR also counts reveals. One reveal is shared across all recipients. Selecting 2 to 20 makes a limited-use QR, with a single counter for everyone. Send the optional 4 to 12 digit PIN separately. Preview shows settings only. A recipient can save a file or copy a message before it expires.'),
 'multi-action': ('Put the most useful action first', 'For a workshop, list the HTTPS agenda before the mailto: help address or tel: desk number. Use Move up to reorder and Remove to drop a stale action. Edit the record in My QR, save and check each destination on a phone. Labels and links are public.'),
-'dynamic': ('Change a destination after printing', 'Start with an HTTPS registration page and schedule the programme in India time. Check the next change after rescheduling. A fallback can handle expiry or a visit limit. Without one, visitors may reach an unavailable code. Test the printed link after editing and remember that test visits can consume the limit.'),
+'dynamic': ('Change a destination after printing', 'A static code keeps its original data. This hosted link lets you change the target. Start with an HTTPS registration page and schedule the programme in India time. Check the next change after rescheduling. A fallback can handle expiry or a visit limit. Without one, visitors may reach an unavailable code. Test the printed link after editing and remember that test visits can consume the limit.'),
 'print-studio': ('Check the size on paper', 'Measure the label in millimetres. Leave space between copies for cutting and keep a blank border four small QR squares wide. Print one sheet at actual size (100%), measure it and scan a corner label. If it clips, increase the page margin before printing the batch.'),
 'it-support': ('Label equipment without exposing its details', 'Use a public name such as Training printer B. Keep model, serial and location in the private fields. Scan the label and submit a short issue description to the owner. Include the error code, never a password or a photograph of a private document.'),
 'digital-card': ('Decide what a stranger may save', 'Use a work email and public number. Open the published link on a second device and try Save contact to check the downloaded vCard. Edit or delete the hosted record in My QR. Copies already imported into address books will remain there.')
 } %}
 {% if mode in notes %}
-<section class="quickqr-card">
-  <h2>{{ notes[mode][0] }}</h2>
-  <p>{{ notes[mode][1] }}</p>
-  <a href="/guides/read-qr-screenshot">Read a QR screenshot</a> ·
+{% set notes_hi = {
+'doctor': ('छपा कोड क्यों विफल हो सकता है', 'हर जाँच के बराबर अंक हैं। इनमें मूल कोड पढ़ना, कम से कम 50% कंट्रास्ट, किनारों पर चार छोटे वर्गों की जगह, प्रति वर्ग चार पिक्सेल और कृत्रिम परिस्थितियों में स्कैन शामिल हैं। बड़ा काला कोड सफ़ेद पृष्ठभूमि पर आज़माएँ। पूरे अंक मिलने पर भी छपी कॉपी को चमकती रोशनी में जाँचें।'),
+'safety-scanner': ('खोलने से पहले होस्ट जाँचें', 'होस्ट का नाम दाएँ से पढ़ें। bank.example.invalid में bank उपडोमेन है। इससे स्वामित्व साबित नहीं होता। वर्तनी, छोटे लिंक और रीडायरेक्ट पर ध्यान दें। भुगतान की अलग से पुष्टि करें।'),
+'smart-form': ('केवल ज़रूरी पन्ने माँगें', 'दस्तावेज़ का प्रकार और आकार बताएँ। निजी लिंक सही व्यक्ति को ही दें। हर सफल अपलोड से 30 मिनट का समय फिर शुरू होता है। खाते में दस्तावेज़ जाँचें। समय समाप्त होने के बाद सर्वर की सफ़ाई में अनुरोध हटता है। केवल उपस्थिति के लिए पहचान पत्र न माँगें।'),
+'smart-event': ('चार सार्वजनिक संदेश तैयार करें', 'दिन, शुरुआत और अंत भारतीय समय (UTC+05:30) में भरें। आयोजन से पहले, उसी दिन, आयोजन के दौरान और बाद के संदेश जाँचें। तारीख बदलने पर तीनों समय और Auto विकल्प देखें। सार्वजनिक दिशा निर्देशों में निमंत्रण और पिन न डालें।'),
+'one-time': ('संदेश कितनी बार खुल सकता है', 'बनाने के बाद 1 से 1440 मिनट चुनें। एक बार पढ़ने की अनुमति सबके लिए साझा है। 2 से 20 बार पढ़ने की गिनती भी साझा रहती है। वैकल्पिक 4 से 12 अंकों का पिन अलग से भेजें। पूर्वावलोकन में केवल सेटिंग दिखती है। प्राप्तकर्ता कॉपी रख सकता है।'),
+'multi-action': ('सबसे उपयोगी विकल्प पहले रखें', 'कार्यशाला में HTTPS कार्यक्रम पहले और mailto: या tel: सहायता बाद में रखें। Move up से क्रम बदलें और Remove से पुराना लिंक हटाएँ। My QR में सहेजकर हर लिंक फ़ोन पर जाँचें। नाम और लिंक सार्वजनिक हैं।'),
+'dynamic': ('छपने के बाद पता बदलें', 'स्टैटिक कोड का डेटा तय रहता है। होस्टेड कोड का पता बदल सकते हैं। HTTPS पंजीकरण लिंक से शुरू करें और भारतीय समय में अगला बदलाव तय करें। समय या विज़िट सीमा पूरी होने पर वैकल्पिक पता खुल सकता है। इसके बिना लिंक बंद हो सकता है। परीक्षण भी गिनती में आ सकता है।'),
+'print-studio': ('कागज़ पर आकार जाँचें', 'लेबल मिलीमीटर में नापें। काटने की जगह और चार छोटे QR वर्गों जितना खाली किनारा रखें। 100% पर एक शीट छापकर नापें और कोने वाला लेबल स्कैन करें। कटने पर हाशिया बढ़ाएँ।'),
+'it-support': ('निजी विवरण छिपाकर लेबल बनाएँ', 'सार्वजनिक नाम जैसे प्रशिक्षण प्रिंटर B रखें। मॉडल, सीरियल और स्थान निजी फ़ील्ड में रखें। स्कैन करके समस्या और त्रुटि कोड भेजें। पासवर्ड या निजी दस्तावेज़ साझा न करें।'),
+'digital-card': ('क्या जानकारी सार्वजनिक रखनी है', 'काम का ईमेल और सार्वजनिक नंबर दें। दूसरे फ़ोन पर लिंक खोलकर Save contact से vCard जाँचें। My QR में कार्ड बदलें या हटाएँ। पहले सहेजे संपर्क फ़ोन में रहेंगे।')
+} %}
+<section class="quickqr-card" style="overflow-wrap:anywhere">
+  <h2 data-hi="{{ notes_hi[mode][0] }}">{{ notes[mode][0] }}</h2>
+  <p data-hi="{{ notes_hi[mode][1] }}">{{ notes[mode][1] }}</p>
+  {% include "components/qr_examples.html" %}
+  {% set reading = {
+    'smart-form': [('protect-documents-online','Prepare documents for a private request')],
+    'doctor': [('generate-test-qr','Test contrast and print quality'), ('read-qr-screenshot','Check the original image')],
+    'safety-scanner': [('upi-qr-safety','Check a payment request'), ('read-qr-screenshot','Inspect a saved code')],
+    'smart-event': [('organize-quickevent','Set up guest access'), ('share-event-photos-privately','Share event photos privately')],
+    'one-time': [('temporary-file-sharing','Compare temporary file transfers'), ('protect-documents-online','Protect sensitive files')],
+    'multi-action': [('generate-test-qr','Check links before publishing')],
+    'dynamic': [('generate-test-qr','Retest the printed code after changes')],
+    'print-studio': [('bulk-qr-labels','Plan a sheet of labels'), ('pixels-resolution-dpi','Choose print resolution')],
+    'it-support': [('bulk-qr-labels','Prepare equipment labels')],
+    'digital-card': [('generate-test-qr','Test your card on another phone')]
+  } %}
+  {% for slug, label in reading[mode] %}<a href="/guides/{{ slug }}">{{ label }}</a> · {% endfor %}
   <a href="/privacy-policy">Data handling</a> · <a href="/report-abuse">Report abuse</a>
 </section>
 {% endif %}

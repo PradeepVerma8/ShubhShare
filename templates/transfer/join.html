@@ -4,7 +4,7 @@
 <title>{{ 'Receive File' if live else 'MultiScan' }} | SHUBH SHARE</title>
 <script src="/static/js/theme.js"></script>
 {% for name in ['style','platform','transfer','multiscan'] %}<link rel="stylesheet" href="/static/css/{{ name }}.css">{% endfor %}
-{% for name in (['crypto','pairing','direct','live'] if live else ['crypto','pairing','multiscan']) %}<script defer src="/static/js/transfer/{{ name }}.js?v={{ 16 if name == 'multiscan' else 12 if name == 'live' else 10 if name == 'direct' else 7 }}"></script>{% endfor %}
+{% for name in (['crypto','pairing','direct','live'] if live else ['crypto','pairing','multiscan']) %}<script defer src="/static/js/transfer/{{ name }}.js?v={{ 17 if name == 'multiscan' else 12 if name == 'live' else 10 if name == 'direct' else 7 }}"></script>{% endfor %}
 </head><body class="secure-transfer" data-transfer-csrf="{{ csrf }}" data-part-bytes="{{ step }}">
 <main id="msReceiver" class="ms card card-body">
 <strong>SHUBH SHARE</strong><h1>{{ 'Receive File' if live else 'MultiScan' }}</h1>

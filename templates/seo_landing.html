@@ -182,7 +182,14 @@
         </div>
         <section id="help-tasks" class="seo-card seo-section seo-faq" aria-label="Common tasks">
             <h2>{{ icon('book') }} Common tasks</h2>
-            {% for heading, text in seo_page.sections %}{{ faq(heading, text) }}{% endfor %}
+            {% for heading, text in seo_page.sections %}
+            {% if heading == 'A QR code opens the wrong page' %}
+            {% call faq(heading) %}
+              <p>{{ text }}</p>
+              <p><a href="/qr-code-scanner">Scan QR</a> · <a href="/qr-code-generator">Generate a static code</a> · <a href="/qr/dynamic">Dynamic QR</a> · <a href="/qr/dashboard">My QR</a></p>
+            {% endcall %}
+            {% else %}{{ faq(heading, text) }}{% endif %}
+            {% endfor %}
         </section>
         {% elif seo_page.sections %}
         <section class="seo-card seo-section">
@@ -192,6 +199,9 @@
         </section>
         {% endif %}
 
+        {% if request.path in ['/help','/about','/file-transfer','/mobile-to-laptop-file-transfer','/laptop-to-mobile-file-transfer','/qr-code-file-transfer'] %}
+        <p class="seo-note"><a href="/how-it-works#transfer-modes">Compare Single Share, MultiScan and Direct Live</a> before sharing a private invitation.</p>
+        {% endif %}
         {% if seo_page.faqs %}
         <section id="faq" class="seo-card seo-section seo-faq" aria-label="Frequently asked questions">
             <h2>{{ icon('help') }} Frequently asked questions</h2>

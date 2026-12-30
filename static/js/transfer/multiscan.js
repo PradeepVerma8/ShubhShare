@@ -143,7 +143,7 @@
                     active.total=0;
                     $("Names").hidden=true;
                     $("FileCount").textContent=$("TotalSize").textContent="";
-                    note("Downloads complete. Shared files deleted.");
+                    note("Downloads complete. Shared files are no longer available.");
                 } else updateSummary();
             }
             expires=performance.now()+(s.expires-s.now)*1000;
@@ -229,7 +229,7 @@
                     for (const name of ["regenerate","extend","open","approveAll"]) control(name).hidden=true;
                     if (s.status==="open") await api("locked");
                 }
-                if (done) note("All transfers complete. Automatic cleanup within one minute.");
+                if (done) note("All transfers complete. This session closes within one minute. Storage cleanup may take longer.");
                 if (active.secret) {
                     for (const p of s.people.filter(p=>p.state==="approved" && p.publicKey)) {
                         try {
@@ -360,7 +360,7 @@
                 active={secret:cipher.secret,cipher,batch,invite,total,uploads:1};
                 remember(files);
                 $("Pin").value="";
-                note("Keep this page open. Refreshing stops sharing and deletes the uploaded copies.");
+                note("Keep this page open. Use Stop before refreshing to end sharing. Cleanup may take longer.");
                 warned=false;
                 qr();
                 render(s);

@@ -28,9 +28,10 @@
 <p>Review <a href="https://myaccount.google.com/connections">Google Account connections</a> to remove the app’s access. This does not erase existing Drive files, event records or copies other people saved.</p>
 {% endmacro %}
 {% macro transfer() %}
-<p>For a temporary transfer, the sender’s browser encrypts the file, original name and type before upload. The server receives an encrypted copy and uses pairing identifiers, file counts, sizes, times and receipts to deliver it. Fixed overhead means the original length can be inferred. The receiver uses the secret key to see the name before downloading and to verify and open the file. With code pairing, the receiving browser creates a temporary key pair. The sender’s browser automatically encrypts the file key for the paired browser. The service temporarily relays the public key and encrypted response. The private key stays in the receiving tab.</p>
-<p>The server removes each encrypted copy when the receiving browser confirms a download or a paired receiver cancels that file for everyone. After 30 minutes without pairing, starting a transfer, uploading, cancelling or downloading, the transfer expires and the server clears the remaining files. Closing a tab does not immediately revoke a link. A receipt cannot prove that the file reached disk. Downloads already in progress or copies already saved may remain. The cleanup job can lag during server downtime or a storage error. Keep the source until you check the downloaded copy.</p>
-<p>The invitation normally accepts new devices for five minutes. The same open sender tab uses one key for repeated uploads. Reload Send files before changing recipients to create a fresh key. Pairing does not set the retention period for QuickEvent or Google Drive.</p>
+<p>For Single Share, the sender’s browser encrypts the file, original name and type before upload. The server receives an encrypted copy and uses pairing identifiers, file counts, sizes, times and receipts to deliver it. Fixed overhead means the original length can be inferred. The receiver uses the secret key to see the name before downloading and to verify and open the file. With code pairing, the receiving browser creates a temporary key pair. The sender’s browser automatically encrypts the file key for the paired browser. The service temporarily relays the public key and encrypted response. The private key stays in the receiving tab.</p>
+<p>The server starts cleanup of each encrypted copy when the receiving browser confirms a download or a paired receiver cancels that file for everyone. After 30 minutes without pairing, starting a transfer, uploading, cancelling or downloading, the transfer expires and remaining files enter cleanup. Closing a tab does not immediately revoke a link. A receipt cannot prove that the file reached disk. Downloads already in progress or copies already saved may remain. The cleanup job can lag during server downtime or a storage error. Keep the source until you check the downloaded copy.</p>
+<p>The Single Share invitation normally accepts new devices for five minutes. The same open sender tab uses one key for repeated uploads. Reload Send files before changing recipients to create a fresh key. Pairing does not set the retention period for QuickEvent or Google Drive.</p>
+<p>MultiScan stores encrypted uploads and receiver progress. Delivered files can clear once no receiver is active or waiting. Stopping the share or reaching one hour from publication ends access. Direct Live uses temporary connection and approval data to connect browsers without storing a downloadable file on this server. Network relays may carry encrypted traffic. <a href="/how-it-works#transfer-modes">Compare joining and cleanup times</a>.</p>
 {% endmacro %}
 
 <div class="policy-page">
@@ -115,10 +116,10 @@
 {% elif slug == 'security-policy' %}
 {% call section('transfers','File transfers') %}
 <p>Open the same HTTPS site on both devices and confirm the recipient before you upload. The private <strong>Send Files</strong> QR code or link contains both the invitation and the key for this connection. A six-digit code connects one receiver directly. The receiver can download pending files and later uploads from this tab. Reload Send files before changing recipients.</p>
-<p>New pairings normally close after five minutes. <strong>Disconnect</strong> releases one receiver. The transfer closes automatically after 30 minutes of inactivity.</p>
+<p>New Single Share pairings normally close after five minutes. <strong>Disconnect</strong> releases one receiver. The transfer closes automatically after 30 minutes of inactivity.</p>
 {% endcall %}
 {% call section('files','How files are protected') %}
-<p>The sender’s browser encrypts the file, its name and its type before upload. The receiving browser verifies and decrypts the file with the secret key. The server removes the encrypted copy after a confirmed download, cancellation or 30 minutes of inactivity. Read about <a href="/privacy-policy#transfers">file storage and cleanup</a>.</p>
+<p>The sender’s browser encrypts the file, its name and its type before upload. The receiving browser verifies and decrypts the file with the secret key. Single Share ends access on download confirmation, cancellation or 30 minutes of inactivity. MultiScan and Direct Live have separate limits. Read about <a href="/privacy-policy#transfers">file storage and cleanup</a>.</p>
 <p>A compromised device, a copied key or modified site code can expose your files. Check the source before opening a download.</p>
 {% endcall %}
 {% call section('galleries','QuickEvent gallery access') %}
@@ -192,7 +193,7 @@
 <p>Review the <a href="/privacy-policy">Privacy Policy</a> and <a href="/cookies#choices">privacy choices</a> before using personal data. Do not share material that requires safeguards this service cannot provide.</p>
 {% endcall %}
 {% call section('limits','Limits and availability') %}
-<p>Send files accepts up to 1,000 files per upload. Large files travel in encrypted parts. The server removes its copy after download confirmation, cancellation or 30 minutes of inactivity. Keep your original. Available storage, browser support, network conditions and hosting limits can affect transfers. QuickEvent depends on the organizer’s Drive connection, storage quota and access settings.</p>
+<p>Send files accepts up to 1,000 files per upload. Large files travel in encrypted parts. Single Share ends file access after download confirmation, cancellation or 30 minutes of inactivity. See <a href="/how-it-works#transfer-modes">limits for MultiScan and Direct Live</a>. Cleanup can lag. Keep your original. Available storage, browser support, network conditions and hosting limits can affect transfers. QuickEvent depends on the organizer’s Drive connection, storage quota and access settings.</p>
 {% if policy.pricing %}<p>{{ policy.pricing }}</p>{% endif %}
 {% endcall %}
 {% call section('events','Organizers and guests') %}

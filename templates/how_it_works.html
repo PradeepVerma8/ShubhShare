@@ -5,6 +5,16 @@
 <link rel="preload" href="{{ url_for('static', filename='quickevent/inter.woff2') }}" as="font" type="font/woff2" crossorigin>
 {% import "components/tool_assets.html" as assets %}
 {{ assets.head("how") }}
+<style>
+#transfer-modes table{width:100%;border-collapse:collapse;line-height:1.55;text-align:left}
+#transfer-modes :is(th,td){padding:.75rem;vertical-align:top;border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent)}
+#transfer-modes td strong{display:none}
+@media(max-width:850px){
+  #transfer-modes :is(table,tbody,tr,th,td,td strong){display:block}
+  #transfer-modes thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #transfer-modes td{border:0;padding-block:.3rem}
+}
+</style>
 </head>
 <body class="qs-home">
 {% from "components/ui.html" import icon %}
@@ -93,7 +103,7 @@
     <details>
       <summary>{{ t('Before you send or share','भेजने या साझा करने से पहले') }}</summary>
       <ul>
-        <li>Pair before uploading. The server removes its copy after download confirmation, cancellation or 30 minutes of inactivity.</li>
+        <li>{{ t('Pair before uploading in Single Share. Check the transfer mode below for access and cleanup times.', 'Single Share में अपलोड से पहले जुड़ें। पहुँच और सफ़ाई का समय नीचे देखें।') }}</li>
         <li>{{ t('Open the download on the receiving device before removing your original.', 'मूल फ़ाइल हटाने से पहले दूसरे डिवाइस पर डाउनलोड की गई फ़ाइल खोलकर देखें।') }}</li>
         <li>{{ t('Zoom in on small text and check page order before saving a scanned PDF.', 'स्कैन की गई PDF सहेजने से पहले छोटे अक्षर ज़ूम करके पढ़ें और पेजों का क्रम जाँचें।') }}</li>
         <li>{{ t('Check both file size and pixel dimensions after compressing an image.', 'फ़ोटो कंप्रेस करने के बाद फ़ाइल का आकार और पिक्सेल में लंबाई व चौड़ाई जाँचें।') }}</li>
@@ -102,6 +112,7 @@
       </ul>
     </details>
   </section>
+  {% include "components/transfer_modes.html" %}
   <section class="qs-block ss-reading" aria-labelledby="ss-guides">
     <h2 id="ss-guides">{{ icon("book",23) }} {{ t('Featured guides','चुनिंदा गाइड') }}</h2>
     <p>{{ t('SHUBH SHARE brings six everyday tools together. Start with a task, then check the result before you send or print it.', 'SHUBH SHARE पर छह रोज़मर्रा के टूल मिलते हैं। भेजने या प्रिंट करने से पहले नतीजा जाँचें।') }}</p>

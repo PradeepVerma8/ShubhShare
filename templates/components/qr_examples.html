@@ -1,0 +1,66 @@
+{% from 'components/ui.html' import question %}
+{% set examples = {
+'smart-form': (
+'A training institute needs a signed application. Remove sample fields, request one PDF of up to two pages and 500 KB, then share the QR privately with the student. The student opens the link, selects the file, prepares it, checks the result and chooses Send. In My QR, choose Review documents to download, approve or request a correction. Leave out unrelated IDs.',
+'प्रशिक्षण संस्थान को हस्ताक्षर वाला आवेदन चाहिए। नमूना फ़ील्ड हटाकर दो पन्नों और 500 KB तक की एक PDF माँगें। छात्र को निजी रूप से QR भेजें। छात्र लिंक खोलकर फ़ाइल चुने, तैयार करके जाँचे और Send दबाए। My QR में Review documents से डाउनलोड करें, मंज़ूरी दें या सुधार माँगें। अनावश्यक पहचान पत्र न माँगें।',
+'Why was my upload rejected?', 'अपलोड क्यों नहीं हुआ?',
+'Check the field limits. A request allows 1–8 documents in JPEG, PNG or PDF, each up to 2,048 KB. Images can have up to 12 million pixels and PDFs up to 30 pages. Avoid password-protected PDFs. Access starts at creation and ends 30 minutes after creation or the latest successful upload, even for the organizer. Ask for a new request after expiry.',
+'हर फ़ील्ड की सीमा देखें। एक अनुरोध में 1–8 JPEG, PNG या PDF दस्तावेज़ हो सकते हैं। प्रति फ़ाइल अधिकतम 2,048 KB, चित्र में 1.2 करोड़ पिक्सेल और PDF में 30 पन्ने हैं। पासवर्ड वाली PDF न भेजें। अनुरोध बनने या अंतिम सफल अपलोड के 30 मिनट बाद आयोजक की पहुँच भी समाप्त होती है। फिर नया अनुरोध माँगें।'),
+'doctor': (
+'Load the pale yellow code from a café menu in this browser. Compare it with a black-on-white export at the same size. If only the compressed copy fails, give the printer the original artwork. Ink spread can close small gaps and trimming can cut into the quiet zone.',
+'कैफ़े के मेनू का हल्का पीला कोड ब्राउज़र में जाँचें। उसी आकार में सफ़ेद पर काला कोड बनाकर तुलना करें। केवल संपीड़ित कॉपी विफल हो तो मूल चित्र छपवाएँ। स्याही फैलने से छोटे अंतर भर सकते हैं और कटाई से खाली किनारा घट सकता है।',
+'What does 89 out of 100 mean?', '100 में 89 का क्या अर्थ है?',
+'After a successful decode, eight passes out of nine round to 89. The five simulations test blur, reduction to at most 160 pixels on the long side, JPEG compression, monochrome and rotation. Enlarging a blurry screenshot cannot restore lost detail.',
+'कोड पढ़ने के बाद नौ में आठ जाँच सफल होने पर 89 अंक मिलते हैं। पाँच परीक्षण धुंधलेपन, लंबी भुजा को अधिकतम 160 पिक्सेल करने, JPEG संपीड़न, एकरंगी चित्र और घुमाव के हैं। धुंधले स्क्रीनशॉट को बड़ा करने से खोया विवरण वापस नहीं आता।'),
+'safety-scanner': (
+'Scan a sticker or load its image locally. Read the decoded address before following it. In https://example.com.pay.invalid the host ends in pay.invalid, although the first words look familiar. Compare it with a trusted receipt. A shortened URL may conceal the final host.',
+'स्टिकर स्कैन करें या उसका चित्र खोलें। लिंक खोलने से पहले पूरा पता पढ़ें। https://example.com.pay.invalid का होस्ट pay.invalid पर समाप्त होता है। विश्वसनीय रसीद से पता मिलाएँ। छोटे लिंक का अंतिम पता अलग हो सकता है।',
+'Can I rely on a clean result at checkout?', 'क्या जाँच के बाद भुगतान सुरक्षित है?',
+'No. The scanner inspects encoded text locally. It cannot certify a site, detect every scam or follow future redirects. Check the payee ID and amount inside the payment app. If either differs from the invoice, stop and ask the merchant.',
+'स्कैनर इसी ब्राउज़र में लिखा डेटा जाँचता है। यह साइट की विश्वसनीयता, सभी धोखों या आगे के रीडायरेक्ट की पुष्टि नहीं करता। ऐप में प्राप्तकर्ता और राशि बिल से मिलाएँ। अंतर हो तो भुगतान रोककर दुकानदार से पूछें।'),
+'smart-event': (
+'For a college fair on 12 February, set Auto with boundaries at 00:00, 10:00 and 16:00 IST. Enter travel advice for earlier scans, Gate B for arrivals that morning, the hall map from 10:00 and a feedback link from 16:00. Save and reopen the public link to check the current message.',
+'12 फ़रवरी के कॉलेज मेले में Auto चुनें और भारतीय समय 00:00, 10:00 व 16:00 भरें। पहले यात्रा की जानकारी, सुबह गेट B, 10 बजे से हॉल का नक्शा और 16 बजे से सुझाव लिंक दिखाएँ। सहेजकर सार्वजनिक लिंक जाँचें।',
+'Will changing the start move every stage?', 'क्या शुरू होने का समय बदलने से सभी चरण बदलेंगे?',
+'Each boundary is independent. Edit the day, start and end in My QR, save and reopen the same code. A manual selection stays in effect until changed. Anyone with the link can read the current note. A linked gallery still checks guest access and may require a PIN.',
+'My QR में दिन, शुरुआत और समाप्ति अलग से बदलें और सहेजकर वही कोड खोलें। मैनुअल चरण बदलने तक लागू रहता है। लिंक वाला कोई भी व्यक्ति संदेश पढ़ सकता है। गैलरी में अनुमति और पिन की जाँच अलग है।'),
+'one-time': (
+'Enter “Collect envelope B”, choose ten minutes and one reveal, then send the same QR to two colleagues. Both can see the prompt. Once the first reveals the note, the second cannot read it. Two reveals would let one person use both. Create separate codes for independent allowances.',
+'“लिफ़ाफ़ा B लें” लिखें और दस मिनट में एक बार पढ़ने का विकल्प चुनें। दो सहकर्मियों को वही QR भेजें। पहले के पढ़ते ही दूसरे की पहुँच समाप्त होगी। दो बार की अनुमति भी एक व्यक्ति इस्तेमाल कर सकता है। अलग अनुमति के लिए अलग कोड बनाएँ।',
+'Can I recover a used link?', 'क्या इस्तेमाल हुआ लिंक वापस मिल सकता है?',
+'After expiry or the final reveal, create a fresh record. Use up to 4,000 message characters or a JPEG, PNG or PDF up to 2,048 KB. A PIN cannot prevent screenshots, downloads or forwarding.',
+'समय या पढ़ने की सीमा पूरी होने पर नया रिकॉर्ड बनाएँ। 4,000 अक्षर तक का संदेश या 2,048 KB तक की JPEG, PNG या PDF चुनें। पिन स्क्रीनशॉट, डाउनलोड या साझा करना नहीं रोकता।'),
+'multi-action': (
+'Build a workshop menu with “Schedule” pointing to https://example.com/day, “Studio” to https://example.com and “Ask us” to mailto:desk@example.com. Add each label and destination, preview the order, then publish. Scanning shows a choice of actions.',
+'कार्यशाला के लिए समय-सारणी में https://example.com/day, स्टूडियो में https://example.com और सहायता में mailto:desk@example.com भरें। क्रम जाँचकर प्रकाशित करें। स्कैन करने पर विकल्प दिखेंगे।',
+'Why does a contact button do nothing?', 'संपर्क बटन क्यों नहीं खुलता?',
+'Use 1–12 actions. Check the HTTPS address, mailto: email or tel: number with 5–15 digits and an optional leading plus. Try a phone with a mail or dialer app configured. Preview alone does not test the handler.',
+'1–12 विकल्प रखें। HTTPS पता, mailto: ईमेल या tel: में 5–15 अंक और वैकल्पिक शुरुआती प्लस जाँचें। फ़ोन पर ईमेल या कॉल ऐप से आज़माएँ। केवल पूर्वावलोकन पर्याप्त नहीं है।'),
+'dynamic': (
+'A college printed a hosted QR for https://example.com/register. When registration closes, sign in, find that record in My QR, edit the destination to https://example.com/arrival and save. Scan the original poster in a fresh tab. It should lead to arrival instructions if no schedule or limit intervenes.',
+'कॉलेज के छपे होस्टेड QR में https://example.com/register है। पंजीकरण बंद होने पर साइन इन करें। My QR में उसी रिकॉर्ड का पता https://example.com/arrival करें और सहेजें। पुराने पोस्टर को नए टैब में जाँचें। समय या सीमा लागू न हो तो आगमन की जानकारी खुलेगी।',
+'Why do visitors still see another page?', 'दूसरा पन्ना क्यों खुल रहा है?',
+'Review timed changes in chronological order. A change already due can override the starting URL. Check expiry and maximum visits (0 means unlimited), then test the fallback separately. The hosted service must remain online. A static code containing the registration address itself needs a replacement.',
+'समय के क्रम में बदलाव देखें। लागू हो चुका बदलाव मूल पते की जगह ले सकता है। समाप्ति, विज़िट सीमा (0 असीमित) और वैकल्पिक पता जाँचें। होस्टेड सेवा ऑनलाइन होनी चाहिए। सीधे पंजीकरण पते वाला स्टैटिक कोड बदलना पड़ेगा।'),
+'print-studio': (
+'For library shelf labels, enter one shelf link per line, select A4 (210 × 297 mm) and try 36 mm squares with 10 mm margins and 3 mm spacing. Generate the sheet locally and print the PDF without fitting it to the page. Check the first and last shelf against their links.',
+'पुस्तकालय की हर शेल्फ़ का लिंक अलग पंक्ति में दें। A4 (210 × 297 मिमी), 36 मिमी वर्ग, 10 मिमी हाशिया और 3 मिमी अंतर चुनें। PDF को पन्ने के अनुसार छोटा किए बिना छापें। पहली और आखिरी शेल्फ़ के लिंक मिलाएँ।',
+'What if labels fit but phones struggle?', 'लेबल पूरा है फिर भी स्कैन क्यों नहीं होता?',
+'Use 1–100 labels per run. Check printer quality settings and avoid a low-resolution screenshot of the sheet. Try a larger square with fewer columns. Keep the quiet zone clear even when adding cut marks. Treat printed links as public.',
+'एक बार में 1–100 लेबल बनाएँ। प्रिंटर की गुणवत्ता जाँचें और कम रिज़ॉल्यूशन का स्क्रीनशॉट न छापें। कॉलम घटाकर वर्ग बड़ा करें। कटाई के निशानों से किनारा खाली रखें। छपे लिंक सार्वजनिक मानें।'),
+'it-support': (
+'Register “Office printer C” and attach the public QR near the paper tray. An employee scans it, picks a category and priority, enters “Paper jam at tray 2 after loading A4” and selects Report issue. Keep the ticket reference to check progress.',
+'“ऑफ़िस प्रिंटर C” दर्ज करके ट्रे के पास QR लगाएँ। कर्मचारी स्कैन करके श्रेणी व प्राथमिकता चुने, “A4 डालने पर ट्रे 2 में कागज़ फँसा” लिखे और Report issue दबाए। स्थिति देखने के लिए टिकट संदर्भ रखें।',
+'Where does the owner see the report?', 'मालिक रिपोर्ट कहाँ देखे?',
+'Open My QR and choose Service history for that printer. Review open tickets before creating another in the same category. The owner can assign work and update status. Edit the equipment record when the device moves. Restrict team access to authorized accounts.',
+'My QR में उसी प्रिंटर की Service history खोलें। उसी श्रेणी की नई शिकायत से पहले खुले टिकट जाँचें। मालिक काम सौंप सकता है और स्थिति बदल सकता है। स्थान बदलने पर रिकॉर्ड सुधारें। केवल अधिकृत खातों को पहुँच दें।'),
+'digital-card': (
+'Enter “Mira Example”, role “Illustrator”, company “Sample Studio” and mira@example.com. Preview the card before publishing. Add a business phone, website, address, hours or service description only if anyone scanning the card may see them.',
+'“मीरा उदाहरण”, पद “चित्रकार”, कंपनी “सैंपल स्टूडियो” और mira@example.com भरें। प्रकाशित करने से पहले जाँचें। फ़ोन, वेबसाइट, पता, समय और सेवाएँ तभी जोड़ें जब इन्हें सभी देख सकते हों।',
+'My phone downloaded a file. What next?', 'फ़ाइल डाउनलोड होने के बाद क्या करें?',
+'Open contact.vcf in Contacts, review the imported fields and confirm Save. If nothing opens, use the phone’s import option and select the downloaded file. After a change, check for duplicates before importing again.',
+'Contacts में contact.vcf खोलें, जानकारी जाँचकर सहेजें। फ़ाइल न खुले तो आयात विकल्प से चुनें। बदलाव के बाद दोबारा आयात करने से पहले पुरानी प्रविष्टि देखें।')
+} %}
+{% set example, hi, title, title_hi, answer, answer_hi = examples[mode] %}
+<p data-hi="{{ hi }}">{{ example }}</p>
+{% call question(title, title_hi=title_hi) %}<p data-hi="{{ answer_hi }}">{{ answer }}</p>{% endcall %}

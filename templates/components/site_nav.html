@@ -9,6 +9,7 @@
       <a href="{{ url_for('home') }}" data-section="home" {% if is_home %}aria-current="page"{% endif %}>{{ icon('house',18) }}Home</a>
       <button id="tool-toggle" type="button" data-section="tools" aria-expanded="false" aria-controls="tool-menu"
               {% if not in_events and (tool_id or current_key or (request.endpoint or '').startswith('seo_tool_') or request.endpoint == 'seo_info_all_tools') %}aria-current="page"{% endif %}>{{ icon('grid',18) }}All Tools{{ icon('chevron-down',16) }}</button>
+      <a href="{{ url_for('seo_info_guides') }}" data-section="guides" {% if request.endpoint in ('seo_info_guides', 'seo_guide') %}aria-current="page"{% endif %}>{{ icon('book',18) }}<span data-hi="गाइड">Guides</span></a>
       <a href="{{ url_for('quickevent_home') }}" data-section="organization" {% if in_events %}aria-current="page"{% endif %}>{{ icon('building',18) }}QuickEvent</a>
     </nav>
     <div id="tool-menu" hidden>

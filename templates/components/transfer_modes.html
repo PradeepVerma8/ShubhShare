@@ -1,0 +1,36 @@
+<section id="transfer-modes" class="qs-block" aria-labelledby="mode-heading">
+  <h2 id="mode-heading">{{ t('Which file transfer mode should I use?', 'फ़ाइल भेजने के लिए कौन सा तरीका चुनूँ?') }}</h2>
+  <p>{{ t('The invitation timer controls new connections. An existing receiver can still finish while the session remains active.', 'निमंत्रण का समय नए कनेक्शन के लिए है। सत्र सक्रिय रहने पर पहले से जुड़े लोग डाउनलोड पूरा कर सकते हैं।') }}</p>
+  {% set headings = [('Mode and example','तरीका और उदाहरण'), ('Storage','भंडारण'), ('Joining and receiver limits','जुड़ने की सीमा'), ('Availability and cleanup','पहुँच और सफ़ाई')] %}
+  {% set modes = [
+    ('Single Share','/send',
+    ('Send an application from phone to laptop.', 'फ़ोन से लैपटॉप पर आवेदन भेजें।'),
+    ('Encrypted server copy.', 'सर्वर पर एन्क्रिप्टेड कॉपी।'),
+    ('Pair within 5 minutes. The six-digit code works once. The private QR can admit more than one browser. Share it with one trusted recipient.', '5 मिनट में जुड़ें। छह अंक एक बार काम करते हैं। निजी QR से कई ब्राउज़र जुड़ सकते हैं। इसे एक विश्वसनीय व्यक्ति को दें।'),
+    ('Download confirmation or cancellation ends access to that file for everyone. After 30 minutes of inactivity the session expires and remaining files enter cleanup.', 'डाउनलोड की पुष्टि या रद्द करने पर उस फ़ाइल की पहुँच सभी के लिए बंद होती है। 30 मिनट की निष्क्रियता पर सत्र समाप्त होता है और बाकी फ़ाइलों की सफ़ाई शुरू होती है।')),
+    ('MultiScan','/send',
+    ('Share class notes with a group.', 'कक्षा के नोट्स समूह में बाँटें।'),
+    ('Encrypted server copies and receiver progress.', 'सर्वर पर एन्क्रिप्टेड कॉपी और डाउनलोड की प्रगति।'),
+    ('Choose 2–10 receivers and a 2, 5 or 10 minute QR. Extensions and renewals cannot go beyond 30 minutes from publication.', '2–10 लोग और 2, 5 या 10 मिनट चुनें। अवधि प्रकाशन से अधिकतम 30 मिनट तक बढ़ सकती है।'),
+    ('Delivered files clear when nobody is active or waiting. Later arrivals may need a fresh upload. Stop sharing to close early. Access ends within one hour of publication.', 'कोई सक्रिय या प्रतीक्षारत न हो तो भेजी गई फ़ाइलें हटती हैं। बाद में आने वालों के लिए फिर अपलोड करना पड़ सकता है। साझा करना रोक सकते हैं। प्रकाशन के एक घंटे में पहुँच समाप्त होती है।')),
+    ('Direct Live','/send?mode=direct',
+    ('Send a video between two online devices.', 'दो ऑनलाइन डिवाइस के बीच वीडियो भेजें।'),
+    ('Browser-to-browser via WebRTC. Temporary connection data on the server, no hosted file.', 'WebRTC से सीधे ब्राउज़र के बीच। सर्वर पर अस्थायी कनेक्शन डेटा रहता है, फ़ाइल नहीं।'),
+    ('Up to 10 receivers. The QR starts at 10 minutes. Renewals and extensions stop at 30 minutes from creation.', 'अधिकतम 10 लोग। QR शुरू में 10 मिनट के लिए है। बनाने से 30 मिनट बाद तक ही समय बढ़ सकता है।'),
+    ('Keep both tabs online. The room lasts at most one hour and can close after 90 seconds without sender contact. No server file to retrieve later.', 'दोनों टैब ऑनलाइन रखें। सत्र अधिकतम एक घंटा चलता है। भेजने वाले का संपर्क 90 सेकंड टूटने पर बंद हो सकता है। बाद में सर्वर से फ़ाइल नहीं मिलती।'))
+  ] %}
+  <table>
+    <thead><tr>{% for label in headings %}<th scope="col">{{ t(*label) }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for name, url, example, storage, joining, availability in modes %}
+      <tr>
+        <th scope="row"><a href="{{ url }}">{{ name }}</a><br>{{ t(*example) }}</th>
+        {% for cell in [storage, joining, availability] %}
+        <td><strong>{{ t(*headings[loop.index]) }}</strong>{{ t(*cell) }}</td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p>{{ t('Use HTTPS for MultiScan and Direct Live. If the browser or network blocks WebRTC, try Single Share. Physical deletion can lag behind expiry. Saved copies stay on recipient devices.', 'MultiScan और Direct Live के लिए HTTPS इस्तेमाल करें। WebRTC न चले तो Single Share आज़माएँ। सर्वर से फ़ाइल हटने में देर लग सकती है। सहेजी कॉपी प्राप्तकर्ता के पास रहती है।') }}</p>
+</section>

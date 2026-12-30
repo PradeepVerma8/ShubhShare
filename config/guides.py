@@ -14,6 +14,20 @@ def _publication_dates(value):
         return {}
 
 
+HOME_GUIDES = (
+    ("transfer-phone-to-laptop", "transfer"),
+    ("compress-image-to-target-size", "image"),
+    ("compress-pdf", "compress"),
+    ("scans-to-pdf", "scan"),
+    ("generate-test-qr", "qr"),
+    ("share-event-photos-privately", "gallery"),
+)
+
+
+def is_published(guide):
+    return guide.get("published") is not False and guide.get("status") not in ("draft", "private")
+
+
 def article_dates(slug, guide):
     # Publication is a deployment fact. Never infer it from file timestamps.
     dates = _publication_dates(os.environ.get("GUIDE_PUBLICATION_DATES", "{}"))
@@ -106,7 +120,7 @@ SEO_GUIDES = {
         "File transfer", "How temporary file sharing works",
         "Understand how pairing works, what a download receipt confirms and how to send more files.",
         "/send", "Send files",
-        "The pairing code controls new connections. The server removes each encrypted file after download confirmation or cancellation by the receiver. Pending transfers expire after 30 minutes of inactivity.",
+        "In Single Share the pairing window controls new connections. Download confirmation or cancellation by a receiver ends access to that file for everyone. A session expires after 30 minutes of inactivity. MultiScan clears delivered files once no active or waiting receiver needs them and closes within one hour of publication. Direct Live requires both browsers online and starts with ten minutes for new connections.",
         [
             "Open Send files over HTTPS. Keep your original until you verify the saved copy.",
             "Pair the receiver while the invitation is valid, normally up to five minutes. Use Renew pairing code when offered if nobody has joined.",
@@ -784,7 +798,7 @@ for slug, check in {
     "transfer-phone-to-laptop": ("Which copy did you open?", "If Downloads already contains practice.txt, your browser might add a number to the new file. Sort by download time and check the newest copy before removing either one."),
     "transfer-laptop-to-phone": ("Check the timetable offline", "After the transfer finishes, turn on airplane mode briefly and open the saved timetable from the phone’s file manager. If it opens only from a browser tab, save a local copy before you leave."),
     "share-files-by-qr": ("A quick way to identify the QR", "Ask the sender where the code came from. A code created in QuickQR’s File Transfer mode pairs a device. A code displayed by Send files can also carry the secret key. Cover it when sharing your screen."),
-    "temporary-file-sharing": ("When files disappear", "A confirmed download or cancellation removes the encrypted copy. After the inactivity limit, access expires. Physical deletion can take longer if cleanup is delayed."),
+    "temporary-file-sharing": ("When files disappear", "In Single Share a confirmed download or cancellation triggers cleanup of the encrypted copy. After the inactivity limit, access expires. Physical deletion can take longer if cleanup is delayed."),
     "protect-documents-online": ("Check what the recipient can recover", "A black rectangle placed over text can leave the original words underneath. Select and copy the covered area in a test document. If words reappear, use a proper redaction tool before sharing. A failed copy test alone cannot prove redaction."),
     "scan-documents-mobile": ("Use a small detail as a focus test", "Zoom in on a decimal point near a corner and on a character in the middle. If only one is sharp, hold the phone parallel to the page and retake it before processing the next sheet."),
     "extract-text-from-images": ("Check the characters that matter", "Compare 0930 against the photo one character at a time. A capital O in place of either zero can break a calendar import even when the rest of the line looks right. Correct the copied text before pasting it into another app."),

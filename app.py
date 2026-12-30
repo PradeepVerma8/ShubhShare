@@ -19,7 +19,7 @@ load_dotenv(Path(__file__).resolve().with_name(".env"))
 import transfer
 import support
 from config import publishing, seo_manager as seo
-from config.guides import article_dates
+from config.guides import HOME_GUIDES, article_dates, is_published
 from quickevent import (
     EVENT_VIDEO_LIMIT_GB,
     init_quickevent_db,
@@ -389,7 +389,7 @@ def _decorate_seo_page(slug, page, path=None, canonical_path=None):
     private = private_page()
     settings = seo.apply_page(result, canonical_path) if not private else {}
     enabled = public_indexing() and settings.get("index", True)
-    if slug in publishing.POLICIES and not publishing.notice()["ready"]:
+    if slug in publishing.POLICIES and not publishing.public_notice_indexing():
         enabled = False
 
     result["robots"] = public_robots(enabled)
@@ -597,6 +597,8 @@ def _make_info_view(slug):
         elif slug == "guides":
             categories = {}
             for key, guide in SEO_GUIDES.items():
+                if not is_published(guide):
+                    continue
                 categories.setdefault(guide["category"], []).append({
                     **guide, "url": _page_path(key, "article"), **article_dates(key, guide)
                 })
@@ -774,7 +776,13 @@ def home():
     primary, extra = _public_tool_cards(
         get_template("components/home_tools.html"), get_template("components/ui.html")
     )
-    return render_template("home.html", tools=TOOLS, primary_cards=primary, extra_cards=extra)
+    guides = [
+        (slug, symbol, guide, article_dates(slug, guide)["updated"])
+        for slug, symbol in HOME_GUIDES
+        if (guide := SEO_GUIDES.get(slug)) and is_published(guide)
+    ]
+    return render_template("home.html", tools=TOOLS, primary_cards=primary, extra_cards=extra,
+                           featured_guides=guides)
 
 
 @app.route("/how-it-works")
@@ -874,7 +882,7 @@ def passport():
 @app.route("/guides/<slug>")
 def seo_guide(slug):
     page = SEO_GUIDES.get(slug)
-    if not page:
+    if not page or not is_published(page):
         abort(404)
     return render_template(
         "seo_landing.html",
@@ -1008,7 +1016,7 @@ def security_headers(response):
     response.headers["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=(self)"
     path = request.path.rstrip("/") or "/"
     is_private = private_page()
-    unreviewed = path.strip("/") in publishing.POLICIES and not publishing.notice()["ready"]
+    notice_excluded = path.strip("/") in publishing.POLICIES and not publishing.public_notice_indexing()
     if request.path.strip("/") in support.FORMS:
         response.headers["Cache-Control"] = "private, no-store, no-transform"
         if request.method == "POST" or getattr(request, "ticket_receipt", False):
@@ -1024,7 +1032,7 @@ def security_headers(response):
         endpoint = request.endpoint or ""
         public = (path in PUBLIC or endpoint in {"home", "quickevent_home", "seo_guide", "converter", "passport", "how_it_works"}
                   or endpoint.startswith(("seo_tool_", "seo_info_")))
-        enabled = public and not g.get("seo_noindex") and response.status_code == 200 and not unreviewed and public_indexing()
+        enabled = public and not g.get("seo_noindex") and response.status_code == 200 and not notice_excluded and public_indexing()
         response.headers["X-Robots-Tag"] = public_robots(enabled).replace(",", ", ")
 
     if request.endpoint == "static" and response.status_code in (200, 206, 304):

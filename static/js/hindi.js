@@ -1,6 +1,9 @@
 // Loaded on demand. Only translate interface text, never field values or decoded content.
 (() => {
     const labels = new Map(Object.entries({
+        "Does SHUBH SHARE support dynamic QR codes?":"क्या SHUBH SHARE डायनेमिक QR कोड की सुविधा देता है?",
+        "Yes. QuickQR generates standard static codes locally. Their encoded data is fixed, so changing it requires a new code. Sign in to Dynamic QR to edit the destination behind a printed link. Scans depend on the hosted service and may be subject to expiry or visit limits.":"हाँ। QuickQR आपके डिवाइस पर सामान्य स्टैटिक QR कोड बनाता है। इनमें दर्ज जानकारी बदलने के लिए नया कोड बनाना पड़ता है। छपाई के बाद भी लिंक का गंतव्य बदलने के लिए Dynamic QR में साइन इन करें। लिंक खोलने के लिए होस्टिंग सेवा उपलब्ध होनी चाहिए। लिंक की समय सीमा या उसे खोलने की संख्या तय हो सकती है।",
+        "Open Dynamic QR":"डायनेमिक QR खोलें",
         "Legal & privacy":"कानूनी जानकारी और गोपनीयता",
         "Organizer Sign In":"आयोजक के रूप में साइन इन करें","Generate new code":"नया कोड बनाएँ",
         "Checking QR code…":"क्यूआर कोड की जाँच हो रही है…","Preparing a pairing code…":"पेयरिंग कोड बन रहा है…",

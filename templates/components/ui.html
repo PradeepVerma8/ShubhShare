@@ -93,9 +93,9 @@
 <a class="btn{% if secondary %} secondary{% endif %}" href="{{ href }}">{% if symbol %}{{ icon(symbol,18) }}{% endif %}{{ label }}</a>
 {%- endmacro %}
 
-{% macro question(title, answer=none) -%}
+{% macro question(title, answer=none, title_hi=none) -%}
 <details class="qs-question">
-  <summary><span>{{ title }}</span>{{ icon('chevron-down',18) }}</summary>
+  <summary><span{% if title_hi %} data-hi="{{ title_hi }}"{% endif %}>{{ title }}</span>{{ icon('chevron-down',18) }}</summary>
   {% if answer is not none %}<p>{{ answer }}</p>{% else %}{{ caller() }}{% endif %}
 </details>
 {%- endmacro %}

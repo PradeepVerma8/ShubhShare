@@ -90,10 +90,25 @@ class PublicSite(unittest.TestCase):
                     self.assertEqual("Google AdSense is configured" in response.text, enabled, path)
 
     def test_qr_and_guest_help(self):
-        for mode in ("one-time", "multi-action", "doctor", "smart-form", "smart-event",
-                     "safety-scanner", "print-studio", "dynamic", "digital-card", "it-support"):
+        expected = {
+            "one-time": "temporary-file-sharing protect-documents-online",
+            "multi-action": "generate-test-qr",
+            "doctor": "generate-test-qr read-qr-screenshot",
+            "smart-form": "protect-documents-online",
+            "smart-event": "organize-quickevent share-event-photos-privately",
+            "safety-scanner": "upi-qr-safety read-qr-screenshot",
+            "print-studio": "bulk-qr-labels pixels-resolution-dpi",
+            "dynamic": "generate-test-qr",
+            "digital-card": "generate-test-qr",
+            "it-support": "bulk-qr-labels",
+        }
+        for mode, guides in expected.items():
             response = self.client.get("/qr/" + mode)
-            self.assertIn('href="/guides/read-qr-screenshot"', response.text, mode)
+            for slug in guides.split():
+                self.assertIn(f'href="/guides/{slug}"', response.text, mode)
+                self.assertEqual(self.client.get("/guides/" + slug).status_code, 200)
+            self.assertEqual('href="/guides/read-qr-screenshot"' in response.text,
+                             mode in ("doctor", "safety-scanner"))
             self.clean_page(response)
         self.assertIn("Link-only invitations need no PIN", self.client.get("/about").text)
         policy = self.client.get("/privacy-policy").text
@@ -249,6 +264,16 @@ class PublicSite(unittest.TestCase):
             return {urlsplit(n.text).path for n in doc.findall(".//{*}loc")}
         paths = {"/" + slug for slug in publishing.POLICIES}
         self.assertFalse(paths & sitemap())
+        with patch.dict(os.environ, SEO_PUBLIC_NOTICES="1"):
+            self.assertFalse(publishing.notice()["ready"])
+            self.assertTrue(paths <= sitemap())
+            for path in paths:
+                response = get(path)
+                self.assertEqual(response.headers["X-Robots-Tag"], "index, follow")
+                self.assertIn('rel="canonical" href="https://example.org' + path + '"', response.text)
+                self.assertNotIn("adsbygoogle", response.text)
+            self.assertIn("noindex", get("/contact?receipt=private").headers["X-Robots-Tag"])
+            self.assertIn("noindex", get("/qr/dashboard").headers["X-Robots-Tag"])
         for path in paths:
             response = get(path)
             self.assertIn("noindex", response.headers["X-Robots-Tag"])

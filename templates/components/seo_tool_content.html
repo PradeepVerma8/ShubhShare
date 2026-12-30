@@ -30,7 +30,13 @@
 {{ question('Why won’t a printed code scan?', 'Use a dark pattern on a light background, keep the blank border and try removing the logo. Shorten long text and test the print at its final size. Check the decoded value before opening it.') }}
 {% endif %}
 {% for title, answer in seo_page.faqs %}
-  {{ question(title, answer) }}
+  {% if 'support dynamic QR codes?' in title %}
+    {% call question(title) %}
+      <p><span>{{ answer }}</span> <a href="/qr/dynamic">Open Dynamic QR</a></p>
+    {% endcall %}
+  {% else %}
+    {{ question(title, answer) }}
+  {% endif %}
 {% endfor %}
 {% if seo_page.privacy %}
   {{ question('Privacy and file handling', seo_page.privacy) }}
