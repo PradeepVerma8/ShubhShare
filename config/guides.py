@@ -60,7 +60,7 @@ SEO_GUIDES = {
         "A laptop without a camera can receive a file from a phone. Enter the one-time six-digit code on the laptop to connect. Try a note called practice.txt containing the words “transfer check” before sending a document you need.",
         [
             "Open the same HTTPS site on both devices. The laptop can use Wi-Fi while the phone uses mobile data. On the phone, choose Send files, then Browse Files. Select the note and stay on that page. If the phone offers both Photos and Files, look in Files for a text document.",
-            "On the laptop open Receive files and type the six digits. Automatic download is on by default for code pairing. Clear the checkbox if you prefer to save files manually. Choose Connect Device.",
+            "On the laptop open Receive files and type the six digits. Choose Connect Device. Downloads are manual by default. For this Single Share session only, you can select Automatically download incoming files. Clear it at any time to return to manual downloads. Multiple files can arrive as a ZIP.",
             "On the phone select Upload Files. Keep both tabs open while the files transfer. If you chose automatic download, check the laptop’s Downloads folder. Otherwise choose Download under Available files. Large transfers can require a manual save.",
             "Find the saved file in the browser’s downloads and open it. Check the two words. A browser receipt means the save started, so keep the phone copy until you see the expected text.",
         ],
@@ -507,7 +507,7 @@ SEO_GUIDES = {
         ],
         "When the cutout still looks artificial",
         "Excessive smoothing can erase thin details. Reduce Edge smoothing and restore the edge manually. If a hand or shoulder blends into the scene, retake against a contrasting wall. If model loading fails, check network access and retry in a supported browser.",
-        "Segmentation processes the photo in this browser. Model hosts receive resource requests. Only edit portraits you have permission to use. Some document issuers restrict digital changes to backgrounds.",
+        "Segmentation processes the photo in this browser. Your browser requests the model and runtime from SHUBH SHARE. The photo stays on your device during editing. Only edit portraits you have permission to use. Some document issuers restrict digital changes to backgrounds.",
         [
             ("Will this work on products?", "This tool is designed for people. Product edges and transparent objects can be unreliable."),
             ("Why did the exported background turn white?", "Check the output type. JPG cannot store transparency. Inspect the PNG in a viewer that displays transparent areas."),

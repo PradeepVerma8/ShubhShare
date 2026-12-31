@@ -5,7 +5,7 @@
 {# Clear secrets before loading other scripts. Only the configured HTTPS site can be a destination. #}
 {% set secure_page = transfer_origin ~ url_for('receive' if request.endpoint == 'pair' else request.endpoint)
                      if not request.is_secure and transfer_origin else '' %}
-<script src="{{ url_for('static',filename='js/transfer/session.js', v=33) }}"{% if secure_page %} data-secure-page="{{ secure_page }}"{% endif %}></script>
+<script src="{{ url_for('static',filename='js/transfer/session.js', v=34) }}"{% if secure_page %} data-secure-page="{{ secure_page }}"{% endif %}></script>
 {% include "components/seo_head.html" %}
 {# Transfer CSP permits only external scripts from this origin. #}
 <script src="{{ url_for('static', filename='js/theme.js', v=3) }}"></script>
@@ -20,7 +20,7 @@
 <script defer src="{{ url_for('static',filename='js/tool-libraries.js',v=2) }}"></script>
 <script defer src="{{ url_for('static',filename='js/transfer/scan.js', v=4) }}"></script>
 <link rel="stylesheet" href="/static/css/multiscan.css?v=6">
-<link rel="stylesheet" href="/static/css/receiver-panel.css?v=1">
+<link rel="stylesheet" href="/static/css/receiver-panel.css?v=2">
 <script defer src="/static/js/transfer/multiscan.js?v=17"></script>
 <script defer src="{{ url_for('static',filename='js/transfer/large-zip.js', v=1) }}"></script>
 <script defer integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" src="{{ url_for('static',filename='vendor/jszip/jszip.min.js') }}"></script>
@@ -85,6 +85,6 @@
   </footer>
 </main>
 {% include "components/site_footer.html" %}
-{% if not sending %}<script defer src="{{ url_for('static',filename='js/receive.js', v=17) }}"></script>{% endif %}
+{% if not sending %}<script defer src="{{ url_for('static',filename='js/receive.js', v=18) }}"></script>{% endif %}
 </body>
 </html>

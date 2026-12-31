@@ -347,7 +347,7 @@ window.startDownloads = function ({headers, room, refresh, ask, keys, activity, 
         await Promise.all(Array.from({length: Math.min(concurrency, items.length)}, worker));
     }
 
-    async function download(selected, asZip, key = keys.get(currentBatch)) {
+    async function download(selected, asZip, key = keys.get(currentBatch), consent) {
         if (stopped || !selected.length || batching || selected.some(row => row.state !== "idle")) return;
         const batch = selected[0].scope;
         const large = asZip && (selected.length >= 65535 ||
@@ -370,6 +370,12 @@ window.startDownloads = function ({headers, room, refresh, ask, keys, activity, 
         }
         updateControls();
 
+        // Revocation stops only this automatic queue. It must never decline a
+        // file on the server or interrupt a manual save or an existing receipt.
+        const interrupt = () => {
+            for (const row of selected) if (row.state === "busy") row.controller.abort();
+        };
+        consent?.addEventListener("abort", interrupt, {once:true});
         let received = [];
         let failed = 0;
         try {
@@ -389,7 +395,7 @@ window.startDownloads = function ({headers, room, refresh, ask, keys, activity, 
                 }
             }, large ? 1 : 4);
 
-            if (stopped) return;
+            if (stopped || consent?.aborted) return;
             received = selected.map(row => results.get(row)).filter(item => item && !item.row.controller.signal.aborted);
             // Use the safe save name from the authenticated file, never a preview.
             // A declined item must never enter the ZIP or produce a receipt.
@@ -417,9 +423,16 @@ window.startDownloads = function ({headers, room, refresh, ask, keys, activity, 
             if (asZip && currentBatch === batch) batchStatus.textContent = "Could not save the ZIP. Retry or download files individually.";
             return;
         } finally {
+            consent?.removeEventListener("abort", interrupt);
+            if (consent?.aborted && !stopped) {
+                for (const row of selected) {
+                    if (row.state === "busy") reset(row, "Automatic download stopped. Choose Download to save.");
+                }
+            }
             if (asZip) batching = false;
             updateControls();
         }
+        if (consent?.aborted) return;
 
         // Confirmation deletes the temporary server copy. Only confirm files handed to the browser.
         for (const item of received) {
@@ -482,8 +495,8 @@ window.startDownloads = function ({headers, room, refresh, ask, keys, activity, 
     return {
         update,
         revealNames,
-        saveIncoming() {
-            if (stopped || batching || [...rows.values()].some(row => row.state !== "idle")) return;
+        saveIncoming(consent) {
+            if (!consent || consent.aborted || stopped || batching || [...rows.values()].some(row => row.state !== "idle")) return;
             const files = [...rows.values()].filter(row => row.scope === currentBatch && !row.autoAttempted);
             if (!files.length) return;
             // A blocked save, cancellation or failed download must not start again on each poll.
@@ -492,7 +505,7 @@ window.startDownloads = function ({headers, room, refresh, ask, keys, activity, 
                 batchStatus.textContent = "Large transfer ready. Choose Download to save it on this device.";
                 return;
             }
-            download(files, files.length > 1);
+            download(files, files.length > 1, keys.get(currentBatch), consent);
         },
         activity(batch) {
             for (const row of rows.values()) {

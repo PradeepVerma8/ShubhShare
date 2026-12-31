@@ -11,6 +11,9 @@
   <p role="status" id="scanPairStatus"></p>
   <label class="code-divider" for="connection-code" data-hi="या छह अंकों का कोड डालें">or enter the six-digit code</label>
   <input class="code-input" id="connection-code" type="text" placeholder="– – – – – –" maxlength="6" inputmode="numeric" autocomplete="off" enterkeyhint="go">
-  <label class="pair-auto"><input type="checkbox" id="autoDownload" checked><span data-hi="कोड से जुड़ने पर फ़ाइलें अपने आप डाउनलोड करें">Auto-download when paired by code</span></label>
+  <div id="downloadChoice">
+    <label class="pair-auto"><input type="checkbox" autocomplete="off" id="autoDownload" aria-describedby="downloadHint"><span data-hi="आने वाली फ़ाइलें अपने आप डाउनलोड करें">Automatically download incoming files</span></label>
+    <small id="downloadHint" data-hi="वैकल्पिक। केवल इस Single Share सत्र के लिए। अन्यथा Download चुनें। कई फ़ाइलें ZIP में मिल सकती हैं। बड़ी फ़ाइलें खुद सहेजें।">Optional for this Single Share session. Otherwise choose Download. Multiple files may save as a ZIP. Large transfers require a manual save.</small>
+  </div>
   <button id="connectDevice" class="btn" type="button">{{ action_icon('mobile',18) }}<span data-hi="डिवाइस जोड़ें">Connect Device</span></button>
 </section>

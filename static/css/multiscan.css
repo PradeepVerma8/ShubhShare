@@ -32,6 +32,8 @@
 .secure-transfer #msReceiver #msAll:not([hidden]) ~ .ms-download #msAction { background:var(--surface); color:var(--text)!important; border-color:var(--border); }
 .ms-inbox #msProgress { grid-column:1/-1; margin:0; }
 .ms-inbox #msSaves a { display:block; padding:12px; margin:10px 0; border-radius:10px; background:var(--surface-2); overflow-wrap:anywhere; }
+#msReceiver #msSaves a.btn { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+#msReceiver #msAuto:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
 .secure-transfer #msReceiver > a.secondary { margin:16px auto 0; }
 @media(max-width:560px){
  .ms-download:has(#msFileInfo:not([hidden])) { grid-template-columns:minmax(0,1fr); padding:12px; }

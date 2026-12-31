@@ -401,6 +401,14 @@
     };
 
     if(!$("Receiver")) return;
+    let automatic=false;
+    const choice=$("Auto");
+    choice.checked=false;
+    choice.onclick=e=>{
+        if(!e.isTrusted) return e.preventDefault();
+        automatic=choice.checked;
+    };
+    window.addEventListener("pageshow",()=>{choice.checked=automatic;});
     const fragment=location.hash.slice(1);
     history.replaceState(null,"",location.pathname);
     const status=text=>$("Note").textContent=text;
@@ -434,14 +442,13 @@
             button("Save File",()=>window.showSaveFilePicker({suggestedName:name}).then(h=>h.createWritable()).then(resolve,reject));
         });
     },save(blob,name){
-        const a=document.createElement("a");
+        const a=document.getElementById("liveDownload").content.firstElementChild.cloneNode(true);
         a.href=URL.createObjectURL(blob);
         urls.add(a.href);
         a.download=name;
-        a.className="btn secondary";
-        a.textContent="Save "+name;
+        a.querySelector("span").textContent="Download "+name;
         $("Saves").append(a);
-        a.click();
+        if(automatic && choice.checked) a.click();
         setTimeout(()=>{
             URL.revokeObjectURL(a.href);
             urls.delete(a.href);
@@ -450,6 +457,8 @@
     }};
     function end(text){
         ended=true;
+        automatic=choice.checked=false;
+        choice.disabled=true;
         reconnect=null;
         clearTimeout(timer);
         peer?.close();

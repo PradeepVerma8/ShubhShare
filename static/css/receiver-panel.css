@@ -44,6 +44,10 @@
 #pairPanel #connection-code:focus { border-color:var(--primary-2); outline:3px solid color-mix(in srgb,var(--primary) 20%,transparent); }
 #pairPanel #connection-code[aria-invalid=true] { border-color:var(--danger); }
 #pairPanel .pair-auto { font-size:13px; margin:0 0 6px; }
+#downloadChoice { margin: 8px 0 16px; text-align:left; }
+#downloadChoice .pair-auto { margin:0; min-height:36px; }
+#downloadChoice small { display:block; line-height:1.45; }
+#downloadChoice input:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
 #pairPanel #connectDevice { min-height:46px; }
 #pairPanel :is(button,input):focus-visible { outline:3px solid var(--primary-2); outline-offset:3px; }
 

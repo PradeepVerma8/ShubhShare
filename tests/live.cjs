@@ -133,9 +133,13 @@ async function run(){
     return
  }
  const pages=[]
+ const downloads=new Map()
  async function join(i){
     const p=await page(link,i<2?{isMobile:true,hasTouch:true,viewport:{width:i?768:375,height:920}}:{})
     pages.push(p)
+    downloads.set(p,0)
+    p.on("download",()=>downloads.set(p,downloads.get(p)+1))
+    assert.equal(await p.isChecked("#msAuto"),false)
     await p.waitForSelector("#msNote")
     console.log(i,await p.innerText("#msNote"))
     return p
@@ -143,6 +147,18 @@ async function run(){
  async function verify(p){
     try{await p.getByText("Received Successfully",{exact:true}).waitFor()}
     catch(e){console.log("state",await p.innerText("#msNote"),await s.innerText("#msStats"),await s.innerText("#msPeople"));throw e}
+    assert.equal(downloads.get(p),0)
+    if(p===pages[0]){
+        for(const theme of ["light","dark"]){
+            await p.evaluate(t=>document.documentElement.dataset.theme=t,theme)
+            for(const width of [320,360,375,390,414,768,1024,1366,1920]){
+                await p.setViewportSize({width,height:850})
+                assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1 &&
+                    document.getElementById("msAuto").offsetWidth>0 &&
+                    document.querySelector("#msSaves a svg").getBoundingClientRect().width>0))
+            }
+        }
+    }
     for(let i=0;i<2;i++){
         const a=p.locator("#msSaves a").nth(i)
         assert.equal(await a.getAttribute("download"),"sample"+i+".bin")
@@ -223,6 +239,10 @@ async function run(){
  await measure("after receipt",[s,...pages])
  console.log("10 verified, eleventh blocked",metrics)
  const extra=Buffer.from("independent follow-up files")
+ await pages[0].evaluate(()=>document.getElementById("msAuto").click())
+ assert.equal(await pages[0].isChecked("#msAuto"),false)
+ await pages[0].check("#msAuto")
+ const optedIn=pages[0].waitForEvent("download")
  const chooser=s.waitForEvent("filechooser")
  await s.click("#addSelection")
  await (await chooser).setFiles({name:"follow-up.txt",mimeType:"text/plain",buffer:extra})
@@ -231,8 +251,11 @@ async function run(){
     const a=p.locator("#msSaves a").nth(2)
     await a.waitFor()
     assert.equal(await a.getAttribute("download"),"follow-up.txt")
-    const dl=p.waitForEvent("download")
-    await a.click()
+    const dl=p===pages[0]?optedIn:p.waitForEvent("download")
+    if(p!==pages[0]){
+        assert.equal(downloads.get(p),2)
+        await a.click()
+    }
     assert(fs.readFileSync(await (await dl).path()).equals(extra))
     await p.getByText("Received Successfully",{exact:true}).waitFor()
     assert.equal(await p.locator("#msSaves a").count(),3)
@@ -241,7 +264,7 @@ async function run(){
  assert.equal(await s.evaluate(()=>window.tones.filter(f=>f===1320).length),24)
  assert.match(await s.innerText("#sendingName"),/follow-up.txt/)
  assert(await s.isHidden("#uploadSpeed"))
- console.log("Ten automatic follow-up downloads verified, filenames visible and speed hidden")
+ console.log("One opted-in and nine manual follow-up downloads verified")
  const markers=["sample0.bin","sample document",link.split(".").at(-1)]
  const after=await audit(markers)
  assert.equal(after.files,before.files)

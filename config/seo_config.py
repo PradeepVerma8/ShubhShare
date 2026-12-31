@@ -7,6 +7,11 @@ from .guides import SEO_GUIDES as SEO_GUIDES
 
 
 SITE_NAME = "SHUBH SHARE"
+PASSPORT_PRIVACY = (
+    "QuickPassport edits photos in your browser. SHUBH SHARE supplies the face detection and "
+    "background removal models and runtime when needed. Editing and detection do not upload your photo. "
+    "Choosing to transfer the file is a separate step."
+)
 SOCIAL_IMAGE_PATH = "/static/images/shubh-share-social.png"
 
 
@@ -542,13 +547,13 @@ SEO_TOOL_PAGES = {
         "QuickPassport lets you set physical photo dimensions and DPI, adjust the crop, edit the background, and generate a single image or print sheet with repeated photos.",
         "",
         ["Upload a JPG, PNG, or WebP portrait photo.", "Remove or change the background, choose dimensions, and adjust the crop.", "Generate the photo or sheet, then download or print at actual size."],
-        ["Default sheet layout creates eight photos on a 4×6-inch landscape page when they fit.", "Supports custom quantities, paper, spacing, margins, and sheet exports.", "Photo editing runs in the browser; background-removal models are fetched when needed."],
+        ["Default sheet layout creates eight photos on a 4×6-inch landscape page when they fit.", "Supports custom quantities, paper, spacing, margins, and sheet exports.", "Photo editing runs in the browser. Background removal loads its model from this site."],
         "Eight photos do not fit every photo size and paper combination; the tool reports when a layout cannot fit without changing physical dimensions. This tool does not guarantee government acceptance.",
         [("Can I generate eight passport photos on one sheet?", "Yes. Eight is the default quantity, but fit depends on the selected photo and paper dimensions."), ("Does this guarantee an accepted passport photo?", "No. Requirements vary by issuing authority; verify current official specifications before submitting.")],
         ["remove-image-background", "passport-photo-background-changer", "passport-photo-editor", "passport-photo-resizer", "passport-photo-compressor", "passport-photo-print-sheet", "8-passport-size-photos", "create-passport-photo-sheet"],
         module="passport",
         mode="passport",
-        privacy="Image editing occurs in the browser. Background-removal resources may be downloaded from third-party CDNs; images are uploaded only if you choose to transfer the file.",
+        privacy=PASSPORT_PRIVACY,
     ),
     "8-passport-size-photos": _tool_page(
         f"8 Passport Size Photos on One Sheet | {SITE_NAME}",
@@ -564,7 +569,7 @@ SEO_TOOL_PAGES = {
         ["passport-size-photo-maker", "passport-photo-print-sheet", "passport-photo-resizer"],
         module="passport",
         mode="passport",
-        privacy="The photo and sheet are rendered in your browser. The image is uploaded only if you choose to transfer the file.",
+        privacy=PASSPORT_PRIVACY,
     ),
     "remove-image-background": _tool_page(
         f"Remove Image Background Online | {SITE_NAME}",
@@ -575,12 +580,12 @@ SEO_TOOL_PAGES = {
         "",
         ["Open Background Remover and upload a portrait.", "Run background detection and refine the mask if needed.", "Choose a background or transparency, create the output, and inspect it."],
         ["Manual mask correction is available.", "Choose a solid background or transparent output where supported.", "Photo pixels are processed in the browser."],
-        "Model files are downloaded from third-party hosts when the feature is first used. Segmentation can miss hair, transparent objects, or complex edges; inspect and correct the result.",
-        [("Does background removal upload my photo?", "The image is processed in the browser; model code and model data may be downloaded from external hosts. The photo is uploaded only if you use file transfer."), ("Can I refine the result?", "Yes. The tool has manual mask correction controls.")],
+        "Segmentation can miss hair, transparent objects, or complex edges; inspect and correct the result.",
+        [("Does background removal upload my photo?", "No. The browser runs the model locally. Review the edges before saving your cutout."), ("Can I refine the result?", "Yes. The tool has manual mask correction controls.")],
         ["passport-photo-background-changer", "passport-size-photo-maker", "passport-photo-print-sheet"],
         module="passport",
         mode="background",
-        privacy="Image processing runs on the device. Background-removal code and models are downloaded from third-party services when used.",
+        privacy=PASSPORT_PRIVACY,
     ),
     "passport-photo-background-changer": _tool_page(
         f"Passport Photo Background Changer | {SITE_NAME}",
@@ -596,7 +601,7 @@ SEO_TOOL_PAGES = {
         ["remove-image-background", "passport-size-photo-maker", "passport-photo-resizer"],
         module="passport",
         mode="background",
-        privacy="Image editing runs in the browser. The segmentation model is downloaded from an external host when required.",
+        privacy=PASSPORT_PRIVACY,
     ),
     "passport-photo-resizer": _tool_page(
         f"Passport Photo Resizer Online | {SITE_NAME}",
@@ -612,7 +617,7 @@ SEO_TOOL_PAGES = {
         ["passport-size-photo-maker", "image-resizer", "passport-photo-print-sheet"],
         module="passport",
         mode="resizer",
-        privacy="Images are processed locally in the browser and uploaded only if you choose to transfer the file.",
+        privacy=PASSPORT_PRIVACY,
     ),
     "passport-photo-editor": _tool_page(
         f"Passport Photo Editor Online | {SITE_NAME}",
@@ -628,7 +633,7 @@ SEO_TOOL_PAGES = {
         ["passport-size-photo-maker", "remove-image-background", "passport-photo-resizer", "passport-photo-print-sheet"],
         module="passport",
         mode="editor",
-        privacy="Image edits are processed in the browser. Background model resources are not required for ordinary tonal edits.",
+        privacy=PASSPORT_PRIVACY + " Ordinary tonal edits need no background model.",
     ),
     "passport-photo-compressor": _tool_page(
         f"Passport Photo Compressor Online | {SITE_NAME}",
@@ -644,7 +649,7 @@ SEO_TOOL_PAGES = {
         ["image-compressor", "passport-photo-resizer", "passport-size-photo-maker"],
         module="passport",
         mode="compressor",
-        privacy="Images are compressed in the browser and uploaded only if you choose to transfer the file.",
+        privacy=PASSPORT_PRIVACY,
     ),
     "passport-photo-print-sheet": _tool_page(
         f"Passport Photo Print Sheet Generator | {SITE_NAME}",
@@ -660,7 +665,7 @@ SEO_TOOL_PAGES = {
         ["8-passport-size-photos", "passport-size-photo-maker", "passport-photo-resizer"],
         module="passport",
         mode="print",
-        privacy="The sheet is generated in the browser and uploaded only if you choose to transfer the file.",
+        privacy=PASSPORT_PRIVACY,
     ),
 }
 

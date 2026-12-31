@@ -76,9 +76,29 @@ async function receiver(names, getFile, buildZip = files => files, initialCount 
     const controller = window.startDownloads({keys, refresh, headers:()=>({"X-Transfer-ID":"room","X-Transfer-CSRF":"token"})});
     refresh();
     await nextTurn();
-    return {rows, saved, confirmed, cancellations, network, groups, warnings, files, keys, update, all: find("downloadAll"), refresh: find("refreshFiles").click,
+    return {controller, rows, saved, confirmed, cancellations, network, groups, warnings, files, keys, update, all: find("downloadAll"), refresh: find("refreshFiles").click,
         cancel: index => rows[index].querySelector(".cancel-file").click()};
 }
+
+test("revoking an automatic ZIP during assembly leaves all files available", async () => {
+    let release;
+    const page = await receiver(["a.txt", "b.txt"], () => {}, files => new Promise(resolve => {
+        release = () => resolve(files);
+    }));
+    const consent = new AbortController();
+    page.controller.saveIncoming(consent.signal);
+    await nextTurn();
+    assert.equal(typeof release, "function");
+    consent.abort();
+    release();
+    await nextTurn();
+    assert.deepEqual(page.saved, []);
+    assert.deepEqual(page.confirmed, []);
+    assert.deepEqual(page.cancellations, []);
+    assert.equal(page.all.disabled, false);
+    await page.rows[0].querySelector(".btn").click();
+    assert.deepEqual(page.confirmed, ["a.txt"]);
+});
 
 test("additional uploads with the same key keep pending rows and ZIP entries", async () => {
     const page = await receiver(["first.txt", "second.txt", "third.txt"], () => {}, undefined, 1);

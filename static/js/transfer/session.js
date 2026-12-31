@@ -25,7 +25,12 @@
     let uploadNumber = 1, uploadConflict = false;
     let numbered = false, past;
     let hadReceiver = false;
-    let access, autoDownload = false;
+    let access, automatic;
+    function clearDownloadChoice() {
+        automatic?.abort();
+        automatic = null;
+        if (get("autoDownload")) get("autoDownload").checked = false;
+    }
     const uploaded = "Uploaded successfully — Waiting for receiver.";
     const retry = () => get("retryConnection");
     const retryable = e => !e.status || [408, 425, 500, 502, 503, 504].includes(e.status);
@@ -63,6 +68,7 @@
     function teardown(message) {
         if (closed) return;
         closed = true;
+        clearDownloadChoice();
         clearTimeout(poll);
         retry().hidden = true;
         retry().onclick = null;
@@ -390,7 +396,7 @@
             } else {
                 if (data.batch !== batch) {
                     resetBatch();
-                    if (batch) autoDownload = false;
+                    if (batch) clearDownloadChoice();
                     access = null;
                     get("requestAgain").hidden = true;
                     // A new sender tab has a fresh key. A pairing-only invitation
@@ -407,8 +413,8 @@
                 if (closed || generation !== current) return;
                 downloads.update(data);
                 showBatch(data, false);
-                if (autoDownload && keys.has(batch) && data.files.length) {
-                    downloads.saveIncoming();
+                if (automatic && keys.has(batch) && data.files.length) {
+                    downloads.saveIncoming(automatic.signal);
                 }
             }
         } catch (ex) {
@@ -911,6 +917,20 @@
     }
 
     async function receiver() {
+        // A restored form value is not consent. Only a user change grants this tab permission.
+        clearDownloadChoice();
+        const choice = get("autoDownload");
+        // A scripted click can produce a browser-generated change event.
+        choice.onclick = event => {
+            if (!event.isTrusted) return event.preventDefault();
+            const enable = event.isTrusted && choice.checked && !closed;
+            clearDownloadChoice();
+            if (enable) {
+                choice.checked = true;
+                automatic = new AbortController();
+            }
+        };
+        window.addEventListener("pageshow", () => { choice.checked = !!automatic; }, {signal:life.signal});
         const code = get("connection-code");
         code.addEventListener("input", () => {
             if (code.hasAttribute("aria-invalid")) error();
@@ -948,6 +968,7 @@
             history.replaceState({receiverRoom:room}, "", location.pathname);
             code.value = "";
             get("pairPanel").hidden = true;
+            get("connected").prepend(get("downloadChoice"));
             get("unlock").hidden = true;
             get("protection").hidden = !keys.size;
             put("connection", "Connected");
@@ -976,6 +997,7 @@
             } catch (ex) {
                 if (closed) return;
                 put("connection", "Not connected");
+                clearDownloadChoice();
                 keys.clear();
                 get("scanPair").disabled = get("connectDevice").disabled = false;
                 error(ex.status === 429 ? "Too many attempts. Wait five minutes." :
@@ -985,19 +1007,18 @@
         }
         get("connectDevice").onclick = () => {
             if (!/^[0-9]{6}$/.test(code.value)) return error("Enter the sender’s six-digit code.", code);
-            autoDownload = get("autoDownload").checked;
             join({code:code.value});
         };
         code.onkeydown = e => { if (e.key === "Enter") get("connectDevice").click(); };
         put("connection", "Waiting for connection");
         async function acceptLink(valuePart, scanned = false) {
+            clearDownloadChoice();
             if (/^multi\.[a-f0-9]{32}\.[a-zA-Z0-9_-]{43}$/.test(valuePart)) {
                 if (closed || room || get("connectDevice").disabled) return;
                 stopScan?.();
                 error();
                 return window.setupMultiReceiver(valuePart.slice(6), scanned);
             }
-            autoDownload = false;
             const [, ticket, bid, value] = valuePart.split(".");
             if (/^v1\.[\w-]{32}\.[a-f0-9]{32}\.[\w-]{43}$/.test(valuePart)) {
                 try { const key = await SealedFiles.readKey(value); if (closed) return; keys.set(bid, key); }
@@ -1013,7 +1034,6 @@
         else if (reloaded) {
             history.replaceState(null, "", "/receive");
             code.value = "";
-            get("autoDownload").checked = true;
             if (previous?.receiverRoom) {
                 await fetch("/disconnect", {method:"POST", redirect:"error", signal:AbortSignal.timeout(5000),
                     headers:{...headers(), "X-Transfer-ID":previous.receiverRoom}}).catch(()=>{});

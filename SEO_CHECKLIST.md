@@ -13,7 +13,7 @@
 ## AdSense and editorial review
 
 - [ ] Verify the actual operator, monitored email, effective date, reporting, deletion, providers, retention, pricing and face permission process. Enter reviewed values in the matching environment settings. Set POLICIES_REVIEWED=1 only after those facts are confirmed.
-- [ ] Review About, Contact, Privacy, Cookies, Advertising, Terms, Copyright, Report Abuse, Data Deletion, Disclaimer, Security, Help, FAQs and guides against actual hosting behavior. Confirm the browser storage disclosures and third-party model downloads. Test ticket handling and deletion using authorized staging data.
+- [ ] Review About, Contact, Privacy, Cookies, Advertising, Terms, Copyright, Report Abuse, Data Deletion, Disclaimer, Security, Help, FAQs and guides against actual hosting behavior. Confirm browser storage disclosures, self-hosted QuickPassport resources and external requests for scanning and event features. Test ticket handling and deletion using authorized staging data.
 - [ ] Keep verification, automatic ads, manual placements and analytics disabled until the relevant owner decisions and account details exist. No sample IDs or seller lines are provided.
 - [ ] If approved for the intended use, supply the account's publisher ID and exact seller record. Check that the ownership meta and /ads.txt match. A 404 for absent seller data is intentional. Verify the certified consent integration, rejection and withdrawal paths independently.
 - [ ] Use only the existing reserved guide placements with verified slots. Keep placements away from tool controls, file transfers, private content and account routes. Check narrow screens and accidental tap risk. Do not turn on automatic ads.
