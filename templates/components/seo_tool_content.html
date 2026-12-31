@@ -6,7 +6,11 @@
   <div><h3>{{ seo_page.example[0] }}</h3><p>{{ seo_page.example[1] }}</p></div>
 </div>
 {% endif %}
-{% if seo_page.instructions or seo_page.benefits %}
+{% if seo_page.check %}
+{% call question(seo_page.check[0]) %}
+  <p data-output-check>{{ seo_page.check[1] }}</p>
+{% endcall %}
+{% elif seo_page.instructions or seo_page.benefits %}
 {% call question('How to use this tool') %}
   {% if seo_page.instructions %}
   <ol>{% for step in seo_page.instructions %}<li>{{ step }}</li>{% endfor %}</ol>

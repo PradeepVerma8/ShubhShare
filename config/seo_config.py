@@ -3,6 +3,7 @@ import re
 from urllib.parse import urlsplit
 
 from .transfer import TRANSFER_LIMIT_MB
+from .output_checks import OUTPUT_CHECKS
 from .guides import SEO_GUIDES as SEO_GUIDES
 
 
@@ -931,6 +932,9 @@ for operation, label, description, example, steps, benefit, warning, question, a
         formats=f"PDF, up to {TRANSFER_LIMIT_MB} MB total and 250 pages.",
     )
     SEO_TOOL_PAGES[slug]["example"] = example
+
+for slug, check in OUTPUT_CHECKS.items():
+    SEO_TOOL_PAGES[slug]["check"] = check
 
 # This guide uses its own template and Flask route.
 SEO_INFO_PAGES["how-it-works"] = dict(
